@@ -99,7 +99,7 @@ site's accounts like real ones.
 your real location (the one the door card reader uses), saved as the `_PRODUCTION` secrets, and a
 webhook to `https://cirquewhis.com/api/square/webhook` (no Access bypass needed). Square suggests a
 final check with one real card purchase: add a $1 tier, buy one ticket, refund it from the order
-page, then delete the tier.
+page, then untick the tier's Active box.
 
 ## Code map
 
