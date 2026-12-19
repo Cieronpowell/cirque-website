@@ -6,12 +6,16 @@ export type PaymentMode = 'production' | 'sandbox' | 'fake' | 'off'
  * How the site takes payments, from environment variables:
  * - SQUARE_ENVIRONMENT=production|sandbox with SQUARE_ACCESS_TOKEN and SQUARE_LOCATION_ID: real Square.
  * - SQUARE_ENVIRONMENT=fake: a pretend checkout for local development and automated tests.
- *   Refused when a Square access token is also set, so it can't be switched on by accident in production.
+ *   Needs ALLOW_FAKE_PAYMENTS=1 and a localhost SITE_URL, and is refused when a Square access
+ *   token is set, so a misconfigured deploy can't hand out free tickets.
  * - anything else: online sales are off and the buy form says so.
  */
 export function paymentMode(env: Record<string, string | undefined> = process.env): PaymentMode {
   const mode = env.SQUARE_ENVIRONMENT
-  if (mode === 'fake') return env.SQUARE_ACCESS_TOKEN ? 'off' : 'fake'
+  if (mode === 'fake') {
+    const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(siteUrl(env))
+    return env.ALLOW_FAKE_PAYMENTS === '1' && local && !env.SQUARE_ACCESS_TOKEN ? 'fake' : 'off'
+  }
   if ((mode === 'production' || mode === 'sandbox') && env.SQUARE_ACCESS_TOKEN && env.SQUARE_LOCATION_ID) return mode
   return 'off'
 }

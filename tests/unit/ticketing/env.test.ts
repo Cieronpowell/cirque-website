@@ -10,13 +10,18 @@ describe('paymentMode', () => {
     expect(paymentMode({})).toBe('off')
   })
 
-  it('allows the fake checkout only when no Square token is set', () => {
-    expect(paymentMode({ SQUARE_ENVIRONMENT: 'fake' })).toBe('fake')
-    expect(paymentMode({ SQUARE_ENVIRONMENT: 'fake', SQUARE_ACCESS_TOKEN: 'real' })).toBe('off')
+  it('allows the fake checkout only on localhost, when explicitly allowed, without a Square token', () => {
+    const fake = { SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1' }
+    expect(paymentMode(fake)).toBe('fake')
+    expect(paymentMode({ ...fake, SITE_URL: 'http://127.0.0.1:8787' })).toBe('fake')
+    expect(paymentMode({ SQUARE_ENVIRONMENT: 'fake' })).toBe('off')
+    expect(paymentMode({ ...fake, SQUARE_ACCESS_TOKEN: 'real' })).toBe('off')
+    expect(paymentMode({ ...fake, SITE_URL: 'https://cirquewhis.com' })).toBe('off')
+    expect(paymentMode({ ...fake, SITE_URL: 'https://localhost.evil.com' })).toBe('off')
   })
 
   it('builds a client only for real Square', () => {
-    expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'fake' })).toBeNull()
+    expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1' })).toBeNull()
     expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'sandbox', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l' })).not.toBeNull()
   })
 })
