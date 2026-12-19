@@ -5,6 +5,7 @@ import { cache } from 'react'
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
 import { defaultCategories, defaultSocials } from './defaults'
+import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 
 export const getClient = cache(async () => getPayload({ config }))
 
@@ -30,10 +31,7 @@ export const getSiteSettings = cache(async () => {
 
 export async function getUpcomingEvents(opts: { limit?: number; category?: Event['category'] } = {}) {
   const payload = await getClient()
-  const and: Where[] = [
-    { _status: { equals: 'published' } },
-    { date: { greater_than_equal: startOfToday() } },
-  ]
+  const and: Where[] = [{ _status: { equals: 'published' } }, upcomingWhere()]
   if (opts.category) and.push({ category: { equals: opts.category } })
   const res = await payload.find({
     collection: 'events',
@@ -50,7 +48,7 @@ export async function getPastEvents(limit = 12) {
   const payload = await getClient()
   const res = await payload.find({
     collection: 'events',
-    where: { and: [{ _status: { equals: 'published' } }, { date: { less_than: startOfToday() } }] },
+    where: { and: [{ _status: { equals: 'published' } }, pastWhere()] },
     sort: '-date',
     limit,
     depth: 1,
@@ -95,8 +93,8 @@ export async function getMerch() {
   return res.docs
 }
 
-function startOfToday() {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d.toISOString()
+/** The next few events for the homepage, with featured ones pinned to the front. */
+export async function getHomepageEvents(limit = 3) {
+  const events = await getUpcomingEvents({ limit: 20 })
+  return featuredFirst(events).slice(0, limit)
 }

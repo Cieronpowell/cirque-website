@@ -9,13 +9,13 @@ import { ArrowIcon, categoryIcons, StarIcon, type CategoryIconName } from '@/com
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
 import { StageLights } from '@/components/StageLights'
-import { getSiteSettings, getUpcomingEvents } from '@/lib/data'
+import { getHomepageEvents, getSiteSettings } from '@/lib/data'
 import { mediaOf } from '@/lib/media'
 
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const [settings, events] = await Promise.all([getSiteSettings(), getUpcomingEvents({ limit: 3 })])
+  const [settings, events] = await Promise.all([getSiteSettings(), getHomepageEvents(3)])
   const hero = mediaOf(settings.heroImage)
   const taglineParts = settings.tagline.split('✶').map((s) => s.trim()).filter(Boolean)
 

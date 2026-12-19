@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { addSubscriber } from '@/lib/subscribe'
+import { pastWhere, upcomingWhere } from '@/lib/eventQueries'
 
 let payload: Payload
 const tag = `int-${Date.now()}`
@@ -65,5 +66,41 @@ describe('CMS collections', () => {
   it('serves site settings to the public', async () => {
     const s = await payload.findGlobal({ slug: 'site-settings', overrideAccess: false })
     expect(s).toBeDefined()
+  })
+})
+
+describe('Upcoming and past events', () => {
+  const tag2 = `int-cutoff-${Date.now()}`
+  const now = new Date()
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString()
+
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+    const make = (title: string, date: string, endDate?: string) =>
+      payload.create({
+        collection: 'events',
+        data: { title: `${title} ${tag2}`, date, endDate, category: 'events', _status: 'published' },
+      })
+    await make('Started2hAgo', hoursAgo(2))
+    await make('Started10hAgo', hoursAgo(10))
+    await make('FestivalStillOn', hoursAgo(48), hoursAgo(-24))
+  })
+
+  afterAll(async () => {
+    await payload.delete({ collection: 'events', where: { title: { contains: tag2 } } })
+  })
+
+  const titles = async (where: object) => {
+    const res = await payload.find({
+      collection: 'events',
+      where: { and: [{ title: { contains: tag2 } }, where as never] },
+      overrideAccess: false,
+    })
+    return res.docs.map((d) => d.title.split(' ')[0]).sort()
+  }
+
+  it('splits events into upcoming and past with no overlap', async () => {
+    expect(await titles(upcomingWhere(now))).toEqual(['FestivalStillOn', 'Started2hAgo'])
+    expect(await titles(pastWhere(now))).toEqual(['Started10hAgo'])
   })
 })
