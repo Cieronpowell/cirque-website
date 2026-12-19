@@ -1,0 +1,74 @@
+import type { CollectionConfig } from 'payload'
+
+import { staffOnly } from '../../lib/ticketing/access'
+
+export const TicketTiers: CollectionConfig = {
+  slug: 'ticket-tiers',
+  labels: { singular: 'Ticket tier', plural: 'Ticket tiers' },
+  admin: {
+    group: 'Ticketing',
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'event', 'price', 'capacity', 'salesStart', 'active'],
+    description:
+      'Prices and quantities for each event (Early bird, Tier 1, Door...). An event sells tickets on the site once it has an active tier.',
+  },
+  access: {
+    // Prices are public; only staff can change them.
+    read: () => true,
+    create: staffOnly,
+    update: staffOnly,
+    delete: staffOnly,
+  },
+  defaultSort: 'sortOrder',
+  fields: [
+    { name: 'event', type: 'relationship', relationTo: 'events', required: true, index: true },
+    { name: 'name', type: 'text', required: true, admin: { description: 'e.g. Early bird, Tier 1' } },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'price',
+          type: 'number',
+          required: true,
+          min: 0,
+          admin: { width: '33%', step: 0.01, description: 'CAD, per ticket' },
+        },
+        {
+          name: 'capacity',
+          type: 'number',
+          required: true,
+          min: 0,
+          admin: { width: '33%', description: 'How many tickets this tier can sell' },
+        },
+        {
+          name: 'sortOrder',
+          type: 'number',
+          defaultValue: 0,
+          admin: { width: '33%', description: 'Lower shows first. The next tier opens when one sells out.' },
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'salesStart',
+          type: 'date',
+          admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' }, description: 'Blank = on sale now' },
+        },
+        {
+          name: 'salesEnd',
+          type: 'date',
+          admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' }, description: 'Blank = until the event starts' },
+        },
+      ],
+    },
+    { name: 'description', type: 'text', admin: { description: 'Optional line shown under the tier name' } },
+    {
+      name: 'active',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: { position: 'sidebar', description: 'Untick to hide this tier from the site.' },
+    },
+  ],
+}

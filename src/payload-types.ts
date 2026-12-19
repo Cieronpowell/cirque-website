@@ -74,6 +74,11 @@ export interface Config {
     subscribers: Subscriber;
     media: Media;
     users: User;
+    'ticket-tiers': TicketTier;
+    'promo-codes': PromoCode;
+    orders: Order;
+    tickets: Ticket;
+    'ledger-entries': LedgerEntry;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +93,11 @@ export interface Config {
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'ticket-tiers': TicketTiersSelect<false> | TicketTiersSelect<true>;
+    'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    tickets: TicketsSelect<false> | TicketsSelect<true>;
+    'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -99,9 +109,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'ticketing-settings': TicketingSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -313,6 +325,192 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Prices and quantities for each event (Early bird, Tier 1, Door...). An event sells tickets on the site once it has an active tier.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-tiers".
+ */
+export interface TicketTier {
+  id: number;
+  event: number | Event;
+  /**
+   * e.g. Early bird, Tier 1
+   */
+  name: string;
+  /**
+   * CAD, per ticket
+   */
+  price: number;
+  /**
+   * How many tickets this tier can sell
+   */
+  capacity: number;
+  /**
+   * Lower shows first. The next tier opens when one sells out.
+   */
+  sortOrder?: number | null;
+  /**
+   * Blank = on sale now
+   */
+  salesStart?: string | null;
+  /**
+   * Blank = until the event starts
+   */
+  salesEnd?: string | null;
+  /**
+   * Optional line shown under the tier name
+   */
+  description?: string | null;
+  /**
+   * Untick to hide this tier from the site.
+   */
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Discount codes fans type at checkout. Leave events and tiers blank to allow every one.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes".
+ */
+export interface PromoCode {
+  id: number;
+  /**
+   * Letters, numbers, - and _. Not case sensitive.
+   */
+  code: string;
+  discountType: 'percent' | 'fixed';
+  /**
+   * Percent (e.g. 10) or dollars (e.g. 5)
+   */
+  amount: number;
+  /**
+   * How many orders can use it. Blank or 0 = unlimited.
+   */
+  maxUses?: number | null;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  events?: (number | Event)[] | null;
+  tiers?: (number | TicketTier)[] | null;
+  /**
+   * Who it is for, e.g. "DJ guest list"
+   */
+  notes?: string | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Every ticket order. Orders are created by the site checkout; amounts are in CAD.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  orderNumber: string;
+  status: 'pending' | 'paid' | 'expired' | 'refunded' | 'comp';
+  event: number | Event;
+  buyerName: string;
+  buyerEmail: string;
+  items?:
+    | {
+        tier?: (number | null) | TicketTier;
+        name?: string | null;
+        quantity?: number | null;
+        unitPrice?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  subtotal?: number | null;
+  discount?: number | null;
+  bookingFee?: number | null;
+  gst?: number | null;
+  total?: number | null;
+  processingFee?: number | null;
+  refundedAmount?: number | null;
+  promoCode?: (number | null) | PromoCode;
+  acceptedPolicy?: boolean | null;
+  notes?: string | null;
+  square?: {
+    paymentLinkId?: string | null;
+    paymentLinkUrl?: string | null;
+    orderId?: string | null;
+    paymentId?: string | null;
+    receiptUrl?: string | null;
+  };
+  accessToken: string;
+  expiresAt?: string | null;
+  paidAt?: string | null;
+  emailSentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * One row per ticket (and QR code). Use Door scanner to check people in.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tickets".
+ */
+export interface Ticket {
+  id: number;
+  code: string;
+  event: number | Event;
+  tier: number | TicketTier;
+  order: number | Order;
+  holderName?: string | null;
+  /**
+   * Set to Void to stop a ticket working at the door.
+   */
+  status: 'held' | 'valid' | 'checked-in' | 'void';
+  expiresAt?: string | null;
+  checkedInAt?: string | null;
+  checkedInBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Everything that is not an online ticket sale: artist fees, venue, door takings and so on. Online ticket sales are counted automatically.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ledger-entries".
+ */
+export interface LedgerEntry {
+  id: number;
+  type: 'expense' | 'income';
+  date: string;
+  category:
+    | 'artists'
+    | 'venue'
+    | 'production'
+    | 'marketing'
+    | 'staff'
+    | 'travel'
+    | 'door-sales'
+    | 'bar-merch'
+    | 'sponsorship'
+    | 'other';
+  description: string;
+  /**
+   * CAD, including any GST
+   */
+  amount: number;
+  /**
+   * GST part of the amount, if any
+   */
+  gst?: number | null;
+  party?: string | null;
+  /**
+   * Leave blank for general costs (e.g. software, insurance).
+   */
+  event?: (number | null) | Event;
+  receipt?: (number | null) | Media;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -363,6 +561,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'ticket-tiers';
+        value: number | TicketTier;
+      } | null)
+    | ({
+        relationTo: 'promo-codes';
+        value: number | PromoCode;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'tickets';
+        value: number | Ticket;
+      } | null)
+    | ({
+        relationTo: 'ledger-entries';
+        value: number | LedgerEntry;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -530,6 +748,121 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-tiers_select".
+ */
+export interface TicketTiersSelect<T extends boolean = true> {
+  event?: T;
+  name?: T;
+  price?: T;
+  capacity?: T;
+  sortOrder?: T;
+  salesStart?: T;
+  salesEnd?: T;
+  description?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes_select".
+ */
+export interface PromoCodesSelect<T extends boolean = true> {
+  code?: T;
+  discountType?: T;
+  amount?: T;
+  maxUses?: T;
+  validFrom?: T;
+  validUntil?: T;
+  events?: T;
+  tiers?: T;
+  notes?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  orderNumber?: T;
+  status?: T;
+  event?: T;
+  buyerName?: T;
+  buyerEmail?: T;
+  items?:
+    | T
+    | {
+        tier?: T;
+        name?: T;
+        quantity?: T;
+        unitPrice?: T;
+        id?: T;
+      };
+  subtotal?: T;
+  discount?: T;
+  bookingFee?: T;
+  gst?: T;
+  total?: T;
+  processingFee?: T;
+  refundedAmount?: T;
+  promoCode?: T;
+  acceptedPolicy?: T;
+  notes?: T;
+  square?:
+    | T
+    | {
+        paymentLinkId?: T;
+        paymentLinkUrl?: T;
+        orderId?: T;
+        paymentId?: T;
+        receiptUrl?: T;
+      };
+  accessToken?: T;
+  expiresAt?: T;
+  paidAt?: T;
+  emailSentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tickets_select".
+ */
+export interface TicketsSelect<T extends boolean = true> {
+  code?: T;
+  event?: T;
+  tier?: T;
+  order?: T;
+  holderName?: T;
+  status?: T;
+  expiresAt?: T;
+  checkedInAt?: T;
+  checkedInBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ledger-entries_select".
+ */
+export interface LedgerEntriesSelect<T extends boolean = true> {
+  type?: T;
+  date?: T;
+  category?: T;
+  description?: T;
+  amount?: T;
+  gst?: T;
+  party?: T;
+  event?: T;
+  receipt?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -608,6 +941,43 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticketing-settings".
+ */
+export interface TicketingSetting {
+  id: number;
+  /**
+   * CAD added per ticket. 0 = Cirque covers card fees.
+   */
+  bookingFee?: number | null;
+  maxTicketsPerOrder?: number | null;
+  /**
+   * How long tickets are held while a fan pays
+   */
+  holdMinutes?: number | null;
+  /**
+   * Shown in ticket emails for questions
+   */
+  supportEmail?: string | null;
+  gst?: {
+    enabled?: boolean | null;
+    /**
+     * %
+     */
+    rate?: number | null;
+    /**
+     * Printed on receipts
+     */
+    number?: string | null;
+  };
+  /**
+   * Shown at checkout (fans must tick to accept) and in ticket emails.
+   */
+  refundPolicy?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -636,6 +1006,27 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         spotify?: T;
         youtube?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticketing-settings_select".
+ */
+export interface TicketingSettingsSelect<T extends boolean = true> {
+  bookingFee?: T;
+  maxTicketsPerOrder?: T;
+  holdMinutes?: T;
+  supportEmail?: T;
+  gst?:
+    | T
+    | {
+        enabled?: T;
+        rate?: T;
+        number?: T;
+      };
+  refundPolicy?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -16,6 +16,12 @@ import { Merch } from './collections/Merch'
 import { Pages } from './collections/Pages'
 import { Subscribers } from './collections/Subscribers'
 import { SiteSettings } from './globals/SiteSettings'
+import { TicketTiers } from './collections/ticketing/TicketTiers'
+import { PromoCodes } from './collections/ticketing/PromoCodes'
+import { Orders } from './collections/ticketing/Orders'
+import { Tickets } from './collections/ticketing/Tickets'
+import { LedgerEntries } from './collections/ticketing/LedgerEntries'
+import { TicketingSettings } from './globals/TicketingSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -74,8 +80,22 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Events, Pages, Gallery, Merch, Subscribers, Media, Users],
-  globals: [SiteSettings],
+  collections: [
+    Events,
+    Pages,
+    Gallery,
+    Merch,
+    Subscribers,
+    Media,
+    Users,
+    // Ticketing and accounting
+    TicketTiers,
+    PromoCodes,
+    Orders,
+    Tickets,
+    LedgerEntries,
+  ],
+  globals: [SiteSettings, TicketingSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // The site doesn't use GraphQL, and Payload's GraphQL isn't fully supported on Workers yet.
