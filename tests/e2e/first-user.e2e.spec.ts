@@ -16,6 +16,8 @@ const deleteAllUsers = async () => {
 }
 
 test.describe('First admin signup on a fresh site', () => {
+  // The second test needs the admin the first one creates.
+  test.describe.configure({ mode: 'serial' })
   test.beforeAll(deleteAllUsers)
   test.afterAll(deleteAllUsers)
 
@@ -24,9 +26,10 @@ test.describe('First admin signup on a fresh site', () => {
   }) => {
     await page.goto('/admin')
     await page.waitForURL(/\/admin\/create-first-user/)
-    // Wait for the form to be interactive, otherwise the browser submits it as a plain POST.
+    // Wait for the form to hydrate, otherwise the browser submits it as a plain POST. The page
+    // gives no other reliable signal (the Create button is enabled before hydration, and
+    // /api/users/me is fetched on /admin before the redirect), so wait for the network to settle.
     await page.waitForLoadState('networkidle')
-
     await page.locator('#field-email').fill(firstAdmin.email)
     await page.locator('#field-password').fill(firstAdmin.password)
     await page.locator('#field-confirm-password').fill(firstAdmin.password)
