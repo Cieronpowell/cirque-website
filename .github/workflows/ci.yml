@@ -82,6 +82,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:worker
+      - name: Create the local test database
+        run: pnpm migrate
       - name: Give the local Worker its secret
         run: echo "PAYLOAD_SECRET=$PAYLOAD_SECRET" > .dev.vars.test
       - run: pnpm exec playwright install --with-deps chromium

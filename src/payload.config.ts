@@ -16,7 +16,6 @@ import { Merch } from './collections/Merch'
 import { Pages } from './collections/Pages'
 import { Subscribers } from './collections/Subscribers'
 import { SiteSettings } from './globals/SiteSettings'
-import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -85,10 +84,8 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: sqliteD1Adapter({
-    binding: cloudflare.env.D1,
-    prodMigrations: migrations,
-  }),
+  // Migrations run once per deploy (pnpm run deploy:database), not on every Worker start.
+  db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   logger: isProduction ? cloudflareLogger : undefined,
   plugins: [
     r2Storage({
