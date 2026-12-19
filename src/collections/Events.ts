@@ -1,0 +1,74 @@
+import type { CollectionConfig } from 'payload'
+
+import { slugField } from '../lib/slugField'
+
+export const EVENT_CATEGORIES = [
+  { label: 'Club Nights', value: 'club-nights' },
+  { label: 'Festival', value: 'festival' },
+  { label: 'Promotions', value: 'promotions' },
+  { label: 'Events', value: 'events' },
+] as const
+
+export const Events: CollectionConfig = {
+  slug: 'events',
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'date', 'venue', 'category', '_status'],
+    description: 'Shows, club nights, festival dates and pop-ups. Published events appear on the site.',
+  },
+  access: {
+    read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
+  },
+  versions: { drafts: true },
+  defaultSort: 'date',
+  fields: [
+    { name: 'title', type: 'text', required: true },
+    slugField('title'),
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'date',
+          type: 'date',
+          required: true,
+          admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
+        },
+        {
+          name: 'endDate',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'venue', type: 'text', admin: { width: '50%' } },
+        { name: 'city', type: 'text', defaultValue: 'Whistler, BC', admin: { width: '50%' } },
+      ],
+    },
+    {
+      name: 'category',
+      type: 'select',
+      required: true,
+      defaultValue: 'club-nights',
+      options: [...EVENT_CATEGORIES],
+    },
+    { name: 'image', type: 'upload', relationTo: 'media' },
+    { name: 'summary', type: 'textarea', maxLength: 240 },
+    { name: 'description', type: 'richText' },
+    {
+      name: 'lineup',
+      type: 'array',
+      labels: { singular: 'Artist', plural: 'Lineup' },
+      fields: [{ name: 'name', type: 'text', required: true }],
+    },
+    { name: 'ticketUrl', type: 'text', label: 'Ticket link' },
+    {
+      name: 'featured',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar', description: 'Pin to the homepage Upcoming row.' },
+    },
+  ],
+}
