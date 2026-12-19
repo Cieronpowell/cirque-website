@@ -15,7 +15,7 @@ export const Pages: CollectionConfig = {
   versions: { drafts: true },
   fields: [
     { name: 'title', type: 'text', required: true },
-    slugField('title'),
+    slugField('title', 'page'),
     { name: 'intro', type: 'textarea' },
     { name: 'heroImage', type: 'upload', relationTo: 'media' },
     { name: 'content', type: 'richText' },

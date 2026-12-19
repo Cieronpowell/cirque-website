@@ -23,7 +23,7 @@ export const Events: CollectionConfig = {
   defaultSort: 'date',
   fields: [
     { name: 'title', type: 'text', required: true },
-    slugField('title'),
+    slugField('title', 'event'),
     {
       type: 'row',
       fields: [

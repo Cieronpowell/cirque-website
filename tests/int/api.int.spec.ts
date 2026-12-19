@@ -26,6 +26,22 @@ describe('CMS collections', () => {
     expect(e.slug).toBe(`slug-test-${tag}`)
   })
 
+  it('gives repeat titles their own slug instead of failing', async () => {
+    const make = () =>
+      payload.create({
+        collection: 'events',
+        data: { title: `Repeat ${tag}`, date: new Date().toISOString(), category: 'club-nights', _status: 'published' },
+      })
+    const a = await make()
+    const b = await make()
+    expect(a.slug).toBe(`repeat-${tag}`)
+    expect(b.slug).toBe(`repeat-${tag}-2`)
+
+    // Saving an existing event keeps its own slug.
+    const again = await payload.update({ collection: 'events', id: a.id, data: { summary: 'x' } })
+    expect(again.slug).toBe(`repeat-${tag}`)
+  })
+
   it('hides draft events from the public', async () => {
     await payload.create({
       collection: 'events',
