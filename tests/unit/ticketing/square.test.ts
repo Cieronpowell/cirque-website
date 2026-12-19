@@ -7,6 +7,7 @@ import {
   processingFeeOf,
   SQUARE_VERSION,
   SquareError,
+  splitDiscount,
   verifySquareSignature,
   type CheckoutInput,
 } from '@/lib/ticketing/square'
@@ -38,7 +39,7 @@ describe('paymentLinkBody', () => {
     expect(body.order.line_items[0]).toMatchObject({
       quantity: '2',
       base_price_money: { amount: 2500, currency: 'CAD' },
-      applied_discounts: [{ discount_uid: 'promo' }],
+      applied_discounts: [{ discount_uid: 'promo-0' }],
     })
     expect(body.order.line_items[1]).toMatchObject({ name: 'Booking fee', quantity: '2' })
     expect(body.order.line_items[1]).not.toHaveProperty('applied_discounts')
@@ -53,6 +54,40 @@ describe('paymentLinkBody', () => {
     expect(body.order.discounts).toBeUndefined()
     expect(body.order.taxes).toBeUndefined()
     expect(body.order.line_items).toHaveLength(1)
+  })
+})
+
+describe('splitDiscount', () => {
+  it('splits a discount across lines so the parts add up exactly', () => {
+    expect(splitDiscount([2000, 4000], 500)).toEqual([166, 334])
+    expect(splitDiscount([2000, 4000], 500).reduce((a, b) => a + b)).toBe(500)
+    expect(splitDiscount([999, 999, 999], 100).reduce((a, b) => a + b)).toBe(100)
+  })
+  it('never discounts a line below zero or more than the order', () => {
+    expect(splitDiscount([2000, 4000], 9000)).toEqual([2000, 4000])
+    expect(splitDiscount([0, 3000], 500)).toEqual([0, 500])
+    expect(splitDiscount([2000], 0)).toEqual([0])
+  })
+})
+
+describe('paymentLinkBody with several tiers', () => {
+  it('gives each ticket line its own share of the promo, once', () => {
+    const body = paymentLinkBody(
+      {
+        ...input,
+        lines: [
+          { name: 'GA', quantity: 1, unitPrice: 2000 },
+          { name: 'VIP', quantity: 1, unitPrice: 4000 },
+        ],
+        discount: { name: 'Promo FIVE', amount: 500 },
+      },
+      'LOC1',
+    )
+    const discounts = body.order.discounts!
+    expect(discounts.map((d) => d.amount_money.amount)).toEqual([166, 334])
+    expect(discounts.reduce((n, d) => n + d.amount_money.amount, 0)).toBe(500)
+    expect(body.order.line_items[0].applied_discounts).toEqual([{ discount_uid: 'promo-0' }])
+    expect(body.order.line_items[1].applied_discounts).toEqual([{ discount_uid: 'promo-1' }])
   })
 })
 

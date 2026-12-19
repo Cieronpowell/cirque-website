@@ -35,6 +35,7 @@ export type PaymentLinkResult = {
 
 export type SquarePayment = {
   id: string
+  location_id?: string
   status: 'APPROVED' | 'PENDING' | 'COMPLETED' | 'CANCELED' | 'FAILED'
   order_id?: string
   amount_money?: Money
@@ -59,17 +60,50 @@ const baseUrl = (env: SquareConfig['environment']) =>
 
 const cad = (amount: number): Money => ({ amount, currency: 'CAD' })
 
+/**
+ * Splits an order-level discount across ticket lines in proportion to their value, so the parts
+ * add up exactly to the discount. Square applies a line-item discount to each line that
+ * references it, so one shared discount would be counted once per line.
+ */
+export function splitDiscount(lineTotals: number[], discount: number): number[] {
+  const total = lineTotals.reduce((a, b) => a + b, 0)
+  if (discount <= 0 || total <= 0) return lineTotals.map(() => 0)
+  const capped = Math.min(discount, total)
+  const parts = lineTotals.map((t) => Math.floor((capped * t) / total))
+  let left = capped - parts.reduce((a, b) => a + b, 0)
+  // Hand out the rounding cents to the largest lines first, never past a line's own total.
+  const order = lineTotals.map((t, i) => i).sort((a, b) => lineTotals[b] - lineTotals[a])
+  for (let k = 0; left > 0; k = (k + 1) % order.length) {
+    const i = order[k]
+    if (parts[i] < lineTotals[i]) {
+      parts[i] += 1
+      left -= 1
+    }
+  }
+  return parts
+}
+
 /** The request body for a Square-hosted checkout page. Exported for tests. */
 export function paymentLinkBody(input: CheckoutInput, locationId: string) {
-  const line_items: Array<Record<string, unknown>> = input.lines
-    .filter((l) => l.quantity > 0)
-    .map((l) => ({
-      name: l.name,
-      quantity: String(l.quantity),
-      base_price_money: cad(l.unitPrice),
-      applied_discounts: input.discount ? [{ discount_uid: 'promo' }] : undefined,
-      applied_taxes: input.gstRate ? [{ tax_uid: 'gst' }] : undefined,
-    }))
+  const lines = input.lines.filter((l) => l.quantity > 0)
+  const shares = splitDiscount(
+    lines.map((l) => l.unitPrice * l.quantity),
+    input.discount?.amount ?? 0,
+  )
+  const discounts = input.discount
+    ? shares.flatMap((amount, i) =>
+        amount > 0
+          ? [{ uid: `promo-${i}`, name: input.discount!.name, type: 'FIXED_AMOUNT', amount_money: cad(amount), scope: 'LINE_ITEM' }]
+          : [],
+      )
+    : []
+  const line_items: Array<Record<string, unknown>> = lines.map((l, i) => ({
+    name: l.name,
+    quantity: String(l.quantity),
+    base_price_money: cad(l.unitPrice),
+    applied_discounts: shares[i] > 0 ? [{ discount_uid: `promo-${i}` }] : undefined,
+    applied_taxes: input.gstRate ? [{ tax_uid: 'gst' }] : undefined,
+  }))
   if (input.bookingFee && input.bookingFee.perTicket > 0 && input.bookingFee.tickets > 0) {
     line_items.push({
       name: 'Booking fee',
@@ -84,17 +118,7 @@ export function paymentLinkBody(input: CheckoutInput, locationId: string) {
       location_id: locationId,
       reference_id: input.orderNumber,
       line_items,
-      discounts: input.discount
-        ? [
-            {
-              uid: 'promo',
-              name: input.discount.name,
-              type: 'FIXED_AMOUNT',
-              amount_money: cad(input.discount.amount),
-              scope: 'LINE_ITEM',
-            },
-          ]
-        : undefined,
+      discounts: discounts.length ? discounts : undefined,
       taxes: input.gstRate
         ? [{ uid: 'gst', name: 'GST', percentage: String(input.gstRate), scope: 'LINE_ITEM', type: 'ADDITIVE' }]
         : undefined,
