@@ -1,0 +1,35 @@
+import type { Metadata } from 'next'
+import { Josefin_Sans, Rye } from 'next/font/google'
+import React from 'react'
+
+import { SiteFooter } from '@/components/SiteFooter'
+import { SiteHeader } from '@/components/SiteHeader'
+import './globals.css'
+
+const rye = Rye({ weight: '400', subsets: ['latin'], variable: '--font-rye', display: 'swap' })
+const josefin = Josefin_Sans({
+  weight: ['400', '600', '700'],
+  subsets: ['latin'],
+  variable: '--font-josefin',
+  display: 'swap',
+})
+
+export const metadata: Metadata = {
+  title: { default: 'Cirque Whistler', template: '%s · Cirque Whistler' },
+  description: 'Music, events and promotions in Whistler, BC. Club nights, our annual circus festival and more.',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${rye.variable} ${josefin.variable}`}>
+      <body className="min-h-screen antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-cream focus:p-2 focus:text-ink">
+          Skip to content
+        </a>
+        <SiteHeader />
+        <main id="main">{children}</main>
+        <SiteFooter />
+      </body>
+    </html>
+  )
+}
