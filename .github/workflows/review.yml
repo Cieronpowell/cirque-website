@@ -6,7 +6,6 @@ name: Agent review
 on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened]
-    branches: [master]
 
 concurrency:
   group: review-${{ github.event.pull_request.number }}
@@ -73,6 +72,10 @@ jobs:
           fi
           summary=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
             --jq '[.[] | select(.user.type == "Bot")] | last | .body // ""')
+          if [ -z "$summary" ]; then
+            echo "::error::The agent review posted no summary. It may have been skipped: GitHub only runs a changed review workflow once it is on the default branch."
+            exit 1
+          fi
           if ! printf '%s' "$summary" | grep -qi "no blocking issues"; then
             echo "::error::The agent review lists must-fix items. Address them and push again."
             exit 1

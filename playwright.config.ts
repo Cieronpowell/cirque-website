@@ -22,8 +22,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // CI builds first and runs the production server; locally the dev server is reused.
-    command: process.env.CI ? 'pnpm start' : 'pnpm dev',
+    // CI builds the Worker first (pnpm build:worker) and runs it in workerd, as on Cloudflare.
+    // Locally the dev server is reused.
+    command: process.env.CI ? `pnpm preview:test --port ${PORT}` : 'pnpm dev',
     reuseExistingServer: !process.env.CI,
     url: `http://localhost:${PORT}`,
     timeout: 180_000,

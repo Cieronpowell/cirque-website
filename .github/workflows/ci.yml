@@ -2,18 +2,19 @@ name: CI
 
 on:
   pull_request:
-    branches: [master]
   push:
     branches: [master]
   workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PAYLOAD_SECRET: ci-only-secret-not-for-production
-  DATABASE_URL: postgres://cirque:cirque@localhost:5432/cirque
+  # Tests use a local copy of D1 and R2 (the "test" environment in wrangler.jsonc).
+  CLOUDFLARE_ENV: test
+  WRANGLER_SEND_METRICS: 'false'
   NEXT_TELEMETRY_DISABLED: '1'
 
 jobs:
@@ -45,18 +46,8 @@ jobs:
       - run: pnpm test:unit
 
   integration:
-    name: Integration tests (Postgres)
+    name: Integration tests (D1)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: cirque
-          POSTGRES_PASSWORD: cirque
-          POSTGRES_DB: cirque
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U cirque" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -65,34 +56,23 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm migrate
       - name: Fail if the schema changed without a migration
         run: |
           pnpm payload migrate:create drift-check --skip-empty
           if [ -n "$(git status --porcelain src/migrations)" ]; then
-            echo "::error::The Payload schema changed but no migration was committed. Run 'pnpm payload migrate:create <name>' against Postgres and commit src/migrations."
+            echo "::error::The Payload schema changed but no migration was committed. Run 'pnpm payload migrate:create <name>' and commit src/migrations."
             git status --porcelain src/migrations
             exit 1
           fi
-      - name: Fail if payload-types.ts is out of date
+      - name: Fail if generated types are out of date
         run: |
           pnpm generate:types
-          git diff --exit-code src/payload-types.ts || { echo "::error::Run 'pnpm generate:types' and commit src/payload-types.ts."; exit 1; }
+          git diff --exit-code src/payload-types.ts cloudflare-env.d.ts || { echo "::error::Run 'pnpm generate:types' and commit the result."; exit 1; }
       - run: pnpm test:int
 
   e2e:
-    name: End-to-end tests (production build)
+    name: End-to-end tests (Workers runtime)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: cirque
-          POSTGRES_PASSWORD: cirque
-          POSTGRES_DB: cirque
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U cirque" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -101,8 +81,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm migrate
-      - run: pnpm build
+      - run: pnpm build:worker
+      - name: Create the local test database
+        run: pnpm migrate
+      - name: Give the local Worker its secret
+        run: echo "PAYLOAD_SECRET=$PAYLOAD_SECRET" > .dev.vars.test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
         env:

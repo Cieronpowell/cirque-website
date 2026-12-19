@@ -31,11 +31,12 @@ const DEV_PASSWORD = 'change-me-please'
 
 /** Local databases may use a default admin login; anything else must set a strong password. */
 export function seedAdminCredentials(env: Record<string, string | undefined>) {
-  const isLocal = (env.DATABASE_URL ?? '').startsWith('file:') && env.NODE_ENV !== 'production'
+  // NODE_ENV=production makes Wrangler use the real Cloudflare database.
+  const isLocal = env.NODE_ENV !== 'production'
   const email = env.SEED_ADMIN_EMAIL || 'admin@cirque.local'
   const password = env.SEED_ADMIN_PASSWORD || (isLocal ? DEV_PASSWORD : '')
   if (!isLocal && (password.length < 12 || password === DEV_PASSWORD)) {
-    throw new Error('Set SEED_ADMIN_PASSWORD (12+ characters) before seeding a non-local database.')
+    throw new Error('Set SEED_ADMIN_PASSWORD (12+ characters) before seeding a Cloudflare database.')
   }
   return { email, password }
 }

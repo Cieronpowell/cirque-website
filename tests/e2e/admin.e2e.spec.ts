@@ -70,18 +70,9 @@ test.describe('Public API privacy (no login)', () => {
     expect((await request.get('/api/events/versions')).status()).toBe(403)
   })
 
-  test('signups and drafts are hidden over GraphQL', async ({ request }) => {
-    const res = await request.post('/api/graphql', {
-      data: {
-        query: `{
-          Subscribers { docs { email } }
-          Events(draft: true, where: { slug: { equals: "e2e-secret-draft" } }) { totalDocs }
-        }`,
-      },
-    })
-    const body = await res.json()
-    expect(body.data?.Subscribers ?? null).toBeNull()
-    expect(JSON.stringify(body.errors ?? [])).toMatch(/not allowed|forbidden/i)
-    expect(body.data?.Events?.totalDocs ?? 0).toBe(0)
+  test('GraphQL is switched off', async ({ request }) => {
+    const res = await request.post('/api/graphql', { data: { query: '{ Subscribers { docs { email } } }' } })
+    expect(res.ok()).toBe(false)
+    expect(await res.text()).not.toContain('@')
   })
 })

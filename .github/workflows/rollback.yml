@@ -1,0 +1,60 @@
+name: Rollback
+
+# Puts the previous (or a chosen) version of the Worker back live in seconds.
+# The database is not touched: see docs/deploy.md if a migration needs undoing.
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Which site to roll back
+        type: choice
+        options: [production, dev]
+        default: production
+      version:
+        description: Version ID to restore (leave empty for the previous version)
+        required: false
+      reason:
+        description: Why (shown in Cloudflare's deployment history)
+        required: true
+
+concurrency:
+  group: deploy-${{ inputs.site == 'production' && 'master' || 'develop' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Roll back
+        env:
+          SITE: ${{ inputs.site }}
+          VERSION: ${{ inputs.version }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [ -n "$VERSION" ] && ! [[ "$VERSION" =~ ^[0-9a-f-]{36}$ ]]; then
+            echo "::error::Version must be a Cloudflare version ID (like 1a2b3c4d-...)."
+            exit 1
+          fi
+          ENV_FLAG=""
+          [ "$SITE" = "dev" ] && ENV_FLAG="--env dev"
+          MESSAGE="$(printf '%s (by %s)' "$REASON" "$GITHUB_ACTOR" | cut -c1-120)"
+          pnpm exec wrangler rollback $VERSION $ENV_FLAG --message "$MESSAGE" --yes
+          {
+            echo "### Rolled back the $SITE site"
+            echo "Reason: $REASON"
+            echo "Next: revert the bad PR on GitHub so the branch matches what's live."
+          } >> "$GITHUB_STEP_SUMMARY"
