@@ -14,6 +14,8 @@
   ],
   "workers_dev": false,
   "preview_urls": false,
+  // Deploys refuse to go out without these (passed with --secrets-file by the deploy workflow).
+  "secrets": { "required": ["PAYLOAD_SECRET"] },
   "d1_databases": [
     {
       "binding": "D1",
@@ -30,6 +32,8 @@
     // Local-only copy for tests and `pnpm preview`: never talks to Cloudflare.
     "test": {
       "name": "cirque-website-test",
+      "routes": [],
+      "secrets": { "required": ["PAYLOAD_SECRET"] },
       "d1_databases": [
         {
           "binding": "D1",
@@ -48,6 +52,7 @@
       "routes": [{ "pattern": "dev.cirquewhis.com", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
+      "secrets": { "required": ["PAYLOAD_SECRET"] },
       "d1_databases": [
         {
           "binding": "D1",
