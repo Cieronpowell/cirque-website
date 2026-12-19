@@ -13,10 +13,10 @@ const TITLES: Record<Result['result'], string> = { ok: 'Let in', already: 'Alrea
  * Door scanner for phones. Uses the rear camera and jsQR (iPhone Safari has no built-in
  * barcode reader). Codes can also be typed in by hand.
  */
-export function Scanner({ events }: { events: EventOption[] }) {
+export function Scanner({ events, defaultEventId }: { events: EventOption[]; defaultEventId?: string }) {
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [eventId, setEventId] = useState(events[0]?.id ?? '')
+  const [eventId, setEventId] = useState(defaultEventId ?? events[0]?.id ?? '')
   const [camera, setCamera] = useState<'off' | 'on' | 'error'>('off')
   const [result, setResult] = useState<Result | null>(null)
   const [manual, setManual] = useState('')
@@ -51,28 +51,36 @@ export function Scanner({ events }: { events: EventOption[] }) {
     let stream: MediaStream | null = null
     let frame = 0
     let stopped = false
+    let lastScan = 0
 
-    const tick = () => {
+    const tick = (t: number) => {
       if (stopped) return
+      frame = requestAnimationFrame(tick)
+      // About 8 decodes a second on a small copy of the frame: plenty for QR codes and easy on
+      // an iPhone's battery over a whole night.
+      if (t - lastScan < 125) return
+      lastScan = t
       const v = video.current
       const c = canvas.current
-      if (v && c && v.readyState === v.HAVE_ENOUGH_DATA) {
-        c.width = v.videoWidth
-        c.height = v.videoHeight
-        const ctx = c.getContext('2d', { willReadFrequently: true })
-        if (ctx) {
-          ctx.drawImage(v, 0, 0, c.width, c.height)
-          const img = ctx.getImageData(0, 0, c.width, c.height)
-          const qr = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })
-          const now = Date.now()
-          // Ignore the same code for 3 seconds so one ticket held up isn't scanned repeatedly.
-          if (qr?.data && !(lastCode.current?.code === qr.data && now - lastCode.current.at < 3000)) {
-            lastCode.current = { code: qr.data, at: now }
-            void check(qr.data)
-          }
-        }
+      if (!v || !c || v.readyState !== v.HAVE_ENOUGH_DATA || !v.videoWidth) return
+      const scale = Math.min(1, 640 / v.videoWidth)
+      c.width = Math.round(v.videoWidth * scale)
+      c.height = Math.round(v.videoHeight * scale)
+      const ctx = c.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return
+      ctx.drawImage(v, 0, 0, c.width, c.height)
+      const img = ctx.getImageData(0, 0, c.width, c.height)
+      const qr = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })
+      const now = Date.now()
+      if (!qr?.data) return
+      // The same code stays "seen" while it's in front of the camera and for 10 seconds after,
+      // so holding a ticket up doesn't flip green to "already scanned".
+      if (lastCode.current?.code === qr.data && now - lastCode.current.at < 10_000) {
+        lastCode.current.at = now
+        return
       }
-      frame = requestAnimationFrame(tick)
+      lastCode.current = { code: qr.data, at: now }
+      void check(qr.data)
     }
 
     navigator.mediaDevices
@@ -125,12 +133,12 @@ export function Scanner({ events }: { events: EventOption[] }) {
         <>
           <video ref={video} playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000' }} />
           <canvas ref={canvas} style={{ display: 'none' }} />
-          <button type="button" className="btn btn--style-secondary" onClick={() => setCamera('off')}>
+          <button type="button" className="tracked rounded-sm border-2 border-circus px-4 py-2 font-bold text-circus" onClick={() => setCamera('off')}>
             Stop camera
           </button>
         </>
       ) : (
-        <button type="button" className="btn btn--style-primary" onClick={() => setCamera('on')} style={{ padding: 16, fontSize: 18 }}>
+        <button type="button" className="tracked rounded-sm bg-circus px-6 py-3 font-bold text-cream" onClick={() => setCamera('on')} style={{ padding: 16, fontSize: 18 }}>
           Start camera
         </button>
       )}
@@ -160,7 +168,7 @@ export function Scanner({ events }: { events: EventOption[] }) {
             style={{ width: '100%', padding: 10, fontSize: 16 }}
           />
         </label>
-        <button type="submit" className="btn btn--style-secondary" style={{ margin: 0 }}>
+        <button type="submit" className="tracked rounded-sm border-2 border-circus px-4 py-2 font-bold text-circus" style={{ margin: 0 }}>
           Check
         </button>
       </form>

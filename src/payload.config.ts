@@ -81,7 +81,6 @@ export default buildConfig({
     components: {
       afterNavLinks: ['/components/admin/TicketingNavLinks#TicketingNavLinks'],
       views: {
-        scan: { Component: '/components/admin/ScanView#ScanView', path: '/scan' },
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
       },
     },

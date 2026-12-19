@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
-import { cleanupTickets, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
+import { cleanupTickets, doorUser, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
 
 // Runs with SQUARE_ENVIRONMENT=fake, so "Square" is a local test page.
 test.describe.serial('Buying tickets and scanning them at the door', () => {
@@ -58,13 +58,15 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(form.getByRole('status')).toHaveText("That promo code doesn't exist.")
   })
 
-  test('door staff scan a ticket once', async ({ browser }) => {
-    const page: Page = await (await browser.newContext()).newPage()
-    await login({ page, user: testUser })
-    await page.goto('/admin/scan')
-    await expect(page.getByRole('heading', { name: 'Door scanner' })).toBeVisible()
-    const eventValue = await page.locator('option', { hasText: 'E2E Ticketed Night' }).getAttribute('value')
-    await page.getByLabel('Event').selectOption(eventValue!)
+  test('door staff log in on /door and scan a ticket once', async ({ page }) => {
+    await page.goto('/door')
+    const form = page.getByRole('form', { name: 'Door login' })
+    await form.getByLabel('Email').fill(doorUser.email)
+    await form.getByLabel('Password').fill(doorUser.password)
+    await form.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByText(`Logged in as ${doorUser.email}`)).toBeVisible()
+    // Tonight's event is picked already.
+    await expect(page.getByLabel('Event').locator('option:checked')).toContainText('E2E Ticketed Night')
 
     await page.getByLabel('Ticket code').fill(codes[0])
     await page.getByRole('button', { name: 'Check' }).click()
@@ -78,6 +80,11 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.getByLabel('Ticket code').fill('ZZZZZZZZZZZZZZZZZZZZ')
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'invalid')
+
+    // Door staff can't get into the admin or the accounts.
+    await page.goto('/admin')
+    await expect(page.getByRole('link', { name: 'Accounts' })).toHaveCount(0)
+    expect((await page.request.get('/api/accounting/export.csv')).status()).toBe(403)
   })
 
   test('the accounts page shows the sale', async ({ browser }) => {
