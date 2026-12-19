@@ -16,10 +16,16 @@ Every push to `develop` or `master` runs `.github/workflows/deploy.yml`:
 
 1. The full CI suite runs: lint, typecheck, unit, integration and e2e tests. If anything fails,
    nothing is deployed.
-2. `scripts/cloudflare/prepare.mjs` creates the site's D1 database and R2 bucket if they don't
-   exist yet, and points `wrangler.jsonc` at the right database.
-3. Database migrations in `src/migrations` are applied (`pnpm run deploy:database`).
-4. The Worker is built and deployed (`pnpm run deploy:app`), and the Payload secret is set.
+2. `scripts/cloudflare/target.mjs` picks the site from the branch (`master` → production,
+   `develop` → dev). No other branch can deploy.
+3. `scripts/cloudflare/secrets.mjs` collects the Worker's secrets from the GitHub secrets ending in
+   `_PRODUCTION` or `_DEV`. A missing required secret stops the deploy. Production never falls
+   back to dev values.
+4. `scripts/cloudflare/prepare.mjs` creates the site's D1 database and R2 bucket (in western North
+   America) if they don't exist yet, and points `wrangler.jsonc` at the right database.
+5. Database migrations in `src/migrations` are applied (`pnpm run deploy:database`).
+6. The Worker is built and deployed together with its secrets (`pnpm run deploy:app`), so
+   each release is exactly one Cloudflare version. Its custom domains are attached automatically.
 
 The run's summary page says what was deployed and how to undo it.
 
@@ -31,8 +37,9 @@ The run's summary page says what was deployed and how to undo it.
    This is needed because the app is bigger than the free plan's 3 MB limit.
 2. **Account ID:** Workers & Pages → Overview. Copy the Account ID from the right-hand side.
 3. **API token:** My Profile → API Tokens → Create Token → *Edit Cloudflare Workers* template.
-   Then **Add more permissions**: Account → *D1* → Edit, and Account → *Workers R2 Storage* →
-   Edit. Limit it to your account and create it.
+   Then **Add more permissions**: Account → *D1* → Edit, Account → *Workers R2 Storage* →
+   Edit, and Zone → *DNS* → Edit. Set Account Resources to your account and Zone Resources to
+   *Specific zone → cirquewhis.com*, then create it.
 
 ### GitHub repository secrets
 
@@ -46,20 +53,28 @@ Settings → Secrets and variables → Actions → New repository secret:
 | `PAYLOAD_SECRET_PRODUCTION` | A *different* long random string |
 | `CLAUDE_CODE_OAUTH_TOKEN` | For the agent review (see CONTRIBUTING.md) |
 
-Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site.
+Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site. To give the Worker
+another secret, add it to `WORKER_SECRETS` in `scripts/cloudflare/config.mjs` and create
+`<NAME>_DEV` and `<NAME>_PRODUCTION` repository secrets.
 
 ### Domains
 
-Workers & Pages → `cirque-website` → Settings → Domains & Routes → Add → Custom domain.
-Use your main domain for production and `dev.` for `cirque-website-dev`.
-Protect the dev site with **Cloudflare Access** (Zero Trust → Access → Applications → Add →
-Self-hosted, domain `dev.<your domain>`, policy: allow your team's emails). It's free for up to
-50 users.
+`cirquewhis.com` is already on Cloudflare, so there's nothing to switch over. The deploy attaches
+`dev.cirquewhis.com`, `cirquewhis.com` and `www.cirquewhis.com` to the Workers by itself. If one
+of those names already has an **A, AAAA or CNAME record** (an old website, a parking page), the
+deploy can't attach it: delete that record first in DNS → Records. MX and other email records
+aren't affected.
 
-### First admin account
+### Before the first deploy of each site: lock down the admin
 
-Right after the first deploy, open `/admin` on each site and create the first user straight away.
-Until a user exists, whoever opens `/admin` first can create the admin.
+Until the first user exists, anyone who opens `/admin` can create the admin account.
+
+- **Dev:** create the Cloudflare Access application for `dev.cirquewhis.com` *before* the first
+  push to `develop` (Zero Trust → Access → Applications → Add → Self-hosted, policy: allow your
+  team's emails). Then only your team can reach it, and you create the first user there.
+- **Production:** right after the first production deploy, open `https://cirquewhis.com/admin`
+  and create the admin straight away, or add a temporary Access application for
+  `cirquewhis.com/admin` until you have.
 
 ## Rollback
 
@@ -75,10 +90,12 @@ back.
 
 **3. Database changes.** A rollback swaps the code only, not the database. Migrations here only
 add tables and columns, so older code keeps working. If a release did change or remove data,
-restore the database to just before the deploy with D1 Time Travel:
+restore the database to just before the deploy with D1 Time Travel. Run this from a folder
+*outside* the repo, so Wrangler looks the database up by name:
 
 ```bash
-pnpm exec wrangler d1 time-travel restore cirque --timestamp=<ISO time before the deploy>
+npx wrangler login
+npx wrangler d1 time-travel restore cirque --timestamp=<ISO time before the deploy>
 # dev site: cirque-dev
 ```
 
@@ -86,9 +103,11 @@ D1 keeps 30 days of history on Workers Paid.
 
 ## Running against the real databases from your computer
 
-`pnpm exec wrangler login` once, then for example:
+`pnpm exec wrangler login` once, then point your checkout at the real database (this edits
+`wrangler.jsonc` locally; don't commit it unless you mean to record the real ids):
 
 ```bash
+CLOUDFLARE_ENV=dev node scripts/cloudflare/prepare.mjs
 # Seed the dev site with sample content (needs a strong admin password)
 NODE_ENV=production CLOUDFLARE_ENV=dev SEED_ADMIN_PASSWORD='...' pnpm seed
 ```

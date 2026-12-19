@@ -57,7 +57,7 @@ A PR can merge only when all of these are true:
    repository secret: Settings → Secrets and variables → Actions → New repository secret.
    If the workflow can't run, the coding agent runs the same review with a separate agent and
    posts the findings on the PR as a comment, with each item's status.
-3. **A Cirque owner approves.** Check the preview deployment, then approve. Because agents push
+3. **A Cirque owner approves.** Check the change on the dev site after it lands on `develop`; approve releases into `master` after checking the dev site. Because agents push
    with the owner's GitHub account, GitHub does not allow that same account to formally
    approve the PR, so the owner approves by merging it.
 

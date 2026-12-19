@@ -9,12 +9,12 @@
 - [ ] Unit tests added or updated (`pnpm test:unit`)
 - [ ] Integration tests added or updated where the CMS is involved (`pnpm test:int`)
 - [ ] End-to-end test added or updated for any visible change (`pnpm test:e2e`)
-- [ ] Schema changed? Migration added with `pnpm payload migrate:create`
+- [ ] Schema changed? Migration added with `pnpm payload migrate:create` and `pnpm generate:types` run
 
 ## Review
 
 - [ ] Agent review has run and every "must fix" is resolved
-- [ ] Preview deployment checked (link):
+- [ ] For release PRs (`develop` → `master`): checked on dev.cirquewhis.com
 
 ## Rollback note
 
