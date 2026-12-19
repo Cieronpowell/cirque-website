@@ -74,6 +74,22 @@ describe('ticketing endpoints', () => {
     }
   })
 
+  it('lets door staff check tickets in but not refund, resend or export', async () => {
+    const door = await payload.create({ collection: 'users', data: { email: `door-${tag}@example.com`, password: 'pw-123456', role: 'door' } })
+    for (const path of ['/orders-admin/:id/refund', '/orders-admin/:id/resend', '/accounting/export.csv']) {
+      const res = await endpoint(path).handler(req({ user: door, params: { id: '1' } }))
+      expect(res.status, path).toBe(403)
+    }
+    const { event, tickets } = await paidOrder()
+    const res = await endpoint('/door/check-in').handler(req({ user: door, body: { code: tickets[0].code, eventId: event.id } }))
+    expect(await res.json()).toMatchObject({ result: 'ok' })
+  })
+
+  it('reports when a resend is not possible', async () => {
+    const res = await endpoint('/orders-admin/:id/resend').handler(req({ user: staff, params: { id: '999999' } }))
+    expect(res.status).toBe(404)
+  })
+
   it('checks a ticket in, then reports it as already scanned', async () => {
     const { event, tickets } = await paidOrder()
     const scan = () => endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))

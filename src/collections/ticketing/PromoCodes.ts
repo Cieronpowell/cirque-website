@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { staffOnly } from '../../lib/ticketing/access'
+import { adminOnly } from '../../lib/ticketing/access'
 import { normalizePromoCode } from '../../lib/ticketing/promo'
 
 export const PromoCodes: CollectionConfig = {
@@ -12,7 +12,7 @@ export const PromoCodes: CollectionConfig = {
     defaultColumns: ['code', 'discountType', 'amount', 'maxUses', 'validUntil', 'active'],
     description: 'Discount codes fans type at checkout. Leave events and tiers blank to allow every one.',
   },
-  access: { read: staffOnly, create: staffOnly, update: staffOnly, delete: staffOnly },
+  access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
   fields: [
     {
       name: 'code',

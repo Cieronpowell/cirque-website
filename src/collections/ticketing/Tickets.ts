@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { staffOnly } from '../../lib/ticketing/access'
+import { adminOnly } from '../../lib/ticketing/access'
 
 export const TICKET_STATUSES = [
   { label: 'Held at checkout', value: 'held' },
@@ -18,7 +18,7 @@ export const Tickets: CollectionConfig = {
     listSearchableFields: ['code', 'holderName'],
     description: 'One row per ticket (and QR code). Use Door scanner to check people in.',
   },
-  access: { read: staffOnly, create: () => false, update: staffOnly, delete: () => false },
+  access: { read: adminOnly, create: () => false, update: adminOnly, delete: () => false },
   timestamps: true,
   fields: [
     { name: 'code', type: 'text', required: true, unique: true, admin: { readOnly: true } },

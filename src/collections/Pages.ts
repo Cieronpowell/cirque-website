@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { adminOnly } from '../lib/ticketing/access'
+
 import { slugField } from '../lib/slugField'
 
 export const Pages: CollectionConfig = {
@@ -11,6 +13,9 @@ export const Pages: CollectionConfig = {
   },
   access: {
     read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   versions: { drafts: true },
   fields: [

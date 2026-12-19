@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { staffOnly } from '../../lib/ticketing/access'
+import { adminOnly } from '../../lib/ticketing/access'
 
 export const EXPENSE_CATEGORIES = [
   { label: 'Artist fees', value: 'artists' },
@@ -25,7 +25,7 @@ export const LedgerEntries: CollectionConfig = {
     description:
       'Everything that is not an online ticket sale: artist fees, venue, door takings and so on. Online ticket sales are counted automatically.',
   },
-  access: { read: staffOnly, create: staffOnly, update: staffOnly, delete: staffOnly },
+  access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
   defaultSort: '-date',
   timestamps: true,
   fields: [

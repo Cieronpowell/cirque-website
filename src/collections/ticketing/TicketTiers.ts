@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { staffOnly } from '../../lib/ticketing/access'
+import { adminOnly, isAdminUser } from '../../lib/ticketing/access'
 
 export const TicketTiers: CollectionConfig = {
   slug: 'ticket-tiers',
@@ -13,11 +13,11 @@ export const TicketTiers: CollectionConfig = {
       'Prices and quantities for each event (Early bird, Tier 1, Door...). An event sells tickets on the site once it has an active tier.',
   },
   access: {
-    // Prices are public; only staff can change them.
-    read: () => true,
-    create: staffOnly,
-    update: staffOnly,
-    delete: staffOnly,
+    // Active tiers are public (prices are on the site); hidden ones only for admins.
+    read: ({ req }) => (isAdminUser(req.user) ? true : { active: { equals: true } }),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   defaultSort: 'sortOrder',
   fields: [

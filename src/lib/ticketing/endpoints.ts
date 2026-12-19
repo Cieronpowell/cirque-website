@@ -1,5 +1,6 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
+import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
@@ -7,6 +8,9 @@ import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } fro
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const unauthorized = () => json({ error: 'Please log in.' }, 401)
+const forbidden = () => json({ error: 'Admins only.' }, 403)
+/** null when allowed, else the response to send. */
+const requireAdmin = (req: PayloadRequest) => (!req.user ? unauthorized() : !isAdminUser(req.user) ? forbidden() : null)
 
 async function body(req: PayloadRequest): Promise<Record<string, unknown>> {
   try {
@@ -50,7 +54,8 @@ export const ticketingEndpoints: Endpoint[] = [
     path: '/orders-admin/:id/refund',
     method: 'post',
     handler: async (req) => {
-      if (!req.user) return unauthorized()
+      const denied = requireAdmin(req)
+      if (denied) return denied
       const data = await body(req)
       const reason = typeof data.reason === 'string' && data.reason.trim() ? data.reason.trim() : 'Event cancelled'
       try {
@@ -66,16 +71,23 @@ export const ticketingEndpoints: Endpoint[] = [
     path: '/orders-admin/:id/resend',
     method: 'post',
     handler: async (req) => {
-      if (!req.user) return unauthorized()
-      await sendTicketsEmail(ticketingDeps(req.payload), String(req.routeParams?.id))
-      return json({ ok: true })
+      const denied = requireAdmin(req)
+      if (denied) return denied
+      try {
+        const res = await sendTicketsEmail(ticketingDeps(req.payload), String(req.routeParams?.id))
+        return res.ok ? json({ ok: true }) : json({ ok: false, error: res.error }, 400)
+      } catch (err) {
+        req.payload.logger.error({ err }, 'Resend failed')
+        return json({ ok: false, error: 'Order not found.' }, 404)
+      }
     },
   },
   {
     path: '/accounting/export.csv',
     method: 'get',
     handler: async (req) => {
-      if (!req.user) return unauthorized()
+      const denied = requireAdmin(req)
+      if (denied) return denied
       const url = new URL(req.url ?? 'http://x')
       const report = await accountingReport(req.payload, {
         from: url.searchParams.get('from'),

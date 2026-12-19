@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { adminOnly } from '../lib/ticketing/access'
+
 import { slugField } from '../lib/slugField'
 import { validateEndDate, validateUrl } from '../lib/validators'
 
@@ -19,6 +21,10 @@ export const Events: CollectionConfig = {
   },
   access: {
     read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
+    // Door staff logins can read but not change content.
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   versions: { drafts: true },
   defaultSort: 'date',

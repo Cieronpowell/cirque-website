@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { staffOnly } from '../lib/ticketing/access'
+import { adminOnly } from '../lib/ticketing/access'
 
 export const DEFAULT_REFUND_POLICY =
   'All sales are final. Tickets are non-refundable unless the event is cancelled.'
@@ -9,7 +9,7 @@ export const TicketingSettings: GlobalConfig = {
   slug: 'ticketing-settings',
   label: 'Ticketing settings',
   admin: { group: 'Ticketing' },
-  access: { read: staffOnly, update: staffOnly },
+  access: { read: adminOnly, update: adminOnly },
   fields: [
     {
       type: 'row',
@@ -39,7 +39,7 @@ export const TicketingSettings: GlobalConfig = {
           type: 'number',
           min: 5,
           max: 60,
-          defaultValue: 15,
+          defaultValue: 10,
           admin: { width: '50%', description: 'How long tickets are held while a fan pays' },
         },
         { name: 'supportEmail', type: 'email', admin: { width: '50%', description: 'Shown in ticket emails for questions' } },

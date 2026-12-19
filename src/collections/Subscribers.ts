@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { adminOnly } from '../lib/ticketing/access'
+
 export const Subscribers: CollectionConfig = {
   slug: 'subscribers',
   labels: { singular: 'Signup', plural: 'Signups' },
@@ -10,10 +12,10 @@ export const Subscribers: CollectionConfig = {
   },
   access: {
     // Signups come in through the site's server action, never straight from the public API.
-    create: ({ req }) => Boolean(req.user),
-    read: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    create: adminOnly,
+    read: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   fields: [
     { name: 'email', type: 'email', required: true, unique: true },
