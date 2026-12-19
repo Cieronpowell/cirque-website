@@ -50,7 +50,7 @@ export default async function HomePage() {
 
           <p className="tracked relative mt-24 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-cream md:text-base">
             {taglineParts.map((p, i) => (
-              <span key={p} className="flex items-center gap-6">
+              <span key={`${i}-${p}`} className="flex items-center gap-6">
                 {i > 0 && <StarIcon aria-hidden className="h-3 w-3" />}
                 {p}
               </span>
