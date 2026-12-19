@@ -1,0 +1,18 @@
+# Optional: a local Postgres matching production and CI.
+# Start it with `docker compose up -d`, then set
+# DATABASE_URL=postgres://cirque:cirque@localhost:5432/cirque in .env and run `pnpm migrate`.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cirque
+      POSTGRES_PASSWORD: cirque
+      POSTGRES_DB: cirque
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
