@@ -96,7 +96,11 @@ test.describe('Public site', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await page.getByText('Menu', { exact: true }).click()
-    await page.getByRole('link', { name: 'Merch' }).first().click()
+    const menu = page.getByRole('navigation', { name: 'Mobile' })
+    await menu.getByRole('link', { name: 'Merch' }).click()
     await expect(page).toHaveURL('/merch')
+    // The menu closes itself after navigating.
+    await expect(menu).toBeHidden()
+    await expect(page.getByText('Menu', { exact: true })).toBeVisible()
   })
 })
