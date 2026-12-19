@@ -34,7 +34,7 @@ export const ticketingEndpoints: Endpoint[] = [
     },
   },
   {
-    path: '/tickets/check-in',
+    path: '/door/check-in',
     method: 'post',
     handler: async (req) => {
       if (!req.user) return unauthorized()

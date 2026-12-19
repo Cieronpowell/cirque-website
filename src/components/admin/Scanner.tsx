@@ -28,7 +28,7 @@ export function Scanner({ events }: { events: EventOption[] }) {
       if (busy.current) return
       busy.current = true
       try {
-        const res = await fetch('/api/tickets/check-in', {
+        const res = await fetch('/api/door/check-in', {
           method: 'POST',
           credentials: 'include',
           headers: { 'content-type': 'application/json' },

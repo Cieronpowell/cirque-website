@@ -67,7 +67,7 @@ describe('ticketing endpoints', () => {
   })
 
   it('needs a logged-in user for check-in, refunds, resends and exports', async () => {
-    for (const path of ['/tickets/check-in', '/orders-admin/:id/refund', '/orders-admin/:id/resend', '/accounting/export.csv']) {
+    for (const path of ['/door/check-in', '/orders-admin/:id/refund', '/orders-admin/:id/resend', '/accounting/export.csv']) {
       const res = await endpoint(path).handler(req({ user: null, params: { id: '1' } }))
       expect(res.status, path).toBe(401)
     }
@@ -75,10 +75,10 @@ describe('ticketing endpoints', () => {
 
   it('checks a ticket in, then reports it as already scanned', async () => {
     const { event, tickets } = await paidOrder()
-    const scan = () => endpoint('/tickets/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))
+    const scan = () => endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))
     expect(await (await scan()).json()).toMatchObject({ result: 'ok' })
     expect(await (await scan()).json()).toMatchObject({ result: 'already' })
-    const junk = await endpoint('/tickets/check-in').handler(req({ user: staff, body: { code: '<script>' } }))
+    const junk = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: '<script>' } }))
     expect(await junk.json()).toMatchObject({ result: 'invalid' })
   })
 
