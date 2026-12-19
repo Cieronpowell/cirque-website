@@ -2,12 +2,15 @@ import { expect, test } from '@playwright/test'
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'
+import { assertSafeToWipeUsers } from '../helpers/safety'
 
 // The very first visit to a new site's /admin: no users yet, so Payload asks for the first admin.
 // Runs against the built Worker in CI, the same way it runs on dev.cirquewhis.com.
 const firstAdmin = { email: `first-admin-${Date.now()}@example.com`, password: 'Fresh-site-pass-1' }
 
+// This spec empties the users table, so it refuses to run anywhere but the local test database.
 const deleteAllUsers = async () => {
+  assertSafeToWipeUsers()
   const payload = await getPayload({ config })
   await payload.delete({ collection: 'users', where: { id: { exists: true } } })
 }
