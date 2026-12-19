@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { addSubscriber, normalizeEmail } from '@/lib/subscribe'
+import { addSubscriber, normalizeEmail, SUBSCRIBED } from '@/lib/subscribe'
 
 function fakePayload(existing = 0) {
   return {
@@ -46,11 +46,28 @@ describe('addSubscriber', () => {
     )
   })
 
-  it('treats a repeat signup as success without creating a duplicate', async () => {
+  it('answers a repeat signup exactly like a new one, without a duplicate', async () => {
     const payload = fakePayload(1)
     const res = await addSubscriber(payload as never, { email: 'fan@cirque.ca' })
-    expect(res).toMatchObject({ status: 'success', message: expect.stringMatching(/already/) })
+    expect(res).toEqual(SUBSCRIBED)
     expect(payload.create).not.toHaveBeenCalled()
+  })
+
+  it('treats a simultaneous duplicate (unique index error) as success', async () => {
+    const payload = fakePayload()
+    payload.create.mockRejectedValue(
+      Object.assign(new Error('The following field is invalid: email'), {
+        name: 'ValidationError',
+        data: { errors: [{ path: 'email' }] },
+      }),
+    )
+    expect(await addSubscriber(payload as never, { email: 'fan@cirque.ca' })).toEqual(SUBSCRIBED)
+  })
+
+  it('passes other database errors on', async () => {
+    const payload = fakePayload()
+    payload.create.mockRejectedValue(new Error('connection lost'))
+    await expect(addSubscriber(payload as never, { email: 'fan@cirque.ca' })).rejects.toThrow('connection lost')
   })
 
   it('falls back to the homepage source for unknown values', async () => {

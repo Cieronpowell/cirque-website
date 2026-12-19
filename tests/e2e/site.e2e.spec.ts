@@ -69,10 +69,11 @@ test.describe('Public site', () => {
     await expect(form.getByRole('status')).toContainText("You're in")
     expect(await findSubscriber(email)).toMatchObject({ email, source: 'homepage' })
 
-    // Signing up again is friendly, not an error.
+    // Signing up again looks the same, so the form doesn't reveal who is on the list.
+    await page.reload()
     await form.getByPlaceholder('YOUR EMAIL').fill(email)
     await form.getByRole('button', { name: 'Subscribe' }).click()
-    await expect(form.getByRole('status')).toContainText('already')
+    await expect(form.getByRole('status')).toContainText("You're in")
   })
 
   test('signup page stores name and source', async ({ page }) => {

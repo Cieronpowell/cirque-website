@@ -33,14 +33,33 @@ export async function addSubscriber(
     limit: 1,
     overrideAccess: true,
   })
-  if (existing.totalDocs > 0) {
-    return { status: 'success', message: "You're already on the list. See you under the big top!" }
-  }
+  // Same answer whether or not the email was already there, so the form can't be used to
+  // find out who has signed up.
+  if (existing.totalDocs > 0) return SUBSCRIBED
 
-  await payload.create({
-    collection: 'subscribers',
-    data: { email, name: name || undefined, source },
-    overrideAccess: true,
-  })
-  return { status: 'success', message: "You're in! Watch your inbox for lineups and promos." }
+  try {
+    await payload.create({
+      collection: 'subscribers',
+      data: { email, name: name || undefined, source },
+      overrideAccess: true,
+    })
+  } catch (err) {
+    // Two signups for the same email at once: the unique index rejects the second one.
+    if (isDuplicateEmail(err)) return SUBSCRIBED
+    throw err
+  }
+  return SUBSCRIBED
+}
+
+export const SUBSCRIBED: SubscribeState = {
+  status: 'success',
+  message: "You're in! Watch your inbox for lineups and promos.",
+}
+
+function isDuplicateEmail(err: unknown) {
+  const e = err as { name?: string; data?: { errors?: Array<{ path?: string }> }; message?: string }
+  return (
+    (e?.name === 'ValidationError' && !!e.data?.errors?.some((x) => x.path === 'email')) ||
+    /unique/i.test(e?.message ?? '')
+  )
 }
