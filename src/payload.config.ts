@@ -74,6 +74,12 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
+  auth: {
+    // Cloudflare Workers refuse more than 100,000 PBKDF2 iterations, and Payload's default is
+    // 600,000, so every password save (including the first admin signup) failed with
+    // InvalidConfiguration. 100,000 is the highest count Payload supports that Workers allow.
+    passwordHashIterations: 100000,
+  },
   collections: [Events, Pages, Gallery, Merch, Subscribers, Media, Users],
   globals: [SiteSettings],
   editor: lexicalEditor(),
