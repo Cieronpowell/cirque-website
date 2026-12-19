@@ -12,6 +12,10 @@ export type OrderRow = {
   processingFee?: number | null
   refundedAmount?: number | null
   ticketCount: number
+  /** False when only the refund falls in the report period. */
+  countSale?: boolean
+  /** False when only the sale falls in the report period. */
+  countRefund?: boolean
 }
 
 export type EntryRow = {
@@ -77,15 +81,20 @@ export function summarize(orders: OrderRow[], entries: EntryRow[], titles: Recor
   for (const o of orders) {
     if (!['paid', 'comp', 'refunded'].includes(o.status)) continue
     const r = row(keyOf(o.event))
-    r.orders += 1
-    if (o.status !== 'refunded') r.ticketsSold += o.ticketCount
-    r.ticketSales += toCents(o.total)
-    r.discounts += toCents(o.discount)
-    r.bookingFees += toCents(o.bookingFee)
-    r.refunds += toCents(o.refundedAmount)
-    // A full refund returns the GST too.
-    if (o.status !== 'refunded') r.gstCollected += toCents(o.gst)
-    r.squareFees += toCents(o.processingFee)
+    if (o.countSale !== false) {
+      r.orders += 1
+      if (o.status !== 'refunded') r.ticketsSold += o.ticketCount
+      r.ticketSales += toCents(o.total)
+      r.discounts += toCents(o.discount)
+      r.bookingFees += toCents(o.bookingFee)
+      r.gstCollected += toCents(o.gst)
+      r.squareFees += toCents(o.processingFee)
+    }
+    if (o.countRefund !== false && toCents(o.refundedAmount) > 0) {
+      r.refunds += toCents(o.refundedAmount)
+      // A full refund hands the GST back too.
+      if (o.status === 'refunded') r.gstCollected -= toCents(o.gst)
+    }
   }
   for (const e of entries) {
     const r = row(keyOf(e.event))
@@ -119,19 +128,71 @@ export type AccountingReport = ReturnType<typeof summarize> & { from: string | n
 
 const isoDay = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
 
-/** Loads paid orders (by payment date) and ledger entries (by entry date) in the range. */
+const TZ = 'America/Vancouver'
+
+/** How far a time zone's wall clock is ahead of UTC at an instant, in ms (negative for BC). */
+function tzOffset(at: number, timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+      .formatToParts(new Date(at))
+      .map((p) => [p.type, p.value]),
+  )
+  const wall = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second)
+  return wall - Math.floor(at / 1000) * 1000
+}
+
+/** The instant a calendar day starts in Whistler, e.g. 2027-01-01 -> 2027-01-01T08:00:00Z. */
+export function startOfDayIn(day: string, timeZone = TZ): Date {
+  const [y, m, d] = day.split('-').map(Number)
+  const guess = Date.UTC(y, m - 1, d)
+  let at = guess - tzOffset(guess, timeZone)
+  at = guess - tzOffset(at, timeZone) // second pass settles daylight-saving changes
+  return new Date(at)
+}
+
+/** The day after an ISO day, as an ISO day. */
+const nextDay = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+
+/** Report bounds in UTC for whole Whistler days: [from 00:00, day after `to` 00:00). */
+export function reportBounds(from: string | null, to: string | null) {
+  return {
+    start: from ? startOfDayIn(from) : null,
+    end: to ? startOfDayIn(nextDay(to)) : null,
+  }
+}
+
+/**
+ * Loads orders paid or refunded in the range (each counted in its own period) and ledger entries
+ * by entry date. Days are Whistler days, so an 8pm sale on Dec 31 stays in December.
+ */
 export async function accountingReport(payload: Payload, range: { from?: string | null; to?: string | null }): Promise<AccountingReport> {
   const from = isoDay(range.from)
   const to = isoDay(range.to)
+  const { start, end } = reportBounds(from, to)
   const between = (field: string): Where[] => [
-    ...(from ? [{ [field]: { greater_than_equal: `${from}T00:00:00.000Z` } }] : []),
-    ...(to ? [{ [field]: { less_than_equal: `${to}T23:59:59.999Z` } }] : []),
+    ...(start ? [{ [field]: { greater_than_equal: start.toISOString() } }] : []),
+    ...(end ? [{ [field]: { less_than: end.toISOString() } }] : []),
   ]
+  const inRange = (iso: string | null | undefined) =>
+    Boolean(iso) && (!start || new Date(iso!) >= start) && (!end || new Date(iso!) < end)
 
   const orders = await payload.find({
     collection: 'orders',
-    where: { and: [{ status: { in: ['paid', 'comp', 'refunded'] } }, ...between('paidAt')] },
-    limit: 0,
+    where: {
+      and: [
+        { status: { in: ['paid', 'comp', 'refunded'] } },
+        { or: [{ and: between('paidAt') }, { and: between('refundedAt') }] },
+      ],
+    },
     pagination: false,
     depth: 1,
     overrideAccess: true,
@@ -158,6 +219,9 @@ export async function accountingReport(payload: Payload, range: { from?: string 
     ...o,
     event: o.event as OrderRow['event'],
     ticketCount: (o.items ?? []).reduce((n, i) => n + (i.quantity ?? 0), 0),
+    countSale: inRange(o.paidAt),
+    // Older refunds without a date count with the sale.
+    countRefund: o.refundedAt ? inRange(o.refundedAt) : inRange(o.paidAt),
   }))
   const entryRows: EntryRow[] = entries.docs.map((e) => ({ ...e, event: e.event as EntryRow['event'] }))
   return { ...summarize(orderRows, entryRows, titles), from, to }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { accountingCsv, summarize, type EntryRow, type OrderRow } from '@/lib/ticketing/accounting'
+import { accountingCsv, reportBounds, startOfDayIn, summarize, type EntryRow, type OrderRow } from '@/lib/ticketing/accounting'
 
 const titles = {
   '1': { title: 'Night Circus', date: '2027-01-16T05:00:00Z' },
@@ -60,5 +60,29 @@ describe('accountingCsv', () => {
     expect(lines[1]).toMatch(/^"'=Big Top",2027-02-20,1,2,0\.00/)
     expect(lines[2]).toMatch(/^Night Circus,2027-01-16,3,3,109\.50,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
     expect(lines.at(-1)).toMatch(/^Total,/)
+  })
+})
+
+describe('Whistler report days', () => {
+  it('starts a day at midnight Whistler time', () => {
+    // Pacific Standard Time (UTC-8) in 2026 winter.
+    expect(startOfDayIn('2026-01-15').toISOString()).toBe('2026-01-15T08:00:00.000Z')
+    // Pacific Daylight Time (UTC-7) in summer.
+    expect(startOfDayIn('2026-07-01').toISOString()).toBe('2026-07-01T07:00:00.000Z')
+  })
+
+  it('keeps an evening sale on Dec 31 in December', () => {
+    const { start, end } = reportBounds('2026-12-01', '2026-12-31')
+    const eveningSale = new Date('2027-01-01T04:00:00Z') // 8pm or 9pm Dec 31 in Whistler
+    expect(eveningSale >= start! && eveningSale < end!).toBe(true)
+    expect(new Date('2027-01-01T09:00:00Z') < end!).toBe(false)
+  })
+
+  it('counts a refund in its own period, not the sale period', () => {
+    const o: OrderRow = { event: 1, status: 'refunded', total: 30, gst: 0, refundedAmount: 30, ticketCount: 1 }
+    const saleOnly = summarize([{ ...o, countSale: true, countRefund: false }], [], {})
+    expect(saleOnly.rows[0]).toMatchObject({ ticketSales: 3000, refunds: 0 })
+    const refundOnly = summarize([{ ...o, countSale: false, countRefund: true }], [], {})
+    expect(refundOnly.rows[0]).toMatchObject({ ticketSales: 0, refunds: 3000, orders: 0 })
   })
 })
