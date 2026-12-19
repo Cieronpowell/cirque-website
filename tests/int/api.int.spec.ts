@@ -45,6 +45,47 @@ describe('CMS collections', () => {
       draft: true,
     })
     expect(adminView.totalDocs).toBe(1)
+
+    // Asking for drafts explicitly doesn't help an anonymous visitor either.
+    const draftQuery = await payload.find({
+      collection: 'events',
+      where: { title: { equals: `Draft ${tag}` } },
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(draftQuery.totalDocs).toBe(0)
+
+    // Nor does reading the version history.
+    await expect(
+      payload.findVersions({ collection: 'events', overrideAccess: false }),
+    ).rejects.toThrow()
+  })
+
+  it('does not leak unpublished edits of a published event', async () => {
+    const e = await payload.create({
+      collection: 'events',
+      data: { title: `Live ${tag}`, date: new Date().toISOString(), category: 'events', _status: 'published' },
+    })
+    await payload.update({
+      collection: 'events',
+      id: e.id,
+      data: { title: `Live ${tag} SECRET` },
+      draft: true,
+    })
+    const asDraft = await payload.find({
+      collection: 'events',
+      where: { id: { equals: e.id } },
+      draft: true,
+      overrideAccess: false,
+    })
+    expect(JSON.stringify(asDraft.docs)).not.toContain('SECRET')
+
+    const published = await payload.find({
+      collection: 'events',
+      where: { id: { equals: e.id } },
+      overrideAccess: false,
+    })
+    expect(published.docs[0]?.title).toBe(`Live ${tag}`)
   })
 
   it('keeps signups private and stores each email once', async () => {

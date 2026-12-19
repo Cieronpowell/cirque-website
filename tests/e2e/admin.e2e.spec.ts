@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent } from '../helpers/seedContent'
+import { cleanupContent, seedContent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -41,8 +41,47 @@ test.describe('Admin panel', () => {
     await expect(page.getByText(title)).toBeVisible()
   })
 
-  test('signups list is not public', async ({ request }) => {
-    const res = await request.get('/api/subscribers')
+})
+
+test.describe('Public API privacy (no login)', () => {
+  test.beforeAll(async () => {
+    await seedContent()
+  })
+  test.afterAll(async () => {
+    await cleanupContent()
+  })
+
+  test('signups are not readable over REST', async ({ request }) => {
+    expect((await request.get('/api/subscribers')).status()).toBe(403)
+  })
+
+  test('signups cannot be created over REST', async ({ request }) => {
+    const res = await request.post('/api/subscribers', { data: { email: 'e2e-rest@example.com' } })
     expect(res.status()).toBe(403)
+  })
+
+  test('draft events are hidden over REST, even when asking for drafts', async ({ request }) => {
+    const res = await request.get('/api/events?draft=true&where[slug][equals]=e2e-secret-draft')
+    expect(res.ok()).toBe(true)
+    expect((await res.json()).totalDocs).toBe(0)
+  })
+
+  test('event version history is private', async ({ request }) => {
+    expect((await request.get('/api/events/versions')).status()).toBe(403)
+  })
+
+  test('signups and drafts are hidden over GraphQL', async ({ request }) => {
+    const res = await request.post('/api/graphql', {
+      data: {
+        query: `{
+          Subscribers { docs { email } }
+          Events(draft: true, where: { slug: { equals: "e2e-secret-draft" } }) { totalDocs }
+        }`,
+      },
+    })
+    const body = await res.json()
+    expect(body.data?.Subscribers ?? null).toBeNull()
+    expect(JSON.stringify(body.errors ?? [])).toMatch(/not allowed|forbidden/i)
+    expect(body.data?.Events?.totalDocs ?? 0).toBe(0)
   })
 })
