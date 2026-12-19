@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHmac } from 'node:crypto'
 import { getPayload, type Endpoint, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -58,7 +59,7 @@ describe('ticketing endpoints', () => {
     vi.spyOn(payload, 'sendEmail').mockResolvedValue(undefined as never)
     await cleanup()
     staff = await payload.create({ collection: 'users', data: { email: `staff-${tag}@example.com`, password: 'pw-123456' } })
-    process.env.SQUARE_ENVIRONMENT = 'fake'
+    Object.assign(process.env, { SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1', SITE_URL: 'http://localhost:3000' })
     delete process.env.SQUARE_ACCESS_TOKEN
   })
   afterAll(async () => {
@@ -103,8 +104,9 @@ describe('ticketing endpoints', () => {
   })
 
   it('accepts only signed Square webhooks', async () => {
-    process.env.SQUARE_WEBHOOK_SIGNATURE_KEY = 'k'
-    process.env.SITE_URL = 'https://cirque.test'
+    const env = process.env as Record<string, string | undefined>
+    env.SQUARE_WEBHOOK_SIGNATURE_KEY = 'k'
+    env.SITE_URL = 'https://cirque.test'
     const raw = JSON.stringify({ type: 'payment.updated', data: { object: { payment: { id: 'x', status: 'COMPLETED', order_id: 'none' } } } })
     const bad = await endpoint('/square/webhook').handler(req({ raw, headers: { 'x-square-hmacsha256-signature': 'nope' } }))
     expect(bad.status).toBe(401)

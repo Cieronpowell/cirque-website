@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHmac } from 'node:crypto'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
