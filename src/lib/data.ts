@@ -1,0 +1,102 @@
+import 'server-only'
+import { getPayload, type Where } from 'payload'
+import { cache } from 'react'
+
+import config from '@/payload.config'
+import type { Event } from '@/payload-types'
+import { defaultCategories, defaultSocials } from './defaults'
+
+export const getClient = cache(async () => getPayload({ config }))
+
+export const getSiteSettings = cache(async () => {
+  const payload = await getClient()
+  const s = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
+  return {
+    ...s,
+    tagline: s.tagline || 'Music ✶ Events ✶ Promotions ✶ Whistler',
+    categories: s.categories?.length ? s.categories : defaultCategories,
+    newsletter: {
+      heading: s.newsletter?.heading || 'Stay in the loop',
+      subheading: s.newsletter?.subheading || 'Events, lineups, promos & more',
+    },
+    socials: {
+      instagram: s.socials?.instagram || defaultSocials.instagram,
+      soundcloud: s.socials?.soundcloud || defaultSocials.soundcloud,
+      spotify: s.socials?.spotify || defaultSocials.spotify,
+      youtube: s.socials?.youtube || defaultSocials.youtube,
+    },
+  }
+})
+
+export async function getUpcomingEvents(opts: { limit?: number; category?: Event['category'] } = {}) {
+  const payload = await getClient()
+  const and: Where[] = [
+    { _status: { equals: 'published' } },
+    { date: { greater_than_equal: startOfToday() } },
+  ]
+  if (opts.category) and.push({ category: { equals: opts.category } })
+  const res = await payload.find({
+    collection: 'events',
+    where: { and },
+    sort: 'date',
+    limit: opts.limit ?? 50,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return res.docs
+}
+
+export async function getPastEvents(limit = 12) {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'events',
+    where: { and: [{ _status: { equals: 'published' } }, { date: { less_than: startOfToday() } }] },
+    sort: '-date',
+    limit,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return res.docs
+}
+
+export async function getEventBySlug(slug: string) {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'events',
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return res.docs[0] ?? null
+}
+
+export async function getPageBySlug(slug: string) {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'pages',
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return res.docs[0] ?? null
+}
+
+export async function getGallery() {
+  const payload = await getClient()
+  const res = await payload.find({ collection: 'gallery', limit: 100, depth: 1 })
+  return res.docs
+}
+
+export async function getMerch() {
+  const payload = await getClient()
+  const res = await payload.find({ collection: 'merch', limit: 100, depth: 1, sort: 'name' })
+  return res.docs
+}
+
+function startOfToday() {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
