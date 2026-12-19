@@ -55,3 +55,8 @@ http://localhost:8787 using the local `test` database.
 
 Branching, required tests, review and rollback: [CONTRIBUTING.md](CONTRIBUTING.md).
 Hosting and deploys: [docs/deploy.md](docs/deploy.md).
+Branching, required tests, review, deploys and rollback: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Ticketing
+
+Ticket sales, door scanning and accounts are described in [docs/ticketing.md](docs/ticketing.md).
