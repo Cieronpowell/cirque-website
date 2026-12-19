@@ -27,6 +27,19 @@ const rich = (...paragraphs: string[]) => ({
   },
 })
 
+const DEV_PASSWORD = 'change-me-please'
+
+/** Local databases may use a default admin login; anything else must set a strong password. */
+export function seedAdminCredentials(env: Record<string, string | undefined>) {
+  const isLocal = (env.DATABASE_URL ?? '').startsWith('file:') && env.NODE_ENV !== 'production'
+  const email = env.SEED_ADMIN_EMAIL || 'admin@cirque.local'
+  const password = env.SEED_ADMIN_PASSWORD || (isLocal ? DEV_PASSWORD : '')
+  if (!isLocal && (password.length < 12 || password === DEV_PASSWORD)) {
+    throw new Error('Set SEED_ADMIN_PASSWORD (12+ characters) before seeding a non-local database.')
+  }
+  return { email, password }
+}
+
 export async function seed() {
   const payload = await getPayload({ config })
 
@@ -36,10 +49,9 @@ export async function seed() {
     return
   }
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@cirque.local'
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'change-me-please'
   const users = await payload.count({ collection: 'users' })
   if (users.totalDocs === 0) {
+    const { email: adminEmail, password: adminPassword } = seedAdminCredentials(process.env)
     await payload.create({ collection: 'users', data: { email: adminEmail, password: adminPassword } })
     payload.logger.info(`Created admin ${adminEmail}`)
   }
