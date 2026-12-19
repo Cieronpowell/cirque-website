@@ -21,6 +21,9 @@ concurrency:
   group: deploy-${{ inputs.site == 'production' && 'master' || 'develop' }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   rollback:
     runs-on: ubuntu-latest
@@ -48,7 +51,8 @@ jobs:
           fi
           ENV_FLAG=""
           [ "$SITE" = "dev" ] && ENV_FLAG="--env dev"
-          pnpm exec wrangler rollback $VERSION $ENV_FLAG --message "$REASON (by $GITHUB_ACTOR)" --yes
+          MESSAGE="$(printf '%s (by %s)' "$REASON" "$GITHUB_ACTOR" | cut -c1-120)"
+          pnpm exec wrangler rollback $VERSION $ENV_FLAG --message "$MESSAGE" --yes
           {
             echo "### Rolled back the $SITE site"
             echo "Reason: $REASON"
