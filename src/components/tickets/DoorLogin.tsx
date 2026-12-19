@@ -1,9 +1,11 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 /** Log in for door staff (and admins) without going through the admin panel. */
 export function DoorLogin() {
+  const router = useRouter()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   return (
@@ -22,7 +24,7 @@ export function DoorLogin() {
           body: JSON.stringify({ email: data.get('email'), password: data.get('password') }),
         }).catch(() => null)
         setBusy(false)
-        if (res?.ok) window.location.reload()
+        if (res?.ok) router.refresh()
         else setError(res ? 'Wrong email or password.' : 'No connection.')
       }}
     >
@@ -45,13 +47,14 @@ export function DoorLogin() {
 }
 
 export function DoorLogout() {
+  const router = useRouter()
   return (
     <button
       type="button"
       className="tracked text-xs underline"
       onClick={async () => {
         await fetch('/api/users/logout', { method: 'POST', credentials: 'include' }).catch(() => null)
-        window.location.reload()
+        router.refresh()
       }}
     >
       Log out
