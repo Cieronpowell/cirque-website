@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { slugField } from '../lib/slugField'
+import { validateEndDate, validateUrl } from '../lib/validators'
 
 export const EVENT_CATEGORIES = [
   { label: 'Club Nights', value: 'club-nights' },
@@ -37,6 +38,8 @@ export const Events: CollectionConfig = {
           name: 'endDate',
           type: 'date',
           admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
+          validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>
+            validateEndDate(value, siblingData?.date),
         },
       ],
     },
@@ -63,7 +66,7 @@ export const Events: CollectionConfig = {
       labels: { singular: 'Artist', plural: 'Lineup' },
       fields: [{ name: 'name', type: 'text', required: true }],
     },
-    { name: 'ticketUrl', type: 'text', label: 'Ticket link' },
+    { name: 'ticketUrl', type: 'text', label: 'Ticket link', validate: validateUrl },
     {
       name: 'featured',
       type: 'checkbox',

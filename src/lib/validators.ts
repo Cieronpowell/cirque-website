@@ -1,0 +1,25 @@
+/** Payload field validators. Each returns true when valid, or a message for the editor. */
+
+export function validateUrl(value: unknown): true | string {
+  if (value == null || value === '') return true
+  if (typeof value !== 'string') return 'Enter a web address.'
+  try {
+    const u = new URL(value)
+    return u.protocol === 'https:' || u.protocol === 'http:' ? true : 'Use an https:// web address.'
+  } catch {
+    return 'Use a full web address, starting with https://'
+  }
+}
+
+/** A site path like /events, or a full web address. */
+export function validateLink(value: unknown): true | string {
+  if (typeof value === 'string' && /^\/(?!\/)/.test(value)) return true
+  return validateUrl(value) === true ? true : 'Use a site path like /events, or a full https:// address.'
+}
+
+export function validateEndDate(value: unknown, start: unknown): true | string {
+  if (!value || !start) return true
+  return new Date(value as string) >= new Date(start as string)
+    ? true
+    : 'The end must be after the start.'
+}

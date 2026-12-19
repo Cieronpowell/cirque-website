@@ -1,5 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
+import { validateLink, validateUrl } from '../lib/validators'
+
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Site settings',
@@ -31,7 +33,7 @@ export const SiteSettings: GlobalConfig = {
             { label: 'Juggler', value: 'juggler' },
           ],
         },
-        { name: 'link', type: 'text', defaultValue: '/events' },
+        { name: 'link', type: 'text', defaultValue: '/events', validate: validateLink },
       ],
     },
     {
@@ -46,10 +48,10 @@ export const SiteSettings: GlobalConfig = {
       name: 'socials',
       type: 'group',
       fields: [
-        { name: 'instagram', type: 'text' },
-        { name: 'soundcloud', type: 'text' },
-        { name: 'spotify', type: 'text' },
-        { name: 'youtube', type: 'text' },
+        { name: 'instagram', type: 'text', validate: validateUrl },
+        { name: 'soundcloud', type: 'text', validate: validateUrl },
+        { name: 'spotify', type: 'text', validate: validateUrl },
+        { name: 'youtube', type: 'text', validate: validateUrl },
       ],
     },
   ],

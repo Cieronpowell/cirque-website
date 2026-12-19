@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { validateUrl } from '../lib/validators'
+
 export const Merch: CollectionConfig = {
   slug: 'merch',
   labels: { singular: 'Merch item', plural: 'Merch' },
@@ -26,6 +28,6 @@ export const Merch: CollectionConfig = {
       hasMany: true,
       options: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One size'],
     },
-    { name: 'buyUrl', type: 'text', label: 'Buy link' },
+    { name: 'buyUrl', type: 'text', label: 'Buy link', validate: validateUrl },
   ],
 }

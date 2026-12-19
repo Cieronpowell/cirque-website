@@ -42,6 +42,16 @@ describe('CMS collections', () => {
     expect(again.slug).toBe(`repeat-${tag}`)
   })
 
+  it('rejects an end date before the start and a non-web ticket link', async () => {
+    const base = { title: `Bad ${tag}`, category: 'events' as const, _status: 'published' as const }
+    await expect(
+      payload.create({ collection: 'events', data: { ...base, date: '2027-01-02T00:00:00Z', endDate: '2027-01-01T00:00:00Z' } }),
+    ).rejects.toThrow(/end/i)
+    await expect(
+      payload.create({ collection: 'events', data: { ...base, date: '2027-01-02T00:00:00Z', ticketUrl: 'javascript:alert(1)' } }),
+    ).rejects.toThrow(/ticket/i)
+  })
+
   it('hides draft events from the public', async () => {
     await payload.create({
       collection: 'events',
