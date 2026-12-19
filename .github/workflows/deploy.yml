@@ -38,7 +38,7 @@ jobs:
       - name: Work out which site to deploy
         # Sets CLOUDFLARE_ENV ('' = production, 'dev'), SITE and SECRET_SUFFIX.
         run: |
-          node scripts/cloudflare/target.mjs > "$RUNNER_TEMP/target.env" || { echo "::error::$(cat "$RUNNER_TEMP/target.env")"; exit 1; }
+          scripts/ci/annotate.sh "Pick site" node scripts/cloudflare/target.mjs > "$RUNNER_TEMP/target.env"
           cat "$RUNNER_TEMP/target.env" >> "$GITHUB_ENV"
       - name: Check Cloudflare secrets
         run: |
