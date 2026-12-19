@@ -1,0 +1,63 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Production, deployed from `master` by .github/workflows/deploy.yml
+  "name": "cirque-website",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-08-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // Served only on the real domain (custom domains are created on deploy).
+  "routes": [
+    { "pattern": "cirquewhis.com", "custom_domain": true },
+    { "pattern": "www.cirquewhis.com", "custom_domain": true },
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "D1",
+      "database_name": "cirque",
+      // Filled in at deploy time by scripts/cloudflare/prepare.mjs
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "src/migrations",
+      "remote": true,
+    },
+  ],
+  "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media" }],
+
+  "env": {
+    // Local-only copy for tests and `pnpm preview`: never talks to Cloudflare.
+    "test": {
+      "name": "cirque-website-test",
+      "d1_databases": [
+        {
+          "binding": "D1",
+          "database_name": "cirque-test",
+          "database_id": "11111111-1111-1111-1111-111111111111",
+          "migrations_dir": "src/migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-test" }],
+    },
+    // Central development site, deployed from `develop` by .github/workflows/deploy.yml.
+    // Its own database and bucket, so testing never touches live content.
+    "dev": {
+      "name": "cirque-website-dev",
+      // Behind Cloudflare Access. No workers.dev or preview URLs, so Access can't be bypassed.
+      "routes": [{ "pattern": "dev.cirquewhis.com", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "D1",
+          "database_name": "cirque-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "src/migrations",
+          "remote": true,
+        },
+      ],
+      "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-dev" }],
+    },
+  },
+}
