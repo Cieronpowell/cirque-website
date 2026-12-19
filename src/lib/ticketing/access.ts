@@ -2,8 +2,11 @@ import type { Access, PayloadRequest } from 'payload'
 
 type MaybeRole = { role?: string | null } | null | undefined
 
-/** Admins run the business. Logins made before roles existed count as admins. */
-export const isAdminUser = (user: MaybeRole) => Boolean(user) && user?.role !== 'door'
+/**
+ * Admins run the business. Fails closed: a missing or unknown role is not an admin.
+ * Logins made before roles existed got 'admin' from the migration's column default.
+ */
+export const isAdminUser = (user: MaybeRole) => user?.role === 'admin'
 
 /** Door staff can only check tickets in. */
 export const isDoorUser = (user: MaybeRole) => Boolean(user) && user?.role === 'door'
