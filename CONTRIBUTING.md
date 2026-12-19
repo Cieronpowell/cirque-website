@@ -40,6 +40,11 @@ A PR can merge only when all of these are true:
    reviews every PR and leaves comments marked `must fix:`, `should fix:` or `nit:`.
    The coding agent that opened the PR must address every `must fix` (push a fix, or reply
    explaining why not) and should handle `should fix` items. The review runs again on each push.
+   The `review` check only goes green when the review actually ran and its summary says
+   "No blocking issues". It needs an `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`)
+   repository secret: Settings → Secrets and variables → Actions → New repository secret.
+   If the workflow can't run, the coding agent runs the same review with a separate agent and
+   posts the findings on the PR as a comment, with each item's status.
 3. **A Cirque owner approves.** Check the preview deployment, then approve. Because agents push
    with the owner's GitHub account, GitHub does not allow that same account to formally
    approve the PR, so the owner approves by merging it.

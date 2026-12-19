@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test'
+
+import { cleanupContent, e2eEvents, findSubscriber, seedContent } from '../helpers/seedContent'
+
+test.describe('Public site', () => {
+  test.beforeAll(async () => {
+    await seedContent()
+  })
+  test.afterAll(async () => {
+    await cleanupContent()
+  })
+
+  test('homepage shows the brand, category cards and upcoming events', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).toHaveTitle(/Cirque Whistler/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Cirque')
+    for (const name of ['Club Nights', 'Festival', 'Promotions', 'Events']) {
+      await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
+    }
+    const cards = page.getByTestId('event-card')
+    await expect(cards).toHaveCount(3)
+    await expect(page.getByText('E2E Secret Draft')).toHaveCount(0)
+  })
+
+  test('main navigation reaches every section', async ({ page }) => {
+    await page.goto('/')
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    for (const [label, path, heading] of [
+      ['Events', '/events', 'Events'],
+      ['About', '/about', 'About Cirque|About'],
+      ['Gallery', '/gallery', 'Gallery'],
+      ['Merch', '/merch', 'Merch'],
+      ['Sign up', '/signup', 'Join the Circus'],
+    ] as const) {
+      await nav.getByRole('link', { name: label }).click()
+      await expect(page).toHaveURL(path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(heading, 'i'))
+    }
+  })
+
+  test('events page filters by category', async ({ page }) => {
+    await page.goto('/events')
+    await page.getByRole('navigation', { name: 'Filter events' }).getByRole('link', { name: 'Festival' }).click()
+    await expect(page).toHaveURL(/category=festival/)
+    await expect(page.getByText('E2E Festival')).toBeVisible()
+    await expect(page.getByText('E2E Club Night')).toHaveCount(0)
+  })
+
+  test('event page shows details, lineup and ticket link', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('event-card').filter({ hasText: e2eEvents[0].title }).click()
+    await expect(page).toHaveURL(`/events/${e2eEvents[0].slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eEvents[0].title)
+    await expect(page.getByText('DJ Ringmaster')).toBeVisible()
+    await expect(page.getByRole('link', { name: /get tickets/i })).toHaveAttribute('href', 'https://example.com/tickets')
+  })
+
+  test('draft events are not reachable', async ({ page }) => {
+    const res = await page.goto('/events/e2e-secret-draft')
+    expect(res?.status()).toBe(404)
+  })
+
+  test('newsletter signup on the homepage stores the email', async ({ page }) => {
+    const email = `e2e-${Date.now()}@example.com`
+    await page.goto('/')
+    const form = page.getByRole('form', { name: 'Newsletter signup' })
+    await form.getByPlaceholder('YOUR EMAIL').fill(email)
+    await form.getByRole('button', { name: 'Subscribe' }).click()
+    await expect(form.getByRole('status')).toContainText("You're in")
+    expect(await findSubscriber(email)).toMatchObject({ email, source: 'homepage' })
+
+    // Signing up again looks the same, so the form doesn't reveal who is on the list.
+    await page.reload()
+    await form.getByPlaceholder('YOUR EMAIL').fill(email)
+    await form.getByRole('button', { name: 'Subscribe' }).click()
+    await expect(form.getByRole('status')).toContainText("You're in")
+  })
+
+  test('signup page stores name and source', async ({ page }) => {
+    const email = `e2e-page-${Date.now()}@example.com`
+    await page.goto('/signup')
+    await page.getByPlaceholder('YOUR NAME').fill('Jo Juggler')
+    await page.getByPlaceholder('YOUR EMAIL').fill(email)
+    await page.getByRole('button', { name: 'Subscribe' }).click()
+    await expect(page.getByRole('status')).toContainText("You're in")
+    expect(await findSubscriber(email)).toMatchObject({ name: 'Jo Juggler', source: 'signup-page' })
+  })
+
+  test('unknown pages show the custom 404', async ({ page }) => {
+    const res = await page.goto('/no-such-page')
+    expect(res?.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Lost in the Tent/i)
+  })
+
+  test('mobile menu opens and navigates', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.getByText('Menu', { exact: true }).click()
+    const menu = page.getByRole('navigation', { name: 'Mobile' })
+    await menu.getByRole('link', { name: 'Merch' }).click()
+    await expect(page).toHaveURL('/merch')
+    // The menu closes itself after navigating.
+    await expect(menu).toBeHidden()
+    await expect(page.getByText('Menu', { exact: true })).toBeVisible()
+  })
+})

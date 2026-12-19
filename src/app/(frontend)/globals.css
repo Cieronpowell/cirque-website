@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #120607;
+  --color-night: #1c0a0b;
+  --color-burgundy: #3a0d10;
+  --color-circus: #c1121f;
+  --color-ember: #e5383b;
+  --color-cream: #f3e6cf;
+  --color-paper: #ead8b8;
+  --color-sepia: #6b3a2a;
+
+  --font-display: var(--font-rye), 'Rye', Georgia, serif;
+  --font-sans: var(--font-josefin), 'Josefin Sans', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-cream);
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 3px;
+  }
+}
+
+@utility tracked {
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Aged paper texture for the cream sections. */
+@utility paper {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgb(255 255 255 / 0.35), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgb(107 58 42 / 0.22), transparent 60%),
+    radial-gradient(circle at 50% 50%, transparent 60%, rgb(107 58 42 / 0.25));
+  color: var(--color-ink);
+}
+
+/* Bordered ticket-stub card: outer rule plus a thin inner rule. */
+@utility ticket {
+  position: relative;
+  border: 2px solid rgb(243 230 207 / 0.85);
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 5px transparent, inset 0 0 0 6px rgb(243 230 207 / 0.35);
+}
+
+
+@keyframes sweep {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(18deg); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@utility animate-sweep {
+  animation: sweep 9s ease-in-out infinite;
+}
+@utility animate-twinkle {
+  animation: twinkle 3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-sweep, .animate-twinkle { animation: none; }
+}
