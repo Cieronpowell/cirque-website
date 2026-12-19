@@ -22,10 +22,12 @@ async function body(req: PayloadRequest): Promise<Record<string, unknown>> {
 
 export const ticketingEndpoints: Endpoint[] = [
   {
-    // Square → us. Set this URL in the Square Developer dashboard (Webhooks → payment.created, payment.updated).
+    // Square → us. Set this URL in the Square Developer dashboard (Webhooks → payment.* and refund.*).
     path: '/square/webhook',
     method: 'post',
     handler: async (req) => {
+      // Don't read an unsigned body at all.
+      if (!req.headers.get('x-square-hmacsha256-signature')) return json({ ok: false }, 401)
       const raw = (await req.text?.()) ?? ''
       const res = await handleSquareWebhook(ticketingDeps(req.payload), {
         body: raw,

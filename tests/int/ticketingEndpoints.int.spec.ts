@@ -136,6 +136,10 @@ describe('ticketing endpoints', () => {
     const raw = JSON.stringify({ type: 'payment.updated', data: { object: { payment: { id: 'x', status: 'COMPLETED', order_id: 'none' } } } })
     const bad = await endpoint('/square/webhook').handler(req({ raw, headers: { 'x-square-hmacsha256-signature': 'nope' } }))
     expect(bad.status).toBe(401)
+    let read = false
+    const unsigned = { ...req({ raw }), text: async () => ((read = true), raw) } as unknown as PayloadRequest
+    expect((await endpoint('/square/webhook').handler(unsigned)).status).toBe(401)
+    expect(read).toBe(false)
     const sig = createHmac('sha256', 'k').update('https://cirque.test/api/square/webhook' + raw).digest('base64')
     const good = await endpoint('/square/webhook').handler(req({ raw, headers: { 'x-square-hmacsha256-signature': sig } }))
     expect(good.status).toBe(200)
