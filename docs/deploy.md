@@ -35,8 +35,10 @@ The run's summary page says what was deployed and how to undo it.
 
 1. **Workers Paid:** Cloudflare dashboard → Workers & Pages → Plans → upgrade to Workers Paid.
    This is needed because the app is bigger than the free plan's 3 MB limit.
-2. **Account ID:** Workers & Pages → Overview. Copy the Account ID from the right-hand side.
-3. **API token:** My Profile → API Tokens → Create Token → *Edit Cloudflare Workers* template.
+2. **R2:** R2 Object Storage → Purchase R2 Plan (free up to 10 GB). Without this the deploy
+   fails with "Please enable R2 through the Cloudflare Dashboard [code: 10042]".
+3. **Account ID:** Workers & Pages → Overview. Copy the Account ID from the right-hand side.
+4. **API token:** My Profile → API Tokens → Create Token → *Edit Cloudflare Workers* template.
    Then **Add more permissions**: Account → *D1* → Edit, Account → *Workers R2 Storage* →
    Edit, and Zone → *DNS* → Edit. Set Account Resources to your account and Zone Resources to
    *Specific zone → cirquewhis.com*, then create it.
@@ -47,8 +49,8 @@ Settings → Secrets and variables → Actions → New repository secret:
 
 | Name | Value |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | The token from step 3 |
-| `CLOUDFLARE_ACCOUNT_ID` | The account ID from step 2 |
+| `CLOUDFLARE_API_TOKEN` | The token from step 4 |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID from step 3 |
 | `PAYLOAD_SECRET_DEV` | A long random string (e.g. from a password manager) |
 | `PAYLOAD_SECRET_PRODUCTION` | A *different* long random string |
 | `CLAUDE_CODE_OAUTH_TOKEN` | For the agent review (see CONTRIBUTING.md) |
