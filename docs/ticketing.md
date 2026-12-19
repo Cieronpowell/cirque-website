@@ -61,6 +61,46 @@ Plain settings (`SITE_URL`, `SQUARE_ENVIRONMENT`, `EMAIL_FROM`) are set per site
 Test with `SQUARE_ENVIRONMENT=sandbox` and Square's sandbox credentials on the dev site before
 switching production on.
 
+## Square setup, step by step
+
+Square gives every app two separate sets of keys: **Sandbox** (test money, used by
+dev.cirquewhis.com) and **Production** (real money, used by cirquewhis.com). The dev site is
+already set to `SQUARE_ENVIRONMENT=sandbox` in `wrangler.jsonc`, so only the keys are needed.
+
+1. **Create the app.** Sign in at [developer.squareup.com](https://developer.squareup.com) with
+   Cirque's Square account, then **Applications → +** and name it "Cirque website".
+2. **Sandbox keys (dev site).** Open the app and switch the toggle at the top to **Sandbox**.
+   - **Credentials:** copy the *Sandbox access token* into the GitHub secret
+     `SQUARE_ACCESS_TOKEN_DEV`.
+   - **Locations:** copy the test location's ID into `SQUARE_LOCATION_ID_DEV`.
+   - **Webhooks → Subscriptions → Add subscription:** URL
+     `https://dev.cirquewhis.com/api/square/webhook`, the newest API version, events
+     `payment.created`, `payment.updated`, `refund.created` and `refund.updated`. Save, open it,
+     click **Show** on the signature key, and copy it into `SQUARE_WEBHOOK_SIGNATURE_KEY_DEV`.
+3. **Let Square past Cloudflare Access.** The dev site is login-protected, so Square's webhook
+   would be stopped at the door. In Cloudflare **Zero Trust → Access → Applications**, add a
+   self-hosted application for `dev.cirquewhis.com/api/square/webhook` with one policy whose action
+   is **Bypass** and whose rule is **Everyone**. The webhook checks Square's signature itself, so
+   this is safe. Nothing else on the dev site is opened up.
+4. **Emails.** Create a key at [resend.com](https://resend.com), verify the domain
+   `cirquewhis.com` there (it gives DNS records to add in Cloudflare), and save the key as
+   `RESEND_API_KEY_DEV` (and later `RESEND_API_KEY_PRODUCTION`).
+5. **Redeploy dev** (re-run the latest deploy on `develop`, or merge anything) so the Worker picks
+   up the new secrets.
+
+**Making a test purchase on dev:** add a tier to an event in the dev admin, buy a ticket on the dev
+site, and on Square's sandbox checkout page press **Test Payment**. Sandbox pages don't take card
+numbers; that button simulates the fan paying. You land back on the order page, the webhook marks it
+paid, and the email arrives. Square's sandbox seller dashboard (Developer Console → Sandbox test
+accounts → Open in Square Dashboard) shows the test payments, and refunds made there flow into the
+site's accounts like real ones.
+
+**Going live:** repeat step 2 with the toggle on **Production**: the production access token and
+your real location (the one the door card reader uses), saved as the `_PRODUCTION` secrets, and a
+webhook to `https://cirquewhis.com/api/square/webhook` (no Access bypass needed). Square suggests a
+final check with one real card purchase: make a $1 hidden tier, buy it, then refund it from the
+order page.
+
 ## Code map
 
 - `src/collections/ticketing/*`, `src/globals/TicketingSettings.ts`: CMS data.
