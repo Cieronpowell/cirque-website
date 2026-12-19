@@ -10,6 +10,8 @@ export function resourcesFor(configText, env) {
     workerName: scope.name,
     database: scope.d1_databases?.[0]?.database_name,
     bucket: scope.r2_buckets?.[0]?.bucket_name,
+    remote: scope.d1_databases?.[0]?.remote ?? false,
+    routes: scope.routes,
   }
 }
 
@@ -40,4 +42,38 @@ function stripComments(text) {
       return line
     })
     .join('\n')
+}
+
+/**
+ * Which site a branch deploys to. Returns null for branches that never deploy.
+ * `env` is the wrangler environment ('' = top level = production).
+ */
+export function deployTarget(refName) {
+  if (refName === 'master') return { env: '', site: 'production', suffix: 'PRODUCTION', lockBranch: 'master' }
+  if (refName === 'develop') return { env: 'dev', site: 'dev', suffix: 'DEV', lockBranch: 'develop' }
+  return null
+}
+
+/** Secrets every Worker gets. Each value comes from the GitHub secret <NAME>_<DEV|PRODUCTION>. */
+export const WORKER_SECRETS = [{ name: 'PAYLOAD_SECRET', required: true }]
+
+/**
+ * Builds the {NAME: value} object for `wrangler deploy --secrets-file`.
+ * Never falls back from production to dev values; missing required secrets throw.
+ */
+export function workerSecrets(allSecrets, suffix, list = WORKER_SECRETS) {
+  const out = {}
+  const missing = []
+  for (const { name, required } of list) {
+    const value = allSecrets[`${name}_${suffix}`]
+    if (value) out[name] = value
+    else if (required) missing.push(`${name}_${suffix}`)
+  }
+  if (missing.length) throw new Error(`Missing GitHub secret(s): ${missing.join(', ')}`)
+  return out
+}
+
+/** True when `wrangler r2 bucket info` failed because the bucket doesn't exist. */
+export function isMissingBucketError(output) {
+  return /does not exist|not found|10006/i.test(output)
 }

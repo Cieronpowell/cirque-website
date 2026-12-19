@@ -1,21 +1,28 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { patchDatabaseId, resourcesFor } from '../../scripts/cloudflare/config.mjs'
+import {
+  deployTarget,
+  isMissingBucketError,
+  patchDatabaseId,
+  resourcesFor,
+  workerSecrets,
+} from '../../scripts/cloudflare/config.mjs'
 
 const real = readFileSync('wrangler.jsonc', 'utf8')
 
 describe('resourcesFor (real wrangler.jsonc)', () => {
   it('reads production', () => {
-    expect(resourcesFor(real, '')).toEqual({ workerName: 'cirque-website', database: 'cirque', bucket: 'cirque-media' })
+    expect(resourcesFor(real, '')).toMatchObject({ workerName: 'cirque-website', database: 'cirque', bucket: 'cirque-media' })
   })
   it('reads the dev site', () => {
-    expect(resourcesFor(real, 'dev')).toEqual({ workerName: 'cirque-website-dev', database: 'cirque-dev', bucket: 'cirque-media-dev' })
+    expect(resourcesFor(real, 'dev')).toMatchObject({ workerName: 'cirque-website-dev', database: 'cirque-dev', bucket: 'cirque-media-dev' })
   })
-  it('keeps the test environment local-only and separate', () => {
+  it('keeps the test environment local-only, separate and off the real domain', () => {
     const t = resourcesFor(real, 'test')
     expect(t.database).toBe('cirque-test')
-    expect(real).not.toMatch(/"cirque-test",\s*"database_id":[^\n]*\n\s*"migrations_dir":[^\n]*\n\s*"remote": true/)
+    expect(t.remote).toBeFalsy()
+    expect(t.routes).toEqual([])
   })
   it('throws for an unknown environment', () => {
     expect(() => resourcesFor(real, 'nope')).toThrow(/nope/)
@@ -34,5 +41,51 @@ describe('patchDatabaseId', () => {
   })
   it('throws when the database is missing', () => {
     expect(() => patchDatabaseId(real, 'missing', 'x')).toThrow(/missing/)
+  })
+})
+
+describe('deployTarget', () => {
+  it('sends master to production (top-level wrangler config)', () => {
+    expect(deployTarget('master')).toMatchObject({ env: '', site: 'production', suffix: 'PRODUCTION' })
+  })
+  it('sends develop to the dev site', () => {
+    expect(deployTarget('develop')).toMatchObject({ env: 'dev', site: 'dev', suffix: 'DEV' })
+  })
+  it.each(['feature/x', 'main', '', undefined])('never deploys %s', (ref) => {
+    expect(deployTarget(ref as string)).toBeNull()
+  })
+  it('every target matches a real wrangler environment', () => {
+    for (const ref of ['master', 'develop']) {
+      expect(resourcesFor(real, deployTarget(ref)!.env).database).toBeTruthy()
+    }
+  })
+})
+
+describe('workerSecrets', () => {
+  const list = [
+    { name: 'PAYLOAD_SECRET', required: true },
+    { name: 'SQUARE_TOKEN', required: false },
+  ]
+  it('picks the values for the right site', () => {
+    const all = { PAYLOAD_SECRET_DEV: 'd', PAYLOAD_SECRET_PRODUCTION: 'p', SQUARE_TOKEN_DEV: 's' }
+    expect(workerSecrets(all, 'DEV', list)).toEqual({ PAYLOAD_SECRET: 'd', SQUARE_TOKEN: 's' })
+    expect(workerSecrets(all, 'PRODUCTION', list)).toEqual({ PAYLOAD_SECRET: 'p' })
+  })
+  it('never falls back to the dev value for production', () => {
+    expect(() => workerSecrets({ PAYLOAD_SECRET_DEV: 'd' }, 'PRODUCTION', list)).toThrow(
+      /PAYLOAD_SECRET_PRODUCTION/,
+    )
+  })
+  it('requires PAYLOAD_SECRET by default', () => {
+    expect(() => workerSecrets({}, 'DEV')).toThrow(/PAYLOAD_SECRET_DEV/)
+  })
+})
+
+describe('isMissingBucketError', () => {
+  it('recognises wrangler output for a missing bucket', () => {
+    expect(isMissingBucketError("✘ [ERROR] The specified bucket does not exist. [code: 10006]")).toBe(true)
+  })
+  it('does not treat auth errors as missing', () => {
+    expect(isMissingBucketError('Authentication error [code: 10000]')).toBe(false)
   })
 })

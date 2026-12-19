@@ -6,24 +6,26 @@ on:
     branches: [develop, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  # One deploy per site at a time; never cancel a deploy half way.
+  # One deploy per site at a time (shared with Rollback); never cancel a deploy half way.
   group: deploy-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   test:
+    if: github.ref_name == 'develop' || github.ref_name == 'master'
     uses: ./.github/workflows/ci.yml
 
   deploy:
     needs: test
+    if: github.ref_name == 'develop' || github.ref_name == 'master'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Empty = production (top level of wrangler.jsonc)
-      CLOUDFLARE_ENV: ${{ github.ref_name == 'master' && '' || 'dev' }}
-      SITE: ${{ github.ref_name == 'master' && 'production' || 'dev' }}
       WRANGLER_SEND_METRICS: 'false'
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
@@ -33,28 +35,31 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Work out which site to deploy
+        # Sets CLOUDFLARE_ENV ('' = production, 'dev'), SITE and SECRET_SUFFIX.
+        run: node scripts/cloudflare/target.mjs >> "$GITHUB_ENV"
       - name: Check Cloudflare secrets
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets. See docs/deploy.md."
             exit 1
           fi
+      - name: Prepare the Worker's secrets
+        env:
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          node scripts/cloudflare/secrets.mjs "$RUNNER_TEMP/worker-secrets.json"
+          echo "SECRETS_FILE=$RUNNER_TEMP/worker-secrets.json" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - name: Make sure the database and image bucket exist
         run: node scripts/cloudflare/prepare.mjs
       - name: Apply database migrations
         run: pnpm run deploy:database
-      - name: Build and deploy the Worker
+      - name: Build and deploy the Worker (with its secrets)
         run: pnpm run deploy:app
-      - name: Set the Payload secret
-        env:
-          PAYLOAD_SECRET: ${{ github.ref_name == 'master' && secrets.PAYLOAD_SECRET_PRODUCTION || secrets.PAYLOAD_SECRET_DEV }}
-        run: |
-          if [ -z "$PAYLOAD_SECRET" ]; then
-            echo "::error::Add the PAYLOAD_SECRET_DEV / PAYLOAD_SECRET_PRODUCTION repository secret."
-            exit 1
-          fi
-          printf '%s' "$PAYLOAD_SECRET" | pnpm exec wrangler secret put PAYLOAD_SECRET ${CLOUDFLARE_ENV:+--env "$CLOUDFLARE_ENV"}
+      - name: Clean up
+        if: always()
+        run: rm -f "$RUNNER_TEMP/worker-secrets.json"
       - name: Summary
         run: |
           {
