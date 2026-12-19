@@ -686,7 +686,7 @@ export type CheckInResult =
 /** Door check-in. Optionally limited to one event so a ticket for another night is refused. */
 export async function checkInTicket(
   payload: Payload,
-  input: { code: string; eventId?: number | string | null; user: Pick<User, 'id'>; now?: Date },
+  input: { code: string; eventId: number | string; user: Pick<User, 'id'>; now?: Date },
 ): Promise<CheckInResult> {
   const code = input.code.trim().toUpperCase()
   const { docs } = await payload.find({
@@ -699,7 +699,7 @@ export async function checkInTicket(
   const ticket = docs[0]
   if (!ticket) return { result: 'invalid', message: 'Not a Cirque ticket.' }
   const who = `${ticket.holderName ?? 'Guest'} · ${(ticket.tier as TicketTier)?.name ?? ''}`
-  if (input.eventId && String(idOf(ticket.event)) !== String(input.eventId))
+  if (String(idOf(ticket.event)) !== String(input.eventId))
     return { result: 'invalid', message: `Ticket is for another event: ${(ticket.event as Event)?.title ?? ''}` }
   if (ticket.status === 'checked-in')
     return {

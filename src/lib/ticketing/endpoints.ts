@@ -45,7 +45,9 @@ export const ticketingEndpoints: Endpoint[] = [
       const data = await body(req)
       const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
       if (!isTicketCode(code)) return json({ result: 'invalid', message: 'Not a Cirque ticket.' })
-      const eventId = data.eventId ? String(data.eventId) : null
+      // A scan only counts for the event the scanner is set to, so a ticket for another night is never used up.
+      const eventId = typeof data.eventId === 'string' || typeof data.eventId === 'number' ? String(data.eventId) : ''
+      if (!eventId) return json({ result: 'invalid', message: 'Pick the event first.' })
       const res = await checkInTicket(req.payload, { code, eventId, user: req.user })
       return json({ result: res.result, message: res.message })
     },

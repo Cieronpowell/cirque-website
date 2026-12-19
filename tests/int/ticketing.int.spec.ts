@@ -316,14 +316,14 @@ describe('ticketing', () => {
       const [t] = await orderTickets(payload, order.id)
       expect(await checkInTicket(payload, { code: t.code.toLowerCase(), eventId: event.id, user: staff })).toMatchObject({ result: 'ok' })
       expect(await checkInTicket(payload, { code: t.code, eventId: event.id, user: staff })).toMatchObject({ result: 'already' })
-      expect(await checkInTicket(payload, { code: 'ZZZZZZZZZZZZZZZZZZZZ', user: staff })).toMatchObject({ result: 'invalid' })
+      expect(await checkInTicket(payload, { code: 'ZZZZZZZZZZZZZZZZZZZZ', eventId: event.id, user: staff })).toMatchObject({ result: 'invalid' })
       expect(await checkInTicket(payload, { code: t.code, eventId: 999999, user: staff })).toMatchObject({ result: 'invalid' })
     })
 
     it('does not let unpaid held tickets in', async () => {
       const order = await pendingOrder()
       const { docs } = await payload.find({ collection: 'tickets', where: { order: { equals: order.id } } })
-      expect(await checkInTicket(payload, { code: docs[0].code, user: staff })).toMatchObject({ result: 'invalid', message: 'Ticket is not paid.' })
+      expect(await checkInTicket(payload, { code: docs[0].code, eventId: event.id, user: staff })).toMatchObject({ result: 'invalid', message: 'Ticket is not paid.' })
     })
 
     it('refunds a paid order through Square and voids its tickets', async () => {
@@ -486,7 +486,7 @@ describe('ticketing review fixes', () => {
     const o = await order(`${tag}-a@example.com`)
     await completeOrder(deps(), o.id, { paymentId: 'P' })
     const [t] = await orderTickets(payload, o.id)
-    expect(await checkInTicket(payload, { code: t.code, user: door })).toMatchObject({ result: 'ok' })
+    expect(await checkInTicket(payload, { code: t.code, eventId: event.id, user: door })).toMatchObject({ result: 'ok' })
     await expect(payload.find({ collection: 'orders', overrideAccess: false, user: door })).rejects.toThrow()
     await expect(
       payload.update({ collection: 'events', id: event.id, data: { title: 'hacked' }, overrideAccess: false, user: door }),

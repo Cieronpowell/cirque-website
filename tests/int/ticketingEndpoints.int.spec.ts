@@ -99,6 +99,16 @@ describe('ticketing endpoints', () => {
     expect(await junk.json()).toMatchObject({ result: 'invalid' })
   })
 
+  it('refuses a scan with no event picked and leaves the ticket unused', async () => {
+    const { tickets } = await paidOrder()
+    for (const eventId of [undefined, null, '']) {
+      const res = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId } }))
+      expect(await res.json()).toMatchObject({ result: 'invalid', message: 'Pick the event first.' })
+    }
+    const after = await payload.findByID({ collection: 'tickets', id: tickets[0].id, overrideAccess: true })
+    expect(after.status).toBe('valid')
+  })
+
   it('refunds a paid order', async () => {
     const { order } = await paidOrder()
     const res = await endpoint('/orders-admin/:id/refund').handler(req({ user: staff, body: { reason: 'Storm' }, params: { id: String(order.id) } }))

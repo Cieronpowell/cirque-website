@@ -32,7 +32,7 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
           method: 'POST',
           credentials: 'include',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ code, eventId: eventId || null }),
+          body: JSON.stringify({ code, eventId }),
         })
         const data = (await res.json()) as Result & { error?: string }
         setResult(res.ok ? data : { result: 'invalid', message: data.error ?? 'Could not check ticket.' })
@@ -107,7 +107,6 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
       <label style={{ display: 'grid', gap: 4 }}>
         <span>Event</span>
         <select value={eventId} onChange={(e) => setEventId(e.target.value)} style={{ padding: 10, fontSize: 16 }}>
-          <option value="">Any event</option>
           {events.map((e) => (
             <option key={e.id} value={e.id}>
               {e.label}
