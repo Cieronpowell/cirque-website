@@ -1,0 +1,92 @@
+import type { Endpoint, PayloadRequest } from 'payload'
+
+import { accountingCsv, accountingReport } from './accounting'
+import { isTicketCode } from './codes'
+import { ticketingDeps, webhookUrl } from './deps'
+import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
+
+const json = (body: unknown, status = 200) => Response.json(body, { status })
+const unauthorized = () => json({ error: 'Please log in.' }, 401)
+
+async function body(req: PayloadRequest): Promise<Record<string, unknown>> {
+  try {
+    return ((await req.json?.()) ?? {}) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+}
+
+export const ticketingEndpoints: Endpoint[] = [
+  {
+    // Square → us. Set this URL in the Square Developer dashboard (Webhooks → payment.created, payment.updated).
+    path: '/square/webhook',
+    method: 'post',
+    handler: async (req) => {
+      const raw = (await req.text?.()) ?? ''
+      const res = await handleSquareWebhook(ticketingDeps(req.payload), {
+        body: raw,
+        signature: req.headers.get('x-square-hmacsha256-signature'),
+        signatureKey: process.env.SQUARE_WEBHOOK_SIGNATURE_KEY ?? '',
+        notificationUrl: webhookUrl(),
+      })
+      if (res.status !== 200) req.payload.logger.warn({ reason: res.reason }, 'Square webhook refused')
+      return json({ ok: res.status === 200 }, res.status)
+    },
+  },
+  {
+    path: '/tickets/check-in',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      const data = await body(req)
+      const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
+      if (!isTicketCode(code)) return json({ result: 'invalid', message: 'Not a Cirque ticket.' })
+      const eventId = data.eventId ? String(data.eventId) : null
+      const res = await checkInTicket(req.payload, { code, eventId, user: req.user })
+      return json({ result: res.result, message: res.message })
+    },
+  },
+  {
+    path: '/orders-admin/:id/refund',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      const data = await body(req)
+      const reason = typeof data.reason === 'string' && data.reason.trim() ? data.reason.trim() : 'Event cancelled'
+      try {
+        const res = await refundOrder(ticketingDeps(req.payload), String(req.routeParams?.id), reason)
+        return res.ok ? json({ ok: true }) : json({ ok: false, error: res.error }, 400)
+      } catch (err) {
+        req.payload.logger.error({ err }, 'Refund failed')
+        return json({ ok: false, error: (err as Error).message || 'Refund failed' }, 502)
+      }
+    },
+  },
+  {
+    path: '/orders-admin/:id/resend',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      await sendTicketsEmail(ticketingDeps(req.payload), String(req.routeParams?.id))
+      return json({ ok: true })
+    },
+  },
+  {
+    path: '/accounting/export.csv',
+    method: 'get',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      const url = new URL(req.url ?? 'http://x')
+      const report = await accountingReport(req.payload, {
+        from: url.searchParams.get('from'),
+        to: url.searchParams.get('to'),
+      })
+      return new Response(accountingCsv(report), {
+        headers: {
+          'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="cirque-accounts.csv"',
+        },
+      })
+    },
+  },
+]

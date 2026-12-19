@@ -1,4 +1,5 @@
 import fs from 'fs'
+import { resendAdapter } from '@payloadcms/email-resend'
 import path from 'path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -22,6 +23,7 @@ import { Orders } from './collections/ticketing/Orders'
 import { Tickets } from './collections/ticketing/Tickets'
 import { LedgerEntries } from './collections/ticketing/LedgerEntries'
 import { TicketingSettings } from './globals/TicketingSettings'
+import { ticketingEndpoints } from './lib/ticketing/endpoints'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -96,6 +98,15 @@ export default buildConfig({
     LedgerEntries,
   ],
   globals: [SiteSettings, TicketingSettings],
+  endpoints: ticketingEndpoints,
+  // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
+  email: process.env.RESEND_API_KEY
+    ? resendAdapter({
+        apiKey: process.env.RESEND_API_KEY,
+        defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhistler.com',
+        defaultFromName: 'Cirque',
+      })
+    : undefined,
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // The site doesn't use GraphQL, and Payload's GraphQL isn't fully supported on Workers yet.
