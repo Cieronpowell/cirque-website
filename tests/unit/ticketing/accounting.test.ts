@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+
+import { accountingCsv, summarize, type EntryRow, type OrderRow } from '@/lib/ticketing/accounting'
+
+const titles = {
+  '1': { title: 'Night Circus', date: '2027-01-16T05:00:00Z' },
+  '2': { title: '=Big Top', date: '2027-02-20T05:00:00Z' },
+}
+
+const orders: OrderRow[] = [
+  { event: 1, status: 'paid', total: 52, discount: 0, bookingFee: 2, gst: 0, processingFee: 1.76, ticketCount: 2 },
+  { event: { id: 1, title: 'Night Circus' }, status: 'paid', total: 31.5, discount: 3, bookingFee: 1, gst: 1.5, processingFee: 1.18, ticketCount: 1 },
+  { event: 1, status: 'refunded', total: 26, gst: 0, processingFee: 1.05, refundedAmount: 26, ticketCount: 1 },
+  { event: 1, status: 'pending', total: 999, ticketCount: 5 },
+  { event: 1, status: 'expired', total: 999, ticketCount: 5 },
+  { event: 2, status: 'comp', total: 0, ticketCount: 2 },
+]
+const entries: EntryRow[] = [
+  { type: 'expense', amount: 500, gst: 0, event: 1 },
+  { type: 'expense', amount: 105, gst: 5, event: 1 },
+  { type: 'income', amount: 400, gst: 0, event: 1 },
+  { type: 'expense', amount: 21, gst: 1, event: null },
+]
+
+describe('summarize', () => {
+  const report = summarize(orders, entries, titles)
+  const night = report.rows.find((r) => r.eventId === '1')!
+
+  it('counts only paid, comp and refunded orders', () => {
+    expect(night.orders).toBe(3)
+    expect(night.ticketsSold).toBe(3)
+    expect(night.ticketSales).toBe(10950)
+    expect(night.refunds).toBe(2600)
+    expect(night.squareFees).toBe(399)
+    expect(night.discounts).toBe(300)
+    expect(night.bookingFees).toBe(300)
+  })
+
+  it('tracks GST collected and paid separately from profit', () => {
+    expect(night.gstCollected).toBe(150)
+    expect(night.gstPaid).toBe(500)
+    // 109.50 - 26 + 400 - 1.50 GST - 3.99 fees - (605 - 5) = -121.99
+    expect(night.profit).toBe(-12199)
+    expect(report.gstOwing).toBe(150 - 600)
+  })
+
+  it('lists events newest first, then a General row, and totals everything', () => {
+    expect(report.rows.map((r) => r.title)).toEqual(['=Big Top', 'Night Circus', 'General (no event)'])
+    expect(report.totals.expenses).toBe(62600)
+    expect(report.totals.ticketsSold).toBe(5)
+    expect(report.totals.profit).toBe(report.rows.reduce((n, r) => n + r.profit, 0))
+  })
+})
+
+describe('accountingCsv', () => {
+  it('writes dollars, ISO dates and a total row, and defuses formula-looking titles', () => {
+    const csv = accountingCsv(summarize(orders, entries, titles))
+    const lines = csv.trim().split('\n')
+    expect(lines[0]).toMatch(/^Event,Date,Orders,Tickets sold,Ticket sales/)
+    expect(lines[1]).toMatch(/^"'=Big Top",2027-02-20,1,2,0\.00/)
+    expect(lines[2]).toMatch(/^Night Circus,2027-01-16,3,3,109\.50,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
+    expect(lines.at(-1)).toMatch(/^Total,/)
+  })
+})
