@@ -385,6 +385,12 @@ describe('ticketing review fixes', () => {
     early = await payload.create({ collection: 'ticket-tiers', data: { event: event.id, name: 'Early bird', price: 25, capacity: 2, sortOrder: 1 } })
   })
 
+  // Leave no events behind: they would show on the homepage in the e2e run.
+  afterAll(async () => {
+    await cleanup()
+    await payload.updateGlobal({ slug: 'ticketing-settings', data: { bookingFee: 0, maxTicketsPerOrder: 10 } })
+  })
+
   async function order(email: string, qty = 2) {
     const res = await startCheckout(deps(), { name: 'A', email, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: qty } })
     if (!res.ok) throw new Error(res.error)
