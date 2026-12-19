@@ -81,6 +81,13 @@ describe('createSquareClient', () => {
     expect(new SquareError('x', 500)).toBeInstanceOf(Error)
   })
 
+  it('reads an order to find its payment', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { order: { id: 'O1', state: 'OPEN', tenders: [{ payment_id: 'P9' }] } }))
+    const sq = createSquareClient({ accessToken: 't', locationId: 'L', environment: 'sandbox', fetch: fetchMock })
+    await expect(sq.getOrder('O1')).resolves.toMatchObject({ tenders: [{ payment_id: 'P9' }] })
+    expect(fetchMock.mock.calls[0][0]).toBe('https://connect.squareupsandbox.com/v2/orders/O1')
+  })
+
   it('refunds a payment in CAD', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { refund: { id: 'R1', status: 'PENDING' } }))
     const sq = createSquareClient({ accessToken: 't', locationId: 'L', environment: 'sandbox', fetch: fetchMock })

@@ -149,6 +149,15 @@ export function createSquareClient(config: SquareConfig) {
       }
     },
 
+    /** Used when a fan comes back from checkout before the webhook has arrived. */
+    async getOrder(id: string): Promise<{ id: string; state?: string; tenders?: Array<{ payment_id?: string }> }> {
+      const json = await call<{ order: { id: string; state?: string; tenders?: Array<{ payment_id?: string }> } }>(
+        'GET',
+        `/v2/orders/${encodeURIComponent(id)}`,
+      )
+      return json.order
+    },
+
     async getPayment(id: string): Promise<SquarePayment> {
       const json = await call<{ payment: SquarePayment }>('GET', `/v2/payments/${encodeURIComponent(id)}`)
       return json.payment
