@@ -1,0 +1,73 @@
+# Ticketing and accounts
+
+Cirque sells tickets on its own site. Fans pay on a Square-hosted checkout page, get QR tickets by
+email, and door staff scan them with a phone. Everything is managed in the admin at `/admin`.
+
+## Day to day
+
+| Task | Where in the admin |
+| --- | --- |
+| Put an event on sale | **Ticketing → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
+| Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out or its sale has ended. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
+| Promo codes | **Ticketing → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
+| Booking fee, GST, refund policy | **Ticketing → Ticketing settings**. GST is off until Cirque is registered; when on it's added at checkout. |
+| See or fix an order | **Ticketing → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
+| Void a ticket | **Ticketing → Tickets**, set its status to Void. |
+| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
+| Costs and other income | **Accounting → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
+| Profit per event | **Accounts** in the sidebar (`/admin/accounting`). Filter by dates and download a CSV for the accountant. |
+
+Door staff get their own login: **Users → Create**, set **Role** to *Door staff*. A door login can
+only use `/door` to check tickets in. It can't open the admin, see orders or accounts, or change
+content. Everyone else is an admin.
+
+## How a sale works
+
+1. A fan picks tickets on the event page. The site checks availability, applies any promo code,
+   and **holds** the tickets for 10 minutes (Ticketing settings → hold minutes). One email can have
+   one unpaid checkout at a time, and one internet address three, so nobody can hold a tier hostage.
+2. The fan is sent to Square's checkout page. Card data never touches our server.
+3. Square calls our webhook when the payment completes. The order is marked paid, the tickets
+   become valid, Square's fee is recorded, and the tickets are emailed.
+   If the fan returns before the webhook, the order page asks Square directly.
+4. At the door each QR code works once.
+
+Overselling: holds are checked again after they are written, and released if a tier went over.
+This works without database transactions, so it's safe on Cloudflare D1.
+A payment that arrives after a hold timed out is honoured if the tickets are still there. If they
+sold to someone else meanwhile, the payment is refunded automatically, the fan gets a sold-out
+email, and the order has a note saying so.
+
+Refunds made in the Square dashboard are picked up too (via the refund webhooks) and show in the
+accounts. A full refund voids the tickets.
+
+## Setup (once)
+
+Plain settings (`SITE_URL`, `SQUARE_ENVIRONMENT`, `EMAIL_FROM`) are set per site in
+`wrangler.jsonc`. Secrets are GitHub repository secrets named `<NAME>_DEV` and
+`<NAME>_PRODUCTION` (e.g. `SQUARE_ACCESS_TOKEN_DEV`); the deploy workflow sends them to the Worker
+(see `WORKER_SECRETS` in `scripts/cloudflare/config.mjs`). For local development put them in `.env`
+(see `.env.example`).
+
+| Variable | What |
+| --- | --- |
+| `SITE_URL` | Public address, e.g. `https://cirquewhis.com`. Used for Square redirects and email links. |
+| `SQUARE_ENVIRONMENT` | `production`, or `sandbox` for testing with Square's test cards. `fake` is only for local development and CI, and also needs `ALLOW_FAKE_PAYMENTS=1` and a localhost `SITE_URL`. |
+| `SQUARE_ACCESS_TOKEN` | Square Developer dashboard → your application → Credentials. |
+| `SQUARE_LOCATION_ID` | Square Developer dashboard → Locations. Use the location your door sales use, so everything lands in one place. |
+| `SQUARE_WEBHOOK_SIGNATURE_KEY` | Square Developer dashboard → Webhooks → add a subscription for `payment.created`, `payment.updated`, `refund.created` and `refund.updated` with URL `SITE_URL/api/square/webhook`, then copy its signature key. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Ticket emails via [Resend](https://resend.com). `EMAIL_FROM` must be on a domain verified in Resend. Without a key, emails are only written to the server log. |
+
+Test with `SQUARE_ENVIRONMENT=sandbox` and Square's sandbox credentials on the dev site before
+switching production on.
+
+## Code map
+
+- `src/collections/ticketing/*`, `src/globals/TicketingSettings.ts`: CMS data.
+- `src/lib/ticketing/service.ts`: checkout, holds, payment completion, check-in, refunds.
+- `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
+- `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`,
+  `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
+- `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, order page, QR images.
+- `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
+- `src/components/admin/*`: accounts page, order buttons, sidebar links.

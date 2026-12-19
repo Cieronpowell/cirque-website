@@ -91,6 +91,15 @@ describe('isMissingBucketError', () => {
   })
 })
 
+describe('ticketing Worker secrets', () => {
+  it('ships the Square and Resend keys as optional secrets', async () => {
+    const { WORKER_SECRETS } = await import('../../scripts/cloudflare/config.mjs')
+    for (const name of ['SQUARE_ACCESS_TOKEN', 'SQUARE_LOCATION_ID', 'SQUARE_WEBHOOK_SIGNATURE_KEY', 'RESEND_API_KEY']) {
+      expect(WORKER_SECRETS).toContainEqual({ name, required: false })
+    }
+  })
+})
+
 describe('never printing secret values', () => {
   it('reports bad JSON without quoting it', () => {
     let message = ''

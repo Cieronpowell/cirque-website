@@ -5,7 +5,11 @@ import { notFound } from 'next/navigation'
 import { ArrowIcon } from '@/components/Icons'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
-import { getEventBySlug } from '@/lib/data'
+import { TicketPicker } from '@/components/tickets/TicketPicker'
+import { getClient, getEventBySlug } from '@/lib/data'
+import { paymentMode } from '@/lib/ticketing/env'
+import { toCents } from '@/lib/ticketing/money'
+import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
 import { eventLocation, formatEventDateTime } from '@/lib/format'
 import { mediaOf } from '@/lib/media'
 
@@ -22,6 +26,9 @@ export default async function EventPage({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
   if (!event) notFound()
   const img = mediaOf(event.image)
+  const payload = await getClient()
+  const tiers = await eventTiers(payload, event)
+  const settings = tiers.length ? await getTicketingSettings(payload) : null
 
   return (
     <>
@@ -48,7 +55,25 @@ export default async function EventPage({ params }: Props) {
                 <Image src={img.url} alt={img.alt} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
               </div>
             )}
-            {event.ticketUrl && (
+            {settings ? (
+              <TicketPicker
+                eventId={String(event.id)}
+                tiers={tiers.map((t) => ({
+                  id: String(t.id),
+                  name: t.name,
+                  description: t.description,
+                  price: toCents(t.price),
+                  remaining: t.remaining,
+                  state: t.state,
+                }))}
+                salesOpen={paymentMode() !== 'off'}
+                bookingFeePerTicket={settings.bookingFeePerTicket}
+                gstEnabled={settings.gstEnabled}
+                gstRate={settings.gstRate}
+                maxPerOrder={settings.maxTicketsPerOrder}
+                refundPolicy={settings.refundPolicy}
+              />
+            ) : event.ticketUrl && (
               <a
                 href={event.ticketUrl}
                 target="_blank"

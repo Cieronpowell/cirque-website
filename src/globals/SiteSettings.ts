@@ -1,11 +1,13 @@
 import type { GlobalConfig } from 'payload'
 
+import { adminOnly } from '../lib/ticketing/access'
+
 import { validateLink, validateUrl } from '../lib/validators'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Site settings',
-  access: { read: () => true },
+  access: { read: () => true, update: adminOnly },
   admin: { description: 'Homepage text, category cards and social links.' },
   fields: [
     {
