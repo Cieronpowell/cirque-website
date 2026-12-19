@@ -2,7 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import type { Event, Order, Ticket, TicketTier, User } from '@/payload-types'
 import { tierAvailability, type TierAvailability } from './availability'
-import { compareAndSetStatus, setColumns } from './cas'
+import { compareAndSetStatus, setColumns, setColumnsIf } from './cas'
 import { newAccessToken, newOrderNumber, newTicketCode } from './codes'
 import { ticketEmail } from './email'
 import type { PaymentMode } from './env'
@@ -553,7 +553,7 @@ async function applySquarePayment(deps: TicketingDeps, payment: SquarePayment) {
  * Keeps orders in step with refunds: ones we started (their final status) and ones made in the
  * Square Dashboard (counted, and a full refund voids the tickets so they stop working at the door).
  */
-async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund): Promise<string> {
+async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund, attempt = 0): Promise<string> {
   const { payload } = deps
   if (!refund.payment_id) return 'no payment id'
   const { docs } = await payload.find({
@@ -589,7 +589,9 @@ async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund): Pro
   // A refund made in the Square Dashboard.
   const refunded = toCents(order.refundedAmount) + (refund.amount_money?.amount ?? 0)
   const full = refunded >= toCents(order.total)
-  await setColumns(payload, 'orders', order.id, {
+  // Count it only if no other delivery counted a refund since we read the order. Square retries
+  // and sends refund.created and refund.updated together, so two can arrive at once.
+  const counted = await setColumnsIf(payload, 'orders', order.id, { refund_seenIds: order.refund?.seenIds || null }, {
     refundedAmount: dollars(refunded),
     refundedAt: nowOf(deps).toISOString(),
     status: full ? 'refunded' : order.status,
@@ -598,6 +600,10 @@ async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund): Pro
     refund_seenIds: [...seen, refund.id].join(','),
     notes: `${order.notes ?? ''}\nRefunded ${dollars(refund.amount_money?.amount ?? 0)} CAD in Square.`.trim(),
   })
+  if (!counted) {
+    if (attempt >= 5) throw new Error(`Order ${order.id} kept changing while counting refund ${refund.id}`)
+    return applySquareRefund(deps, refund, attempt + 1)
+  }
   if (full) {
     await payload.update({
       collection: 'tickets',

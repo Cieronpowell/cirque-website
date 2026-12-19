@@ -1,4 +1,4 @@
-import { and, eq, inArray } from '@payloadcms/db-d1-sqlite/drizzle'
+import { and, eq, inArray, isNull, or, type SQL } from '@payloadcms/db-d1-sqlite/drizzle'
 import type { Payload } from 'payload'
 
 type Table = Record<string, unknown> & { id: unknown; status: unknown }
@@ -53,4 +53,37 @@ export async function setColumns(
     .set({ ...set, updatedAt: new Date().toISOString() })
     .where(eq(table.id as never, Number(id)))
     .returning({ id: table.id })
+}
+
+/**
+ * Writes plain columns only if each `guard` column still holds the value we read (null or ''
+ * both mean empty), in one SQL statement, and says whether it wrote. Use it for read-modify-write
+ * changes such as adding to a running total, so two webhooks can't both add.
+ */
+export async function setColumnsIf(
+  payload: Payload,
+  collection: 'orders' | 'tickets',
+  id: number | string,
+  guard: Record<string, unknown>,
+  set: Record<string, unknown>,
+): Promise<boolean> {
+  const db = payload.db as unknown as { drizzle: Drizzle; tables: Record<string, Table> }
+  const table = db.tables[collection]
+  for (const key of [...Object.keys(set), ...Object.keys(guard)]) {
+    if (!(key in table)) throw new Error(`Unknown column ${collection}.${key}`)
+  }
+  const conditions: SQL[] = [eq(table.id as never, Number(id))]
+  for (const [key, value] of Object.entries(guard)) {
+    conditions.push(
+      value == null || value === ''
+        ? (or(isNull(table[key] as never), eq(table[key] as never, '' as never)) as SQL)
+        : eq(table[key] as never, value as never),
+    )
+  }
+  const rows = await db.drizzle
+    .update(table)
+    .set({ ...set, updatedAt: new Date().toISOString() })
+    .where(and(...conditions))
+    .returning({ id: table.id })
+  return rows.length > 0
 }

@@ -463,6 +463,25 @@ describe('ticketing review fixes', () => {
     expect(await orderTickets(payload, o.id)).toHaveLength(0)
   })
 
+  it('counts a refund once when Square delivers it twice at the same moment', async () => {
+    const o = await order(`${tag}-a@example.com`)
+    await completeOrder(deps(), o.id, { paymentId: 'PAY-TWICE' })
+    const key = 'whsec-test'
+    const url = `${siteUrl}/api/square/webhook`
+    const send = (id: string, type = 'refund.updated') => {
+      const body = JSON.stringify({ type, data: { object: { refund: { id, status: 'COMPLETED', payment_id: 'PAY-TWICE', amount_money: { amount: 1000, currency: 'CAD' } } } } })
+      return handleSquareWebhook(deps(), { body, signatureKey: key, notificationUrl: url, signature: createHmac('sha256', key).update(url + body).digest('base64') })
+    }
+    // The same refund twice (a retry alongside refund.created), plus a different refund at once.
+    const results = await Promise.all([send('R-DUP'), send('R-DUP', 'refund.created'), send('R-OTHER')])
+    expect(results.filter((r) => r.reason === 'partly refunded')).toHaveLength(2)
+    expect(results.filter((r) => r.reason === 'refund already counted')).toHaveLength(1)
+    const after = await payload.findByID({ collection: 'orders', id: o.id })
+    expect(after).toMatchObject({ status: 'paid', refundedAmount: 20 })
+    expect(after.refund?.seenIds?.split(',').sort()).toEqual(['R-DUP', 'R-OTHER'])
+    expect(await orderTickets(payload, o.id)).toHaveLength(2)
+  })
+
   it('keeps the last promo use from going to two people at once', async () => {
     await payload.update({ collection: 'ticket-tiers', id: early.id, data: { capacity: 100 } })
     await payload.create({ collection: 'promo-codes', data: { code: 'INTONCE', discountType: 'percent', amount: 10, maxUses: 1 } })
