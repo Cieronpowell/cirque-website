@@ -19,6 +19,11 @@ function gaveUp(expiresAt: string | null | undefined) {
   return Boolean(expiresAt && new Date(expiresAt).getTime() < Date.now() - 30 * 60_000)
 }
 
+/** The hold has run out, so don't send the fan back to pay for tickets that may be gone. */
+function holdOver(expiresAt: string | null | undefined) {
+  return Boolean(expiresAt && new Date(expiresAt).getTime() < Date.now())
+}
+
 type Props = { params: Promise<{ token: string }> }
 
 export default async function OrderPage({ params }: Props) {
@@ -51,7 +56,7 @@ export default async function OrderPage({ params }: Props) {
             <div role="status" className="rounded-lg border-2 border-circus bg-cream/70 p-5">
               <p className="font-bold">Confirming your payment…</p>
               <p className="text-sm text-sepia">This page updates by itself. Your tickets will also arrive by email.</p>
-              {order.square?.paymentLinkUrl && (
+              {order.square?.paymentLinkUrl && !holdOver(order.expiresAt) && (
                 <p className="mt-2 text-sm">
                   Didn&apos;t finish paying?{' '}
                   <a href={order.square.paymentLinkUrl} className="underline">

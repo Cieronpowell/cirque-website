@@ -11,12 +11,14 @@ import { completeOrder, findOrderByToken, startCheckout } from './service'
 
 export type BuyState = { status: 'idle' } | { status: 'error'; message: string; field?: string }
 
-// 10 checkout attempts per IP per 10 minutes stops scripts hoarding tickets with holds.
+// A quick per-instance brake on scripts. The real limit on holding tickets is in the database
+// (startCheckout: one unpaid checkout per email, three per IP address).
 const allow = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 })
 
 export async function buyTicketsAction(_prev: BuyState, formData: FormData): Promise<BuyState> {
   if (formData.get('company')) return { status: 'error', message: 'Something went wrong. Please try again.' }
-  if (!allow(clientIp(await headers()))) {
+  const ip = clientIp(await headers())
+  if (!allow(ip)) {
     return { status: 'error', message: 'Too many tries. Please wait a few minutes and try again.' }
   }
 
@@ -35,6 +37,7 @@ export async function buyTicketsAction(_prev: BuyState, formData: FormData): Pro
       email: formData.get('email'),
       promoCode: formData.get('promoCode'),
       acceptPolicy: formData.get('acceptPolicy') === 'on',
+      ip: ip === 'unknown' ? null : ip,
     })
     if (!res.ok) return { status: 'error', message: res.error, field: res.field }
     target = res.redirectUrl

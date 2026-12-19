@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { staffOnly } from '../../lib/ticketing/access'
+import { adminOnly } from '../../lib/ticketing/access'
 
 export const ORDER_STATUSES = [
   { label: 'Waiting for payment', value: 'pending' },
@@ -29,10 +29,10 @@ export const Orders: CollectionConfig = {
     description: 'Every ticket order. Orders are created by the site checkout; amounts are in CAD.',
   },
   access: {
-    read: staffOnly,
+    read: adminOnly,
     // Orders only come from the checkout (server side). Staff can edit names and notes.
     create: () => false,
-    update: staffOnly,
+    update: adminOnly,
     delete: () => false,
   },
   timestamps: true,
@@ -119,6 +119,29 @@ export const Orders: CollectionConfig = {
       ],
     },
     {
+      name: 'refund',
+      type: 'group',
+      admin: { readOnly: true, condition: (data) => Boolean(data?.refund?.refundId || data?.refund?.status) },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'refundId', type: 'text', label: 'Square refund id', admin: { width: '50%' } },
+            { name: 'status', type: 'text', label: 'Square refund status', admin: { width: '50%' } },
+          ],
+        },
+        { name: 'seenIds', type: 'text', admin: { hidden: true } },
+      ],
+    },
+    {
+      // Hash of the buyer's IP, to stop one address holding lots of tickets at once.
+      name: 'ipHash',
+      type: 'text',
+      index: true,
+      admin: { hidden: true },
+      access: { read: () => false, update: () => false },
+    },
+    {
       name: 'accessToken',
       type: 'text',
       required: true,
@@ -128,6 +151,7 @@ export const Orders: CollectionConfig = {
     },
     { name: 'expiresAt', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'paidAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
+    { name: 'refundedAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'emailSentAt', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
   ],
 }

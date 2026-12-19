@@ -51,7 +51,15 @@ const deps = (over: Partial<TicketingDeps> = {}): TicketingDeps => ({
   ...over,
 })
 
-const buyer = { name: 'Ada Lovelace', email: `${tag}@example.com`, acceptPolicy: true }
+let fan = 0
+// Each checkout gets its own email, since one email can only have one unpaid checkout at a time.
+const buyer = {
+  name: 'Ada Lovelace',
+  acceptPolicy: true,
+  get email() {
+    return `${tag}-${fan++}@example.com`
+  },
+}
 
 async function cleanup() {
   const ev = await payload.find({ collection: 'events', where: { title: { contains: tag } }, limit: 10, depth: 0 })
@@ -121,7 +129,7 @@ describe('ticketing', () => {
     expect(call.redirectUrl).toMatch(new RegExp(`^${siteUrl}/tickets/order/[A-Z2-9]{32}$`))
 
     const order = (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
-    expect(order).toMatchObject({ status: 'pending', subtotal: 50, bookingFee: 2, total: 52, buyerEmail: buyer.email })
+    expect(order).toMatchObject({ status: 'pending', subtotal: 50, bookingFee: 2, total: 52, buyerEmail: expect.stringContaining(tag) })
     expect(order.square?.orderId).toBe(`SQ-${res.orderNumber}`)
     expect((await eventTiers(payload, event))[0].remaining).toBe(1)
   })
@@ -203,7 +211,7 @@ describe('ticketing', () => {
     const res = await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 1 }, promoCode: 'INTCOMP' })
     expect(res.ok && res.redirectUrl).toMatch(/\/tickets\/order\//)
     expect((d.square as ReturnType<typeof fakeSquare>).createPaymentLink).not.toHaveBeenCalled()
-    const order = (await payload.find({ collection: 'orders', where: { buyerEmail: { equals: buyer.email } } })).docs[0]
+    const order = (await payload.find({ collection: 'orders', where: { buyerEmail: { contains: tag } } })).docs[0]
     expect(order.status).toBe('comp')
     expect(await orderTickets(payload, order.id)).toHaveLength(1)
   })
@@ -268,7 +276,7 @@ describe('ticketing', () => {
       expect(after.emailSentAt).toBeTruthy()
       const tickets = await orderTickets(payload, order.id)
       expect(tickets.map((t) => t.status)).toEqual(['valid', 'valid'])
-      expect(vi.mocked(payload.sendEmail).mock.calls.filter((c) => (c[0] as { to: string }).to === buyer.email)).toHaveLength(1)
+      expect(vi.mocked(payload.sendEmail).mock.calls.filter((c) => (c[0] as { to: string }).to.includes(tag))).toHaveLength(1)
     })
 
     it('does not issue tickets when Square was paid less than the total', async () => {
@@ -356,9 +364,129 @@ describe('ticketing', () => {
 
     it('does not return the order access token to staff', async () => {
       await startCheckout(deps(), { ...buyer, eventId: event.id, quantities: { [early.id]: 1 } })
-      const res = await payload.find({ collection: 'orders', where: { buyerEmail: { equals: buyer.email } }, overrideAccess: false, user: staff })
+      const res = await payload.find({ collection: 'orders', where: { buyerEmail: { contains: tag } }, overrideAccess: false, user: staff })
       expect(res.docs[0]).toBeTruthy()
       expect(res.docs[0].accessToken).toBeUndefined()
     })
+  })
+})
+
+describe('ticketing review fixes', () => {
+  const late = () => new Date(Date.now() + 30 * 60_000)
+
+  beforeEach(async () => {
+    vi.mocked(payload.sendEmail).mockClear()
+    await cleanup()
+    staff = await payload.create({ collection: 'users', data: { email: `door-${tag}@example.com`, password: 'pw-123456' } })
+    event = await payload.create({
+      collection: 'events',
+      data: { title: `Review ${tag}`, date: inDays(10), category: 'club-nights', _status: 'published' },
+    })
+    early = await payload.create({ collection: 'ticket-tiers', data: { event: event.id, name: 'Early bird', price: 25, capacity: 2, sortOrder: 1 } })
+  })
+
+  async function order(email: string, qty = 2) {
+    const res = await startCheckout(deps(), { name: 'A', email, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: qty } })
+    if (!res.ok) throw new Error(res.error)
+    return (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
+  }
+
+  it('allows one unpaid checkout per email and three per address', async () => {
+    await payload.update({ collection: 'ticket-tiers', id: early.id, data: { capacity: 100 } })
+    const d = deps()
+    const go = (email: string, ip = '1.2.3.4') =>
+      startCheckout(d, { name: 'A', email, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: 1 }, ip })
+    expect((await go(`${tag}-x@example.com`)).ok).toBe(true)
+    expect(await go(`${tag}-x@example.com`, '9.9.9.9')).toMatchObject({ ok: false, error: expect.stringMatching(/on hold/) })
+    expect((await go(`${tag}-y@example.com`)).ok).toBe(true)
+    expect((await go(`${tag}-z@example.com`)).ok).toBe(true)
+    expect(await go(`${tag}-w@example.com`)).toMatchObject({ ok: false })
+    expect((await go(`${tag}-w@example.com`, '5.6.7.8')).ok).toBe(true)
+  })
+
+  it('expires abandoned checkouts and frees their tickets', async () => {
+    const o = await order(`${tag}-a@example.com`)
+    const d = deps({ now: late })
+    const res = await startCheckout(d, { name: 'B', email: `${tag}-b@example.com`, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: 2 } })
+    expect(res.ok).toBe(true)
+    expect((await payload.findByID({ collection: 'orders', id: o.id })).status).toBe('expired')
+  })
+
+  it('refunds a late payment instead of overselling when the tickets went to someone else', async () => {
+    const first = await order(`${tag}-a@example.com`)
+    // Hold runs out and someone else buys both tickets and pays.
+    const d = deps({ now: late })
+    const res = await startCheckout(d, { name: 'B', email: `${tag}-b@example.com`, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: 2 } })
+    if (!res.ok) throw new Error(res.error)
+    const second = (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
+    await completeOrder(d, second.id, { paymentId: 'P-SECOND' })
+
+    // Now the first fan's payment lands.
+    await completeOrder(d, first.id, { paymentId: 'P-FIRST' })
+    const after = await payload.findByID({ collection: 'orders', id: first.id })
+    // 2 x $25, no booking fee in this block.
+    expect(after).toMatchObject({ status: 'refunded', refundedAmount: 50 })
+    expect(d.square!.refundPayment).toHaveBeenCalledWith(expect.objectContaining({ paymentId: 'P-FIRST', amount: 5000 }))
+    expect(await orderTickets(payload, first.id)).toHaveLength(0)
+    expect((await eventTiers(payload, event, late()))[0].taken).toBe(2)
+  })
+
+  it('honours a late payment when the tickets are still free', async () => {
+    const first = await order(`${tag}-a@example.com`)
+    await completeOrder(deps({ now: late }), first.id, { paymentId: 'P-LATE' })
+    expect((await payload.findByID({ collection: 'orders', id: first.id })).status).toBe('paid')
+    expect(await orderTickets(payload, first.id)).toHaveLength(2)
+  })
+
+  it('records refunds made in the Square Dashboard and voids fully refunded tickets', async () => {
+    const o = await order(`${tag}-a@example.com`)
+    await completeOrder(deps(), o.id, { paymentId: 'PAY-DASH' })
+    const key = 'whsec-test'
+    const url = `${siteUrl}/api/square/webhook`
+    const send = (status: string, amount: number, id = 'R-1') => {
+      const body = JSON.stringify({ type: 'refund.updated', data: { object: { refund: { id, status, payment_id: 'PAY-DASH', amount_money: { amount, currency: 'CAD' } } } } })
+      return handleSquareWebhook(deps(), { body, signatureKey: key, notificationUrl: url, signature: createHmac('sha256', key).update(url + body).digest('base64') })
+    }
+    expect(await send('PENDING', 5000)).toMatchObject({ reason: 'refund pending' })
+    expect(await send('COMPLETED', 2000, 'R-PART')).toMatchObject({ reason: 'partly refunded' })
+    expect(await orderTickets(payload, o.id)).toHaveLength(2)
+    expect(await send('COMPLETED', 3000)).toMatchObject({ reason: 'refunded' })
+    expect(await send('COMPLETED', 3000)).toMatchObject({ reason: 'refund already counted' })
+    const after = await payload.findByID({ collection: 'orders', id: o.id })
+    expect(after).toMatchObject({ status: 'refunded', refundedAmount: 50 })
+    expect(await orderTickets(payload, o.id)).toHaveLength(0)
+  })
+
+  it('keeps the last promo use from going to two people at once', async () => {
+    await payload.update({ collection: 'ticket-tiers', id: early.id, data: { capacity: 100 } })
+    await payload.create({ collection: 'promo-codes', data: { code: 'INTONCE', discountType: 'percent', amount: 10, maxUses: 1 } })
+    const d = deps()
+    const results = await Promise.all(
+      [0, 1, 2].map((i) =>
+        startCheckout(d, { name: 'A', email: `${tag}-p${i}@example.com`, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: 1 }, promoCode: 'INTONCE' }),
+      ),
+    )
+    expect(results.filter((r) => r.ok).length).toBeLessThanOrEqual(1)
+  })
+
+  it('hides inactive tiers from the public', async () => {
+    await payload.create({ collection: 'ticket-tiers', data: { event: event.id, name: 'Secret', price: 1, capacity: 1, active: false } })
+    const pub = await payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } }, overrideAccess: false })
+    expect(pub.docs.map((t) => t.name)).toEqual(['Early bird'])
+  })
+
+  it('gives door staff check-in only', async () => {
+    const door = await payload.create({ collection: 'users', data: { email: `scan-${tag}@example.com`, password: 'pw-123456', role: 'door' } })
+    const o = await order(`${tag}-a@example.com`)
+    await completeOrder(deps(), o.id, { paymentId: 'P' })
+    const [t] = await orderTickets(payload, o.id)
+    expect(await checkInTicket(payload, { code: t.code, user: door })).toMatchObject({ result: 'ok' })
+    await expect(payload.find({ collection: 'orders', overrideAccess: false, user: door })).rejects.toThrow()
+    await expect(
+      payload.update({ collection: 'events', id: event.id, data: { title: 'hacked' }, overrideAccess: false, user: door }),
+    ).rejects.toThrow()
+    await expect(
+      payload.update({ collection: 'users', id: door.id, data: { role: 'admin' }, overrideAccess: false, user: door }),
+    ).resolves.toMatchObject({ role: 'door' })
   })
 })

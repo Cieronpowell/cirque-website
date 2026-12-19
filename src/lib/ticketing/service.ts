@@ -2,13 +2,14 @@ import type { Payload, Where } from 'payload'
 
 import type { Event, Order, Ticket, TicketTier, User } from '@/payload-types'
 import { tierAvailability, type TierAvailability } from './availability'
+import { compareAndSetStatus, setColumns } from './cas'
 import { newAccessToken, newOrderNumber, newTicketCode } from './codes'
 import { ticketEmail } from './email'
 import type { PaymentMode } from './env'
 import { toCents } from './money'
 import { computeTotals, type PriceLine } from './pricing'
 import { checkPromo, normalizePromoCode } from './promo'
-import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment } from './square'
+import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
 import { DEFAULT_REFUND_POLICY } from '../../globals/TicketingSettings'
 
 export type TicketingDeps = {
@@ -29,7 +30,7 @@ export async function getTicketingSettings(payload: Payload) {
   return {
     bookingFeePerTicket: toCents(s.bookingFee ?? 0),
     maxTicketsPerOrder: s.maxTicketsPerOrder || 10,
-    holdMinutes: s.holdMinutes || 15,
+    holdMinutes: s.holdMinutes || 10,
     supportEmail: s.supportEmail || null,
     gstEnabled: Boolean(s.gst?.enabled),
     gstRate: s.gst?.rate ?? 5,
@@ -75,6 +76,32 @@ export async function eventTiers(payload: Payload, event: Pick<Event, 'id' | 'da
   return tierAvailability(docs, taken, { now, eventStart: event.date })
 }
 
+/**
+ * Marks abandoned checkouts as expired and frees their tickets. Runs lazily (on each checkout and
+ * order page) instead of on a timer. A late payment for one of these is still handled.
+ */
+export async function expireStaleOrders(payload: Payload, now: Date) {
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: { and: [{ status: { equals: 'pending' } }, { expiresAt: { less_than: now.toISOString() } }] },
+    limit: 50,
+    depth: 0,
+    overrideAccess: true,
+  })
+  for (const o of docs) await releaseOrder(payload, o.id)
+}
+
+/** One-way hash of an IP address, so we can limit holds per address without storing it. */
+export async function hashIp(ip: string, secret = process.env.PAYLOAD_SECRET ?? '') {
+  const data = new TextEncoder().encode(`${secret}:${ip}`)
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Unpaid checkouts one person (email) or one address may have open at once. */
+export const MAX_LIVE_ORDERS_PER_EMAIL = 1
+export const MAX_LIVE_ORDERS_PER_IP = 3
+
 export type CheckoutInput = {
   eventId: number | string
   quantities: Record<string, number>
@@ -82,6 +109,8 @@ export type CheckoutInput = {
   email: unknown
   promoCode?: unknown
   acceptPolicy: boolean
+  /** Buyer's IP address, for the hold limit. */
+  ip?: string | null
 }
 
 export type CheckoutResult =
@@ -115,6 +144,22 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
     .catch(() => null)
   if (!event || event._status !== 'published') return { ok: false, error: 'That event is not available.' }
 
+  await expireStaleOrders(payload, now)
+  const ipHash = input.ip ? await hashIp(input.ip) : null
+  const live = (extra: Where) =>
+    payload.count({
+      collection: 'orders',
+      where: { and: [{ status: { equals: 'pending' } }, { expiresAt: { greater_than: now.toISOString() } }, extra] },
+      overrideAccess: true,
+    })
+  if ((await live({ buyerEmail: { equals: email } })).totalDocs >= MAX_LIVE_ORDERS_PER_EMAIL ||
+      (ipHash && (await live({ ipHash: { equals: ipHash } })).totalDocs >= MAX_LIVE_ORDERS_PER_IP)) {
+    return {
+      ok: false,
+      error: `You already have tickets on hold. Finish paying for them, or try again in ${settings.holdMinutes} minutes.`,
+    }
+  }
+
   const tiers = await eventTiers(payload, event, now)
   const wanted: Array<{ tier: TierAvailability<TicketTier>; quantity: number }> = []
   for (const [tierId, raw] of Object.entries(input.quantities)) {
@@ -135,31 +180,17 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
     return { ok: false, error: `You can buy up to ${settings.maxTicketsPerOrder} tickets per order.`, field: 'quantities' }
 
   // Promo code
-  let promo: { id: number | string; code: string; discountType: 'percent' | 'fixed'; amount: number } | null = null
+  let promo: { id: number | string; code: string; discountType: 'percent' | 'fixed'; amount: number; maxUses: number } | null = null
   if (input.promoCode && String(input.promoCode).trim()) {
     const code = normalizePromoCode(input.promoCode)
     const found = code
       ? (await payload.find({ collection: 'promo-codes', where: { code: { equals: code } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
       : null
     if (!found) return { ok: false, error: "That promo code doesn't exist.", field: 'promoCode' }
-    const used = await payload.count({
-      collection: 'orders',
-      where: {
-        and: [
-          { promoCode: { equals: found.id } },
-          {
-            or: [
-              { status: { in: ['paid', 'comp'] } },
-              { and: [{ status: { equals: 'pending' } }, { expiresAt: { greater_than: now.toISOString() } }] },
-            ],
-          },
-        ],
-      },
-      overrideAccess: true,
-    })
-    const check = checkPromo(found, { eventId: event.id, tierIds: wanted.map((w) => w.tier.id), used: used.totalDocs, now })
+    const used = await promoUses(payload, found.id, now)
+    const check = checkPromo(found, { eventId: event.id, tierIds: wanted.map((w) => w.tier.id), used, now })
     if (!check.ok) return { ok: false, error: check.reason, field: 'promoCode' }
-    promo = { id: found.id, code: found.code, discountType: found.discountType, amount: found.amount }
+    promo = { id: found.id, code: found.code, discountType: found.discountType, amount: found.amount, maxUses: found.maxUses ?? 0 }
   }
 
   const lines: PriceLine[] = wanted.map((w) => ({
@@ -195,6 +226,7 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
       total: dollars(totals.total),
       acceptedPolicy: true,
       expiresAt,
+      ipHash: ipHash ?? undefined,
     },
   })
 
@@ -224,6 +256,11 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
     await releaseOrder(payload, order.id)
     return { ok: false, error: `Sorry, ${oversold.tier.name} just sold out.`, field: 'quantities' }
   }
+  // Same check for a promo code's last use.
+  if (promo && promo.maxUses > 0 && (await promoUses(payload, promo.id, now)) > promo.maxUses) {
+    await releaseOrder(payload, order.id)
+    return { ok: false, error: 'That code has been fully used.', field: 'promoCode' }
+  }
 
   const orderPage = `${deps.siteUrl}/tickets/order/${order.accessToken}`
 
@@ -248,8 +285,11 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
       buyerEmail: email,
       redirectUrl: orderPage,
     })
-    // Square does the tax rounding, so its total is what the fan pays.
+    // Square does the tax rounding, so its total is what the fan pays. Without tax it must match ours.
     const squareTotal = link.total >= 0 ? link.total : totals.total
+    if (!settings.gstEnabled && Math.abs(squareTotal - totals.total) > 1) {
+      throw new Error(`Square total ${squareTotal} does not match order total ${totals.total}`)
+    }
     await payload.update({
       collection: 'orders',
       id: order.id,
@@ -268,6 +308,25 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
   }
 }
 
+async function promoUses(payload: Payload, promoId: number | string, now: Date) {
+  const { totalDocs } = await payload.count({
+    collection: 'orders',
+    where: {
+      and: [
+        { promoCode: { equals: promoId } },
+        {
+          or: [
+            { status: { in: ['paid', 'comp'] } },
+            { and: [{ status: { equals: 'pending' } }, { expiresAt: { greater_than: now.toISOString() } }] },
+          ],
+        },
+      ],
+    },
+    overrideAccess: true,
+  })
+  return totalDocs
+}
+
 /** Gives held tickets back and marks the order as not paid. */
 export async function releaseOrder(payload: Payload, orderId: number | string) {
   await payload.update({
@@ -276,13 +335,16 @@ export async function releaseOrder(payload: Payload, orderId: number | string) {
     data: { status: 'void' },
     overrideAccess: true,
   })
-  await payload.update({ collection: 'orders', id: orderId, data: { status: 'expired' }, overrideAccess: true })
+  await compareAndSetStatus(payload, 'orders', orderId, ['pending'], { status: 'expired' })
 }
 
 /**
  * Marks an order paid, turns its held tickets into valid ones and emails them. Safe to call
  * more than once: Square sends several webhooks for one payment, and the return page may get
- * there first. A payment that arrives after the hold timed out is still honoured.
+ * there first; only the call that flips the status issues tickets and sends the email.
+ *
+ * A payment that arrives after the hold timed out is honoured if the tickets are still free.
+ * If someone else bought them meanwhile, the payment is refunded instead of overselling.
  */
 export async function completeOrder(
   deps: TicketingDeps,
@@ -290,26 +352,30 @@ export async function completeOrder(
   info: { status?: 'paid' | 'comp'; paymentId?: string; processingFee?: number; receiptUrl?: string } = {},
 ) {
   const { payload } = deps
+  const now = nowOf(deps)
   const order = await payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
   if (!['pending', 'expired', 'paid', 'comp'].includes(order.status)) return order
 
-  // Flip to paid only from pending/expired, so two webhooks arriving together can't both
-  // issue tickets and send the email.
-  const flipped = await payload.update({
-    collection: 'orders',
-    where: { and: [{ id: { equals: orderId } }, { status: { in: ['pending', 'expired'] } }] },
-    data: { status: info.status ?? 'paid', paidAt: nowOf(deps).toISOString() },
-    overrideAccess: true,
-  })
-  const firstTime = flipped.docs.length > 0
+  const unpaid = order.status === 'pending' || order.status === 'expired'
+  const late = unpaid && (order.status === 'expired' || (order.expiresAt != null && new Date(order.expiresAt) < now))
+  if (late && info.status !== 'comp' && (await wouldOversell(payload, order, now))) {
+    await refundLatePayment(deps, order, info)
+    return payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
+  }
 
-  const data: Partial<Order> = {}
-  if (info.paymentId || info.receiptUrl)
-    data.square = { ...order.square, paymentId: info.paymentId ?? order.square?.paymentId, receiptUrl: info.receiptUrl ?? order.square?.receiptUrl }
-  if (info.processingFee) data.processingFee = dollars(info.processingFee)
-  const updated = Object.keys(data).length
-    ? await payload.update({ collection: 'orders', id: orderId, data, overrideAccess: true })
-    : await payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
+  const firstTime = unpaid
+    ? await compareAndSetStatus(payload, 'orders', orderId, ['pending', 'expired'], {
+        status: info.status ?? 'paid',
+        paidAt: now.toISOString(),
+      })
+    : false
+
+  const cols: Record<string, unknown> = {}
+  if (info.paymentId) cols.square_paymentId = info.paymentId
+  if (info.receiptUrl) cols.square_receiptUrl = info.receiptUrl
+  if (info.processingFee) cols.processingFee = dollars(info.processingFee)
+  if (Object.keys(cols).length) await setColumns(payload, 'orders', orderId, cols)
+  const updated = await payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
 
   if (firstTime) {
     // An expired checkout's tickets were voided; bring them back since the fan paid.
@@ -324,9 +390,94 @@ export async function completeOrder(
   return updated
 }
 
-export async function sendTicketsEmail(deps: TicketingDeps, orderId: number | string) {
+/** Would giving this (timed-out) order its tickets back push any tier over capacity? */
+async function wouldOversell(payload: Payload, order: Order, now: Date) {
+  const { docs } = await payload.find({
+    collection: 'tickets',
+    where: { order: { equals: order.id } },
+    depth: 1,
+    limit: 100,
+    overrideAccess: true,
+  })
+  const mine = new Map<string, { tier: TicketTier; count: number; alreadyCounted: number }>()
+  for (const t of docs) {
+    const tier = t.tier as TicketTier
+    const entry = mine.get(String(tier.id)) ?? { tier, count: 0, alreadyCounted: 0 }
+    entry.count += 1
+    // A hold that hasn't run out yet is already in the tier's count.
+    if (t.status === 'held' && t.expiresAt && new Date(t.expiresAt) > now) entry.alreadyCounted += 1
+    mine.set(String(tier.id), entry)
+  }
+  const taken = await countTaken(payload, [...mine.keys()], now)
+  return [...mine.values()].some((m) => (taken[String(m.tier.id)] ?? 0) - m.alreadyCounted + m.count > m.tier.capacity)
+}
+
+async function refundLatePayment(
+  deps: TicketingDeps,
+  order: Order,
+  info: { paymentId?: string; processingFee?: number; receiptUrl?: string },
+) {
+  const { payload } = deps
+  const now = nowOf(deps)
+  const won = await compareAndSetStatus(payload, 'orders', order.id, ['pending', 'expired'], {
+    status: 'refunded',
+    paidAt: now.toISOString(),
+    refundedAt: now.toISOString(),
+  })
+  if (!won) return
+  const amount = toCents(order.total)
+  let refund: { id?: string; status?: string } = {}
+  let note = `Paid after the hold ran out and the tickets had sold. Refunded ${dollars(amount)} CAD automatically.`
+  try {
+    if (deps.square && info.paymentId) {
+      refund = await deps.square.refundPayment({
+        paymentId: info.paymentId,
+        amount,
+        idempotencyKey: `late-${order.orderNumber}`,
+        reason: 'Tickets sold out before payment completed',
+      })
+    }
+  } catch (err) {
+    payload.logger.error({ err, order: order.orderNumber }, 'Automatic refund failed')
+    note = `Paid after the hold ran out and the tickets had sold. AUTOMATIC REFUND FAILED: refund ${dollars(amount)} CAD in Square.`
+    refund = { status: 'FAILED' }
+  }
+  await payload.update({
+    collection: 'tickets',
+    where: { order: { equals: order.id } },
+    data: { status: 'void' },
+    overrideAccess: true,
+  })
+  await payload.update({
+    collection: 'orders',
+    id: order.id,
+    overrideAccess: true,
+    data: {
+      refundedAmount: dollars(amount),
+      processingFee: info.processingFee ? dollars(info.processingFee) : order.processingFee,
+      square: { ...order.square, paymentId: info.paymentId ?? order.square?.paymentId, receiptUrl: info.receiptUrl ?? order.square?.receiptUrl },
+      refund: { refundId: refund.id, status: refund.status, seenIds: refund.id },
+      notes: `${order.notes ?? ''}\n${note}`.trim(),
+    },
+  })
+  try {
+    await payload.sendEmail({
+      to: order.buyerEmail,
+      subject: `Sorry, those tickets sold out (${order.orderNumber})`,
+      text: `Hi ${order.buyerName},\n\nYour payment came through after your ticket hold ran out, and the tickets sold to someone else in the meantime. We've refunded your payment in full; it can take a few days to show on your card.\n\nSorry about that. Cirque`,
+    })
+  } catch (err) {
+    payload.logger.error({ err, order: order.orderNumber }, 'Sold-out email failed')
+  }
+}
+
+export async function sendTicketsEmail(
+  deps: TicketingDeps,
+  orderId: number | string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const { payload } = deps
   const order = await payload.findByID({ collection: 'orders', id: orderId, depth: 1, overrideAccess: true, showHiddenFields: true })
+  if (order.status !== 'paid' && order.status !== 'comp') return { ok: false, error: 'Only paid orders have tickets to send.' }
   const event = order.event as Event
   const { docs: tickets } = await payload.find({
     collection: 'tickets',
@@ -350,15 +501,12 @@ export async function sendTicketsEmail(deps: TicketingDeps, orderId: number | st
   })
   try {
     await payload.sendEmail({ to: order.buyerEmail, subject: mail.subject, html: mail.html, text: mail.text })
-    await payload.update({
-      collection: 'orders',
-      id: orderId,
-      data: { emailSentAt: nowOf(deps).toISOString() },
-      overrideAccess: true,
-    })
+    await setColumns(payload, 'orders', orderId, { emailSentAt: nowOf(deps).toISOString() })
+    return { ok: true }
   } catch (err) {
     // The tickets are still valid and on the order page; staff can resend from the admin.
     payload.logger.error({ err, order: order.orderNumber }, 'Ticket email failed')
+    return { ok: false, error: `The email could not be sent: ${(err as Error).message || 'unknown error'}` }
   }
 }
 
@@ -377,7 +525,12 @@ async function applySquarePayment(deps: TicketingDeps, payment: SquarePayment) {
   if (!order) return { handled: false, reason: 'unknown order' }
   if (payment.status !== 'COMPLETED') return { handled: true, reason: `payment ${payment.status}` }
 
-  const paid = payment.amount_money?.amount ?? 0
+  const paid = payment.amount_money?.currency === 'CAD' ? (payment.amount_money?.amount ?? 0) : 0
+  const location = process.env.SQUARE_LOCATION_ID
+  if (location && payment.location_id && payment.location_id !== location) {
+    payload.logger.error({ order: order.orderNumber, location: payment.location_id }, 'Square payment is for another location')
+    return { handled: true, reason: 'wrong location' }
+  }
   if (paid < toCents(order.total)) {
     payload.logger.error({ order: order.orderNumber, paid }, 'Square payment is less than the order total')
     await payload.update({
@@ -396,7 +549,67 @@ async function applySquarePayment(deps: TicketingDeps, payment: SquarePayment) {
   return { handled: true, reason: 'completed' }
 }
 
-/** Square webhook: payment.created and payment.updated events. */
+/**
+ * Keeps orders in step with refunds: ones we started (their final status) and ones made in the
+ * Square Dashboard (counted, and a full refund voids the tickets so they stop working at the door).
+ */
+async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund): Promise<string> {
+  const { payload } = deps
+  if (!refund.payment_id) return 'no payment id'
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: { 'square.paymentId': { equals: refund.payment_id } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const order = docs[0]
+  if (!order) return 'unknown order'
+  const seen = (order.refund?.seenIds ?? '').split(',').filter(Boolean)
+  const ours = order.refund?.refundId === refund.id
+
+  if (refund.status === 'REJECTED' || refund.status === 'FAILED') {
+    await setColumns(payload, 'orders', order.id, {
+      refund_refundId: refund.id,
+      refund_status: refund.status,
+      notes: `${order.notes ?? ''}\nSquare refund ${refund.id} ${refund.status}. Check Square before letting this order in.`.trim(),
+    })
+    return `refund ${refund.status.toLowerCase()}`
+  }
+  if (refund.status !== 'COMPLETED') {
+    if (ours) await setColumns(payload, 'orders', order.id, { refund_status: refund.status })
+    return 'refund pending'
+  }
+  if (seen.includes(refund.id)) {
+    if (ours && order.refund?.status !== 'COMPLETED')
+      await setColumns(payload, 'orders', order.id, { refund_status: 'COMPLETED' })
+    return 'refund already counted'
+  }
+
+  // A refund made in the Square Dashboard.
+  const refunded = toCents(order.refundedAmount) + (refund.amount_money?.amount ?? 0)
+  const full = refunded >= toCents(order.total)
+  await setColumns(payload, 'orders', order.id, {
+    refundedAmount: dollars(refunded),
+    refundedAt: nowOf(deps).toISOString(),
+    status: full ? 'refunded' : order.status,
+    refund_refundId: refund.id,
+    refund_status: refund.status,
+    refund_seenIds: [...seen, refund.id].join(','),
+    notes: `${order.notes ?? ''}\nRefunded ${dollars(refund.amount_money?.amount ?? 0)} CAD in Square.`.trim(),
+  })
+  if (full) {
+    await payload.update({
+      collection: 'tickets',
+      where: { and: [{ order: { equals: order.id } }, { status: { in: ['valid', 'held'] } }] },
+      data: { status: 'void' },
+      overrideAccess: true,
+    })
+  }
+  return full ? 'refunded' : 'partly refunded'
+}
+
+/** Square webhook: payment.* and refund.* events. */
 export async function handleSquareWebhook(
   deps: TicketingDeps,
   req: { body: string; signature: string | null; signatureKey: string; notificationUrl: string },
@@ -408,11 +621,15 @@ export async function handleSquareWebhook(
     body: req.body,
   })
   if (!ok) return { status: 401, reason: 'bad signature' }
-  let event: { type?: string; data?: { object?: { payment?: SquarePayment } } }
+  let event: { type?: string; data?: { object?: { payment?: SquarePayment; refund?: SquareRefund } } }
   try {
     event = JSON.parse(req.body)
   } catch {
     return { status: 400, reason: 'bad json' }
+  }
+  const refund = event.data?.object?.refund
+  if (event.type?.startsWith('refund.') && refund) {
+    return { status: 200, reason: await applySquareRefund(deps, refund) }
   }
   const payment = event.data?.object?.payment
   if (!event.type?.startsWith('payment.') || !payment) return { status: 200, reason: 'ignored' }
@@ -492,16 +709,14 @@ export async function checkInTicket(
     }
   if (ticket.status !== 'valid') return { result: 'invalid', message: `Ticket is ${ticket.status === 'void' ? 'void' : 'not paid'}.` }
 
-  // Only flip valid -> checked-in, so two scanners scanning the same code can't both let it in.
-  const res = await payload.update({
-    collection: 'tickets',
-    where: { and: [{ id: { equals: ticket.id } }, { status: { equals: 'valid' } }] },
-    data: { status: 'checked-in', checkedInAt: (input.now ?? new Date()).toISOString(), checkedInBy: input.user.id },
-    overrideAccess: true,
-    depth: 1,
+  // Only flip valid -> checked-in, in one statement, so two scanners can't both let it in.
+  const won = await compareAndSetStatus(payload, 'tickets', ticket.id, ['valid'], {
+    status: 'checked-in',
+    checkedInAt: (input.now ?? new Date()).toISOString(),
+    checkedInBy: Number(input.user.id),
   })
-  const updated = res.docs[0]
-  if (!updated) return { result: 'already', ticket, message: `Already scanned. ${who}` }
+  if (!won) return { result: 'already', ticket, message: `Already scanned. ${who}` }
+  const updated = await payload.findByID({ collection: 'tickets', id: ticket.id, depth: 1, overrideAccess: true })
   return { result: 'ok', ticket: updated, message: `Welcome! ${who}` }
 }
 
@@ -512,12 +727,14 @@ export async function refundOrder(deps: TicketingDeps, orderId: number | string,
   if (order.status !== 'paid') return { ok: false as const, error: 'Only paid orders can be refunded.' }
   const amount = toCents(order.total) - toCents(order.refundedAmount)
   if (amount <= 0) return { ok: false as const, error: 'Nothing left to refund.' }
+  let refund: { id?: string; status?: string } = { status: 'COMPLETED' }
   if (deps.mode !== 'fake') {
     if (!deps.square || !order.square?.paymentId) return { ok: false as const, error: 'No Square payment on this order.' }
-    await deps.square.refundPayment({
+    refund = await deps.square.refundPayment({
       paymentId: order.square.paymentId,
       amount,
-      idempotencyKey: `refund-${order.orderNumber}`,
+      // New key per attempt, so a retry after a rejected refund isn't answered from Square's cache.
+      idempotencyKey: `refund-${order.orderNumber}-${nowOf(deps).getTime()}`,
       reason,
     })
   }
@@ -534,7 +751,13 @@ export async function refundOrder(deps: TicketingDeps, orderId: number | string,
     data: {
       status: 'refunded',
       refundedAmount: dollars(toCents(order.refundedAmount) + amount),
-      notes: `${order.notes ?? ''}\nRefunded ${dollars(amount)} CAD: ${reason}`.trim(),
+      refundedAt: nowOf(deps).toISOString(),
+      refund: {
+        refundId: refund.id,
+        status: refund.status,
+        seenIds: [...(order.refund?.seenIds ?? '').split(',').filter(Boolean), refund.id].filter(Boolean).join(','),
+      },
+      notes: `${order.notes ?? ''}\nRefund of ${dollars(amount)} CAD requested: ${reason}`.trim(),
     },
   })
   return { ok: true as const, order: updated }

@@ -44,6 +44,13 @@ export type SquarePayment = {
   receipt_url?: string
 }
 
+export type SquareRefund = {
+  id: string
+  status: 'PENDING' | 'COMPLETED' | 'REJECTED' | 'FAILED'
+  payment_id?: string
+  amount_money?: Money
+}
+
 export class SquareError extends Error {
   constructor(
     message: string,
@@ -188,7 +195,7 @@ export function createSquareClient(config: SquareConfig) {
     },
 
     async refundPayment(input: { paymentId: string; amount: number; idempotencyKey: string; reason: string }) {
-      const json = await call<{ refund: { id: string; status: string } }>('POST', '/v2/refunds', {
+      const json = await call<{ refund: SquareRefund }>('POST', '/v2/refunds', {
         idempotency_key: input.idempotencyKey,
         payment_id: input.paymentId,
         amount_money: cad(input.amount),

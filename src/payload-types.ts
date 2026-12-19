@@ -299,11 +299,14 @@ export interface Subscriber {
   createdAt: string;
 }
 /**
+ * Admin logins. Door staff logins can only use the door scanner at /door.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
+  role?: ('admin' | 'door') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -440,9 +443,16 @@ export interface Order {
     paymentId?: string | null;
     receiptUrl?: string | null;
   };
+  refund?: {
+    refundId?: string | null;
+    status?: string | null;
+    seenIds?: string | null;
+  };
+  ipHash?: string | null;
   accessToken: string;
   expiresAt?: string | null;
   paidAt?: string | null;
+  refundedAt?: string | null;
   emailSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -728,6 +738,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -819,9 +830,18 @@ export interface OrdersSelect<T extends boolean = true> {
         paymentId?: T;
         receiptUrl?: T;
       };
+  refund?:
+    | T
+    | {
+        refundId?: T;
+        status?: T;
+        seenIds?: T;
+      };
+  ipHash?: T;
   accessToken?: T;
   expiresAt?: T;
   paidAt?: T;
+  refundedAt?: T;
   emailSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
