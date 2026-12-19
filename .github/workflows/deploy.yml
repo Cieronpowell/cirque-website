@@ -37,7 +37,10 @@ jobs:
           cache: pnpm
       - name: Work out which site to deploy
         # Sets CLOUDFLARE_ENV ('' = production, 'dev'), SITE and SECRET_SUFFIX.
-        run: node scripts/cloudflare/target.mjs >> "$GITHUB_ENV"
+        run: |
+          # Only the script's stdout goes to the file; errors and the annotation stay in the log.
+          scripts/ci/annotate.sh "Pick site" bash -c 'node scripts/cloudflare/target.mjs > "$RUNNER_TEMP/target.env"'
+          cat "$RUNNER_TEMP/target.env" >> "$GITHUB_ENV"
       - name: Check Cloudflare secrets
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
@@ -48,15 +51,15 @@ jobs:
         env:
           ALL_SECRETS: ${{ toJSON(secrets) }}
         run: |
-          node scripts/cloudflare/secrets.mjs "$RUNNER_TEMP/worker-secrets.json"
+          scripts/ci/annotate.sh "Prepare secrets" node scripts/cloudflare/secrets.mjs "$RUNNER_TEMP/worker-secrets.json"
           echo "SECRETS_FILE=$RUNNER_TEMP/worker-secrets.json" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - name: Make sure the database and image bucket exist
-        run: node scripts/cloudflare/prepare.mjs
+        run: scripts/ci/annotate.sh "Create database and bucket" node scripts/cloudflare/prepare.mjs
       - name: Apply database migrations
-        run: pnpm run deploy:database
+        run: scripts/ci/annotate.sh "Migrations" pnpm run deploy:database
       - name: Build and deploy the Worker (with its secrets)
-        run: pnpm run deploy:app
+        run: scripts/ci/annotate.sh "Deploy" pnpm run deploy:app
       - name: Clean up
         if: always()
         run: rm -f "$RUNNER_TEMP/worker-secrets.json"
