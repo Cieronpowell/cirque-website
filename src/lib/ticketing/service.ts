@@ -583,6 +583,9 @@ async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund, atte
   if (seen.includes(refund.id)) {
     if (ours && order.refund?.status !== 'COMPLETED')
       await setColumns(payload, 'orders', order.id, { refund_status: 'COMPLETED' })
+    // If an earlier delivery marked the order refunded but stopped before voiding the tickets
+    // (e.g. the Worker was cut off), Square's retry finishes the job.
+    if (order.status === 'refunded') await voidLiveTickets(payload, order.id)
     return 'refund already counted'
   }
 
@@ -604,15 +607,18 @@ async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund, atte
     if (attempt >= 5) throw new Error(`Order ${order.id} kept changing while counting refund ${refund.id}`)
     return applySquareRefund(deps, refund, attempt + 1)
   }
-  if (full) {
-    await payload.update({
-      collection: 'tickets',
-      where: { and: [{ order: { equals: order.id } }, { status: { in: ['valid', 'held'] } }] },
-      data: { status: 'void' },
-      overrideAccess: true,
-    })
-  }
+  if (full) await voidLiveTickets(payload, order.id)
   return full ? 'refunded' : 'partly refunded'
+}
+
+/** Voids an order's tickets that could still get someone in. */
+async function voidLiveTickets(payload: Payload, orderId: number | string) {
+  await payload.update({
+    collection: 'tickets',
+    where: { and: [{ order: { equals: orderId } }, { status: { in: ['valid', 'held'] } }] },
+    data: { status: 'void' },
+    overrideAccess: true,
+  })
 }
 
 /** Square webhook: payment.* and refund.* events. */

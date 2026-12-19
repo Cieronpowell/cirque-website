@@ -482,6 +482,26 @@ describe('ticketing review fixes', () => {
     expect(await orderTickets(payload, o.id)).toHaveLength(2)
   })
 
+  it('finishes voiding tickets when Square retries a refund that was cut off halfway', async () => {
+    const o = await order(`${tag}-a@example.com`)
+    await completeOrder(deps(), o.id, { paymentId: 'PAY-CUT' })
+    // As if an earlier delivery counted the full refund, then stopped before voiding the tickets.
+    await payload.update({
+      collection: 'orders',
+      id: o.id,
+      overrideAccess: true,
+      data: { status: 'refunded', refundedAmount: 50, refund: { refundId: 'R-CUT', status: 'COMPLETED', seenIds: 'R-CUT' } },
+    })
+    expect(await orderTickets(payload, o.id)).toHaveLength(2)
+    const key = 'whsec-test'
+    const url = `${siteUrl}/api/square/webhook`
+    const body = JSON.stringify({ type: 'refund.updated', data: { object: { refund: { id: 'R-CUT', status: 'COMPLETED', payment_id: 'PAY-CUT', amount_money: { amount: 5000, currency: 'CAD' } } } } })
+    const res = await handleSquareWebhook(deps(), { body, signatureKey: key, notificationUrl: url, signature: createHmac('sha256', key).update(url + body).digest('base64') })
+    expect(res).toMatchObject({ reason: 'refund already counted' })
+    expect(await orderTickets(payload, o.id)).toHaveLength(0)
+    expect(await payload.findByID({ collection: 'orders', id: o.id })).toMatchObject({ refundedAmount: 50 })
+  })
+
   it('keeps the last promo use from going to two people at once', async () => {
     await payload.update({ collection: 'ticket-tiers', id: early.id, data: { capacity: 100 } })
     await payload.create({ collection: 'promo-codes', data: { code: 'INTONCE', discountType: 'percent', amount: 10, maxUses: 1 } })
