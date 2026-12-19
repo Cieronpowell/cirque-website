@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test'
+import { getPayload } from 'payload'
+
+import config from '../../src/payload.config.js'
+
+// The very first visit to a new site's /admin: no users yet, so Payload asks for the first admin.
+// Runs against the built Worker in CI, the same way it runs on dev.cirquewhis.com.
+const firstAdmin = { email: `first-admin-${Date.now()}@example.com`, password: 'Fresh-site-pass-1' }
+
+const deleteAllUsers = async () => {
+  const payload = await getPayload({ config })
+  await payload.delete({ collection: 'users', where: { id: { exists: true } } })
+}
+
+test.describe('First admin signup on a fresh site', () => {
+  test.beforeAll(deleteAllUsers)
+  test.afterAll(deleteAllUsers)
+
+  test('the first visitor to /admin can create the admin account and lands on the dashboard', async ({
+    page,
+  }) => {
+    await page.goto('/admin')
+    await page.waitForURL(/\/admin\/create-first-user/)
+    // Wait for the form to be interactive, otherwise the browser submits it as a plain POST.
+    await page.waitForLoadState('networkidle')
+
+    await page.locator('#field-email').fill(firstAdmin.email)
+    await page.locator('#field-password').fill(firstAdmin.password)
+    await page.locator('#field-confirm-password').fill(firstAdmin.password)
+
+    const register = page.waitForResponse((res) => res.url().endsWith('/api/users/first-register'))
+    await page.getByRole('button', { name: 'Create' }).click()
+    const res = await register
+    expect(res.status()).toBe(200)
+
+    await page.waitForURL(/\/admin\/?$/)
+    await expect(page.locator('span[title="Dashboard"]')).toBeVisible()
+    await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
+  })
+
+  test('once an admin exists, nobody else can use first-user signup', async ({ request }) => {
+    const res = await request.post('/api/users/first-register', {
+      data: { email: 'intruder@example.com', password: 'Intruder-pass-1', 'confirm-password': 'Intruder-pass-1' },
+    })
+    expect(res.status()).toBe(403)
+  })
+})
