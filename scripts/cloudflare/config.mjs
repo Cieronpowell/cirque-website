@@ -55,7 +55,15 @@ export function deployTarget(refName) {
 }
 
 /** Secrets every Worker gets. Each value comes from the GitHub secret <NAME>_<DEV|PRODUCTION>. */
-export const WORKER_SECRETS = [{ name: 'PAYLOAD_SECRET', required: true }]
+export const WORKER_SECRETS = [
+  { name: 'PAYLOAD_SECRET', required: true },
+  // Ticketing (docs/ticketing.md). Optional until Square and Resend are set up; online sales stay
+  // closed and emails are only logged without them.
+  { name: 'SQUARE_ACCESS_TOKEN', required: false },
+  { name: 'SQUARE_LOCATION_ID', required: false },
+  { name: 'SQUARE_WEBHOOK_SIGNATURE_KEY', required: false },
+  { name: 'RESEND_API_KEY', required: false },
+]
 
 /**
  * Builds the {NAME: value} object for `wrangler deploy --secrets-file`.
