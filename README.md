@@ -5,7 +5,8 @@ festival, promotions and pop-ups.
 
 - **Site:** Next.js (App Router), React, TypeScript, Tailwind CSS v4
 - **CMS:** [Payload](https://payloadcms.com) 3, running inside the same Next.js app at `/admin`
-- **Database:** SQLite file for local development, Postgres in CI and production
+- **Hosting:** Cloudflare Workers via OpenNext, with D1 (database) and R2 (images)
+- **Database locally:** a local copy of D1 that Wrangler keeps in `.wrangler/`. No setup needed.
 
 ## What editors can manage (at `/admin`)
 
@@ -32,22 +33,25 @@ pnpm seed                 # optional: sample events, About page and merch
 `pnpm seed` creates an admin login from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. All seeded
 content is sample content to replace.
 
-To run against Postgres like production: `docker compose up -d`, set
-`DATABASE_URL=postgres://cirque:cirque@localhost:5432/cirque`, then `pnpm migrate`.
+To try the real Worker locally: `pnpm build:worker && pnpm preview:test`. It runs at
+http://localhost:8787 using the local `test` database.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Dev server |
-| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm build` | Next.js production build |
+| `pnpm build:worker` / `pnpm preview:test` | Build the Cloudflare Worker and run it locally |
+| `pnpm run deploy` | Deploy (CI does this; see docs/deploy.md) |
 | `pnpm lint` / `pnpm typecheck` | ESLint and TypeScript |
 | `pnpm test:unit` | Unit tests (Vitest) |
 | `pnpm test:int` | Integration tests against the database (Vitest) |
 | `pnpm test:e2e` | End-to-end tests (Playwright) |
-| `pnpm migrate` | Apply Postgres migrations |
-| `pnpm generate:types` | Regenerate `src/payload-types.ts` after schema changes |
+| `pnpm migrate` | Apply migrations to the local database |
+| `pnpm generate:types` | Regenerate `src/payload-types.ts` and `cloudflare-env.d.ts` |
 
 ## Contributing
 
-Branching, required tests, review, deploys and rollback: [CONTRIBUTING.md](CONTRIBUTING.md).
+Branching, required tests, review and rollback: [CONTRIBUTING.md](CONTRIBUTING.md).
+Hosting and deploys: [docs/deploy.md](docs/deploy.md).
