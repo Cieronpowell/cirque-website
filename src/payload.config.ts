@@ -4,7 +4,7 @@ import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { r2Storage } from '@payloadcms/storage-r2'
 import { type CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
-import { buildConfig, type PayloadLogger } from 'payload'
+import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import type { GetPlatformProxyOptions } from 'wrangler'
 
@@ -16,6 +16,7 @@ import { Merch } from './collections/Merch'
 import { Pages } from './collections/Pages'
 import { Subscribers } from './collections/Subscribers'
 import { SiteSettings } from './globals/SiteSettings'
+import { createCloudflareLogger } from './lib/logger'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -48,24 +49,6 @@ const cloudflare =
     ? await getCloudflareContextFromWrangler()
     : await getCloudflareContext({ async: true })
 
-const log =
-  (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) =>
-    typeof objOrMsg === 'string'
-      ? fn(JSON.stringify({ level, msg: objOrMsg }))
-      : fn(JSON.stringify({ level, ...objOrMsg, msg: msg ?? (objOrMsg as { msg?: string }).msg }))
-
-// Workers logs read JSON lines best.
-const cloudflareLogger = {
-  level: process.env.PAYLOAD_LOG_LEVEL || 'info',
-  trace: log('trace', console.debug),
-  debug: log('debug', console.debug),
-  info: log('info', console.log),
-  warn: log('warn', console.warn),
-  error: log('error', console.error),
-  fatal: log('fatal', console.error),
-  silent: () => {},
-} as unknown as PayloadLogger
-
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -92,7 +75,7 @@ export default buildConfig({
   },
   // Migrations run once per deploy (pnpm run deploy:database), not on every Worker start.
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
-  logger: isProduction ? cloudflareLogger : undefined,
+  logger: isProduction ? createCloudflareLogger(process.env.PAYLOAD_LOG_LEVEL || 'info') : undefined,
   plugins: [
     r2Storage({
       bucket: cloudflare.env.R2,
