@@ -77,3 +77,12 @@ export function workerSecrets(allSecrets, suffix, list = WORKER_SECRETS) {
 export function isMissingBucketError(output) {
   return /does not exist|not found|10006/i.test(output)
 }
+
+/** Parses toJSON(secrets) without ever echoing its content (JSON errors quote the input). */
+export function parseAllSecrets(text) {
+  try {
+    return JSON.parse(text || '{}')
+  } catch {
+    throw new Error('ALL_SECRETS is not valid JSON (content not shown).')
+  }
+}

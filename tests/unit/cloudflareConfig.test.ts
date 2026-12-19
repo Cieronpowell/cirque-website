@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deployTarget,
   isMissingBucketError,
+  parseAllSecrets,
   patchDatabaseId,
   resourcesFor,
   workerSecrets,
@@ -87,5 +88,28 @@ describe('isMissingBucketError', () => {
   })
   it('does not treat auth errors as missing', () => {
     expect(isMissingBucketError('Authentication error [code: 10000]')).toBe(false)
+  })
+})
+
+describe('never printing secret values', () => {
+  it('reports bad JSON without quoting it', () => {
+    let message = ''
+    try {
+      parseAllSecrets('{"PAYLOAD_SECRET_DEV": "hunter2-super-secret"')
+    } catch (e) {
+      message = (e as Error).message
+    }
+    expect(message).toMatch(/not valid JSON/)
+    expect(message).not.toContain('hunter2')
+  })
+  it('names missing secrets but never shows present values', () => {
+    let message = ''
+    try {
+      workerSecrets({ PAYLOAD_SECRET_DEV: 'hunter2' }, 'PRODUCTION')
+    } catch (e) {
+      message = (e as Error).message
+    }
+    expect(message).toContain('PAYLOAD_SECRET_PRODUCTION')
+    expect(message).not.toContain('hunter2')
   })
 })
