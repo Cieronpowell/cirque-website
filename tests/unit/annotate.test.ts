@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -25,5 +27,16 @@ describe('scripts/ci/annotate.sh', () => {
     expect(annotation).not.toContain('line5%0A')
     expect(annotation).toContain('line6%0A')
     expect(annotation).toContain('line30%0A')
+  })
+  it('works with a command whose stdout goes to a file (as in the deploy workflow)', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'annotate-'))
+    const out = path.join(dir, 'target.env')
+    const ok = run('bash', '-c', `echo SITE=dev > ${out}`)
+    expect(ok.status).toBe(0)
+    expect(readFileSync(out, 'utf8')).toBe('SITE=dev\n')
+
+    const bad = run('bash', '-c', `echo "Branch x does not deploy" >&2; exit 1 > ${out}`)
+    expect(bad.status).toBe(1)
+    expect(bad.stdout).toContain('::error title=Step failed::Branch x does not deploy%0A')
   })
 })
