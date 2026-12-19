@@ -110,7 +110,7 @@ export default buildConfig({
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
         apiKey: process.env.RESEND_API_KEY,
-        defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhistler.com',
+        defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhis.com',
         defaultFromName: 'Cirque',
       })
     : undefined,
