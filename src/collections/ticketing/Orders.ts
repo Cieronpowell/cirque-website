@@ -38,6 +38,11 @@ export const Orders: CollectionConfig = {
   timestamps: true,
   fields: [
     {
+      name: 'actions',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/OrderActions#OrderActions' } },
+    },
+    {
       type: 'row',
       fields: [
         { name: 'orderNumber', type: 'text', required: true, unique: true, admin: { readOnly: true, width: '33%' } },

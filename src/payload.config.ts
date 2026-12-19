@@ -78,6 +78,13 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: { titleSuffix: ' · Cirque Admin' },
+    components: {
+      afterNavLinks: ['/components/admin/TicketingNavLinks#TicketingNavLinks'],
+      views: {
+        scan: { Component: '/components/admin/ScanView#ScanView', path: '/scan' },
+        accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
