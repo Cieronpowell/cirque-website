@@ -60,6 +60,10 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
 
   test('door staff log in on /door and scan a ticket once', async ({ page }) => {
     await page.goto('/door')
+    // The door page is plain: no site navigation or footer, black background.
+    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
+    await expect(page.locator('footer')).toHaveCount(0)
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(0, 0, 0)')
     const form = page.getByRole('form', { name: 'Door login' })
     await form.getByLabel('Email').fill(doorUser.email)
     await form.getByLabel('Password').fill(doorUser.password)

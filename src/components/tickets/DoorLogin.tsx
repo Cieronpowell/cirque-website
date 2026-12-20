@@ -11,7 +11,7 @@ export function DoorLogin() {
   return (
     <form
       aria-label="Door login"
-      className="mx-auto grid max-w-sm gap-3"
+      className="grid gap-4"
       onSubmit={async (e) => {
         e.preventDefault()
         const data = new FormData(e.currentTarget)
@@ -28,18 +28,18 @@ export function DoorLogin() {
         else setError(res ? 'Wrong email or password.' : 'No connection.')
       }}
     >
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-sm font-semibold text-neutral-300">
         Email
-        <input name="email" type="email" required autoComplete="username" className="rounded-sm border-2 border-circus bg-cream px-3 py-2" />
+        <input name="email" type="email" required autoComplete="username" className="rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white" />
       </label>
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-sm font-semibold text-neutral-300">
         Password
-        <input name="password" type="password" required autoComplete="current-password" className="rounded-sm border-2 border-circus bg-cream px-3 py-2" />
+        <input name="password" type="password" required autoComplete="current-password" className="rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white" />
       </label>
-      <p role="alert" className="min-h-5 text-sm text-circus">
+      <p role="alert" className="min-h-6 text-base font-semibold text-red-400">
         {error}
       </p>
-      <button type="submit" disabled={busy} className="tracked rounded-sm bg-circus px-6 py-3 font-bold text-cream disabled:opacity-60">
+      <button type="submit" disabled={busy} className="w-full rounded-xl bg-white px-6 py-5 text-xl font-bold text-black disabled:opacity-60">
         Log in
       </button>
     </form>
@@ -51,7 +51,7 @@ export function DoorLogout() {
   return (
     <button
       type="button"
-      className="tracked text-xs underline"
+      className="shrink-0 rounded-lg border border-neutral-600 px-3 py-2 text-sm font-semibold text-white"
       onClick={async () => {
         await fetch('/api/users/logout', { method: 'POST', credentials: 'include' }).catch(() => null)
         router.refresh()

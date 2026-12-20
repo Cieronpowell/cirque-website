@@ -30,6 +30,11 @@ describe('Scanner', () => {
     expect(screen.getByRole('button', { name: 'Start camera' })).toBeTruthy()
   })
 
+  it('uses plain styling, not the circus theme', () => {
+    const { container } = render(<Scanner events={events} />)
+    expect(container.innerHTML).not.toMatch(/circus|cream|tracked/)
+  })
+
   it.each([
     ['ok', 'Let in', '✓', 'bg-green-600'],
     ['already', 'Already scanned', '!', 'bg-amber-400'],
