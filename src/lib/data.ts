@@ -140,19 +140,21 @@ export const DJ_PHOTOS_PER_PAGE = 24
  */
 export async function getPhotosOfDJ(djId: number, page = 1, perPage = DJ_PHOTOS_PER_PAGE) {
   const payload = await getClient()
-  const find = (p: number) =>
-    payload.find({
-      collection: 'media',
-      where: { djs: { in: [djId] } },
-      sort: '-createdAt',
-      limit: perPage,
-      page: p,
-      depth: 0,
-      overrideAccess: false,
-    })
-  let media = await find(Math.max(1, page))
-  if (!media.docs.length && media.totalPages > 0) media = await find(media.totalPages)
-  const result = { page: media.page ?? 1, totalPages: media.totalPages, total: media.totalDocs }
+  const where: Where = { djs: { in: [djId] } }
+  const { totalDocs } = await payload.count({ collection: 'media', where, overrideAccess: false })
+  const totalPages = Math.ceil(totalDocs / perPage)
+  if (!totalDocs) return { page: 1, totalPages: 0, total: 0, photos: [] }
+  const current = Math.min(Math.max(1, page), totalPages)
+  const media = await payload.find({
+    collection: 'media',
+    where,
+    sort: '-createdAt',
+    limit: perPage,
+    page: current,
+    depth: 0,
+    overrideAccess: false,
+  })
+  const result = { page: current, totalPages, total: totalDocs }
   if (!media.docs.length) return { ...result, photos: [] }
   const ids = media.docs.map((m) => m.id)
   // A photo can sit in several gallery entries or be the image of several events, so don't cap
