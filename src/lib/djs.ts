@@ -76,3 +76,10 @@ export function photoContexts(media: MediaLike[], gallery: GalleryLike[], events
     ]
   })
 }
+
+/** Reads a ?photos=N page number from the URL, falling back to page 1 for anything odd. */
+export function parsePage(value: string | string[] | undefined): number {
+  const raw = Array.isArray(value) ? value[0] : value
+  const n = Number(raw)
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, 10_000) : 1
+}

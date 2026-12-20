@@ -131,18 +131,29 @@ export async function getEventsForDJ(djId: number) {
   return { upcoming: upcoming.docs, past: past.docs }
 }
 
-/** Photos tagged with a DJ, newest first, with the gallery caption and event each one came from. */
-export async function getPhotosOfDJ(djId: number, limit = 48) {
+/** Photos on each page of a DJ's profile. */
+export const DJ_PHOTOS_PER_PAGE = 24
+
+/**
+ * One page of the photos tagged with a DJ, newest first, with the gallery caption and event each
+ * one came from. A page past the end returns the last page.
+ */
+export async function getPhotosOfDJ(djId: number, page = 1, perPage = DJ_PHOTOS_PER_PAGE) {
   const payload = await getClient()
-  const media = await payload.find({
-    collection: 'media',
-    where: { djs: { in: [djId] } },
-    sort: '-createdAt',
-    limit,
-    depth: 0,
-    overrideAccess: false,
-  })
-  if (!media.docs.length) return []
+  const find = (p: number) =>
+    payload.find({
+      collection: 'media',
+      where: { djs: { in: [djId] } },
+      sort: '-createdAt',
+      limit: perPage,
+      page: p,
+      depth: 0,
+      overrideAccess: false,
+    })
+  let media = await find(Math.max(1, page))
+  if (!media.docs.length && media.totalPages > 0) media = await find(media.totalPages)
+  const result = { page: media.page ?? 1, totalPages: media.totalPages, total: media.totalDocs }
+  if (!media.docs.length) return { ...result, photos: [] }
   const ids = media.docs.map((m) => m.id)
   // A photo can sit in several gallery entries or be the image of several events, so don't cap
   // these lookups at one row per photo.
@@ -156,5 +167,5 @@ export async function getPhotosOfDJ(djId: number, limit = 48) {
       overrideAccess: false,
     }),
   ])
-  return photoContexts(media.docs, gallery.docs, events.docs)
+  return { ...result, photos: photoContexts(media.docs, gallery.docs, events.docs) }
 }

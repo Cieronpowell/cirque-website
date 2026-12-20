@@ -82,13 +82,27 @@ describe('navigation', () => {
 
 describe('DJPhotos', () => {
   const photo = { id: 1, url: '/a.jpg', alt: '', width: 800, height: 600, caption: 'Peak time', event: { title: 'Cirque Takeover', slug: 'cirque-takeover' } }
-  it('shows each photo full size on click, with its caption and a link to the event', () => {
+  it('shows thumbnails that open full size, each linked to its event', () => {
     render(<DJPhotos name="DJ Ringmaster" photos={[photo, { ...photo, id: 2, caption: null, event: null }]} />)
     expect(screen.getAllByTestId('dj-photo')).toHaveLength(2)
     expect(screen.getAllByAltText('DJ Ringmaster at Cirque')).toHaveLength(2)
-    expect(screen.getAllByRole('link', { name: 'Open photo: DJ Ringmaster' })[0].getAttribute('href')).toBe('/a.jpg')
+    const open = screen.getByRole('link', { name: 'Open photo: Peak time' })
+    expect(open.getAttribute('href')).toBe('/a.jpg')
+    expect(open.getAttribute('title')).toBe('Peak time · Cirque Takeover')
+    expect(screen.getByRole('link', { name: 'Open photo: DJ Ringmaster' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Cirque Takeover' }).getAttribute('href')).toBe('/events/cirque-takeover')
-    expect(screen.getByText(/Peak time/)).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Photo pages' })).toBeNull()
+  })
+  it('links to newer and older pages, and only shows the ones that exist', () => {
+    const { rerender } = render(<DJPhotos name="x" photos={[photo]} page={1} totalPages={3} pageHref={(p) => `/djs/x?photos=${p}`} />)
+    const nav = screen.getByRole('navigation', { name: 'Photo pages' })
+    expect(nav.textContent).toContain('Page 1 of 3')
+    expect(screen.getByRole('link', { name: 'Older' }).getAttribute('href')).toBe('/djs/x?photos=2')
+    expect(screen.queryByRole('link', { name: 'Newer' })).toBeNull()
+
+    rerender(<DJPhotos name="x" photos={[photo]} page={3} totalPages={3} pageHref={(p) => `/djs/x?photos=${p}`} />)
+    expect(screen.getByRole('link', { name: 'Newer' }).getAttribute('href')).toBe('/djs/x?photos=2')
+    expect(screen.queryByRole('link', { name: 'Older' })).toBeNull()
   })
   it('renders nothing without photos', () => {
     const { container } = render(<DJPhotos name="x" photos={[]} />)
