@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { adminOnly } from '../lib/ticketing/access'
 
+import { ensureEventGallery } from '../lib/galleries'
 import { slugField } from '../lib/slugField'
 import { validateEndDate, validateUrl } from '../lib/validators'
 
@@ -27,6 +28,15 @@ export const Events: CollectionConfig = {
     delete: adminOnly,
   },
   versions: { drafts: true },
+  hooks: {
+    // Every published event gets a gallery, ready for photos after the night.
+    afterChange: [
+      async ({ doc, req }) => {
+        await ensureEventGallery(req.payload, doc, req)
+        return doc
+      },
+    ],
+  },
   defaultSort: 'date',
   fields: [
     { name: 'title', type: 'text', required: true },

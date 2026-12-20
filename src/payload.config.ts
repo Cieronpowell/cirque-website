@@ -13,7 +13,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Events } from './collections/Events'
 import { DJs } from './collections/DJs'
-import { Gallery } from './collections/Gallery'
+import { Galleries } from './collections/Galleries'
 import { Merch } from './collections/Merch'
 import { Pages } from './collections/Pages'
 import { Subscribers } from './collections/Subscribers'
@@ -82,7 +82,7 @@ export default buildConfig({
     Events,
     DJs,
     Pages,
-    Gallery,
+    Galleries,
     Merch,
     Subscribers,
     Media,

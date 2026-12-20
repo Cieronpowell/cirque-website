@@ -20,7 +20,7 @@ test.describe('Admin panel', () => {
 
   test('dashboard lists the Cirque collections', async () => {
     await page.goto('/admin')
-    for (const name of ['Events', 'DJs', 'Pages', 'Gallery', 'Merch', 'Signups', 'Site settings']) {
+    for (const name of ['Events', 'DJs', 'Pages', 'Galleries', 'Merch', 'Signups', 'Site settings']) {
       await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible()
     }
   })

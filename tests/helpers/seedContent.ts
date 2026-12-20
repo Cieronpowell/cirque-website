@@ -34,7 +34,7 @@ export const e2eDJs = [
 
 /**
  * Creates two DJs, three upcoming published events (the first with a DJ on its lineup), a past
- * event that DJ played, a gallery photo of them from it, and a hidden draft.
+ * event that DJ played with a photo of them in its gallery, and a hidden draft.
  */
 export async function seedContent() {
   const payload = await getPayload({ config })
@@ -66,7 +66,12 @@ export async function seedContent() {
     data: { alt: e2ePhoto.alt, djs: [djIds[0]] },
     file: { data: png, mimetype: 'image/png', name: `e2e-dj-photo-${Date.now()}.png`, size: png.length },
   })
-  await payload.create({ collection: 'gallery', data: { image: photo.id, caption: e2ePhoto.caption, event: past.id } })
+  // Publishing the past event created its gallery; add the photo to it.
+  await payload.update({
+    collection: 'galleries',
+    where: { event: { equals: past.id } },
+    data: { photos: [{ image: photo.id, caption: e2ePhoto.caption }] },
+  })
   await payload.create({
     collection: 'events',
     data: { title: 'E2E Secret Draft', slug: 'e2e-secret-draft', date: inDays(5), category: 'events', _status: 'draft' },
@@ -76,7 +81,7 @@ export async function seedContent() {
 
 export async function cleanupContent() {
   const payload = await getPayload({ config })
-  await payload.delete({ collection: 'gallery', where: { caption: { like: 'E2E' } } })
+  await payload.delete({ collection: 'galleries', where: { title: { like: 'E2E' } } })
   await payload.delete({ collection: 'media', where: { alt: { like: 'E2E' } } })
   await payload.delete({ collection: 'events', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'djs', where: { slug: { like: 'e2e-' } } })

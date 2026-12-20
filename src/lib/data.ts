@@ -7,6 +7,7 @@ import type { Event } from '@/payload-types'
 import { defaultCategories, defaultSocials } from './defaults'
 import { photoContexts, sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
+import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
 
 export const getClient = cache(async () => getPayload({ config }))
 
@@ -83,10 +84,25 @@ export async function getPageBySlug(slug: string) {
   return res.docs[0] ?? null
 }
 
-export async function getGallery() {
+/** Galleries for the Gallery page: ones with photos, newest event first. */
+export async function getGalleries() {
   const payload = await getClient()
-  const res = await payload.find({ collection: 'gallery', limit: 100, depth: 1 })
-  return res.docs
+  const res = await payload.find({ collection: 'galleries', limit: 200, depth: 1, overrideAccess: false })
+  return publicGalleries(res.docs)
+}
+
+/** The gallery of an event, with its photos, or null when it has none yet. */
+export async function getEventGallery(eventId: number) {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'galleries',
+    where: { event: { equals: eventId } },
+    limit: 1,
+    depth: 1,
+    overrideAccess: false,
+  })
+  const gallery = res.docs[0]
+  return gallery && galleryPhotos(gallery.photos).length ? gallery : null
 }
 
 export async function getMerch() {
@@ -146,8 +162,8 @@ export async function getPhotosOfDJ(djId: number, limit = 48) {
   const ids = media.docs.map((m) => m.id)
   // A photo can sit in several gallery entries or be the image of several events, so don't cap
   // these lookups at one row per photo.
-  const [gallery, events] = await Promise.all([
-    payload.find({ collection: 'gallery', where: { image: { in: ids } }, limit: 200, depth: 1, overrideAccess: false }),
+  const [galleries, events] = await Promise.all([
+    payload.find({ collection: 'galleries', where: { 'photos.image': { in: ids } }, limit: 200, depth: 1, overrideAccess: false }),
     payload.find({
       collection: 'events',
       where: { and: [{ _status: { equals: 'published' } }, { image: { in: ids } }] },
@@ -156,5 +172,5 @@ export async function getPhotosOfDJ(djId: number, limit = 48) {
       overrideAccess: false,
     }),
   ])
-  return photoContexts(media.docs, gallery.docs, events.docs)
+  return photoContexts(media.docs, galleryEntries(galleries.docs), events.docs)
 }
