@@ -1,12 +1,16 @@
 // @vitest-environment node
-import { getPayload, type Payload } from 'payload'
+import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { cronToken } from '@/lib/cronAuth'
+import { createGalleriesForEndedEvents } from '@/lib/galleries'
+import { galleryEndpoints } from '@/lib/galleryEndpoints'
 import config from '@/payload.config'
 
 let payload: Payload
 const tag = `int-gal-${Date.now()}`
 const date = new Date(Date.now() - 7 * 86_400_000).toISOString()
+const future = new Date(Date.now() + 7 * 86_400_000).toISOString()
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
   'base64',
@@ -26,7 +30,7 @@ describe('Event galleries', () => {
     await payload.delete({ collection: 'media', where: { alt: { contains: tag } } })
   })
 
-  it('creates one gallery, titled after the event, when an event is published', async () => {
+  it('creates one gallery, titled after the event, when an event that has ended is published', async () => {
     const ev = await payload.create({
       collection: 'events',
       data: { title: `Show ${tag}`, date, category: 'club-nights', _status: 'published' },
@@ -38,6 +42,44 @@ describe('Event galleries', () => {
     // Saving again doesn't make a second one.
     await payload.update({ collection: 'events', id: ev.id, data: { summary: 'Updated' } })
     expect(await galleriesOf(ev.id)).toHaveLength(1)
+  })
+
+  it('gives an upcoming event no gallery until it has ended', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Soon ${tag}`, date: future, category: 'club-nights', _status: 'published' },
+    })
+    expect(await galleriesOf(ev.id)).toHaveLength(0)
+    expect(await createGalleriesForEndedEvents(payload)).not.toContain(ev.id)
+    expect(await galleriesOf(ev.id)).toHaveLength(0)
+
+    // A week later the hourly job makes it, once.
+    const later = new Date(Date.now() + 14 * 86_400_000)
+    expect(await createGalleriesForEndedEvents(payload, later)).toContain(ev.id)
+    expect(await createGalleriesForEndedEvents(payload, later)).not.toContain(ev.id)
+    const [g] = await galleriesOf(ev.id)
+    expect(g.title).toBe(`Soon ${tag}`)
+  })
+
+  it('the hourly job skips drafts', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Draft past ${tag}`, date, category: 'club-nights', _status: 'draft' },
+      draft: true,
+    })
+    expect(await createGalleriesForEndedEvents(payload)).not.toContain(ev.id)
+    expect(await galleriesOf(ev.id)).toHaveLength(0)
+  })
+
+  it('the cron endpoint needs the scheduled job token', async () => {
+    const handler = galleryEndpoints[0].handler
+    const call = (authorization?: string) =>
+      handler({ payload, headers: new Headers(authorization ? { authorization } : {}) } as unknown as PayloadRequest)
+    expect((await call()).status).toBe(401)
+    expect((await call('Cron nope')).status).toBe(401)
+    const ok = await call(`Cron ${await cronToken(process.env.PAYLOAD_SECRET!)}`)
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toMatchObject({ ok: true })
   })
 
   it('waits for a draft event to be published', async () => {
