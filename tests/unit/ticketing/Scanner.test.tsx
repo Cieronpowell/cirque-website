@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('Scanner', () => {
   it('starts on the given event with no result showing', () => {
     render(<Scanner events={events} defaultEventId="2" />)
-    expect(screen.getByLabelText<HTMLSelectElement>('Event').value).toBe('2')
+    expect(screen.getByLabelText('Event')).toHaveProperty('value', '2')
     expect(screen.queryByTestId('scan-result')).toBeNull()
     expect(screen.getByRole('button', { name: 'Start camera' })).toBeTruthy()
   })
