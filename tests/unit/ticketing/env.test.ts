@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { paymentMode, siteUrl, squareFromEnv } from '@/lib/ticketing/env'
+import { cardFormConfig, paymentMode, siteUrl, squareFromEnv } from '@/lib/ticketing/env'
 
 describe('paymentMode', () => {
   it('uses real Square only with a token and location', () => {
-    expect(paymentMode({ SQUARE_ENVIRONMENT: 'production', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l' })).toBe('production')
-    expect(paymentMode({ SQUARE_ENVIRONMENT: 'sandbox', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l' })).toBe('sandbox')
+    expect(paymentMode({ SQUARE_ENVIRONMENT: 'production', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l', SQUARE_APPLICATION_ID: 'a' })).toBe('production')
+    expect(paymentMode({ SQUARE_ENVIRONMENT: 'sandbox', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l', SQUARE_APPLICATION_ID: 'a' })).toBe('sandbox')
     expect(paymentMode({ SQUARE_ENVIRONMENT: 'production', SQUARE_ACCESS_TOKEN: 't' })).toBe('off')
     expect(paymentMode({})).toBe('off')
   })
@@ -22,7 +22,20 @@ describe('paymentMode', () => {
 
   it('builds a client only for real Square', () => {
     expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1' })).toBeNull()
-    expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'sandbox', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l' })).not.toBeNull()
+    expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'sandbox', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l', SQUARE_APPLICATION_ID: 'a' })).not.toBeNull()
+  })
+})
+
+describe('cardFormConfig', () => {
+  const real = { SQUARE_ACCESS_TOKEN: 'secret', SQUARE_LOCATION_ID: 'L1', SQUARE_APPLICATION_ID: 'sandbox-sq0idb-x' }
+  it('gives the card form only public values', () => {
+    const cfg = cardFormConfig({ ...real, SQUARE_ENVIRONMENT: 'sandbox' })
+    expect(cfg).toEqual({ kind: 'square', environment: 'sandbox', applicationId: 'sandbox-sq0idb-x', locationId: 'L1' })
+    expect(JSON.stringify(cfg)).not.toContain('secret')
+  })
+  it('is off without an application ID, and fake in fake mode', () => {
+    expect(cardFormConfig({ ...real, SQUARE_APPLICATION_ID: '', SQUARE_ENVIRONMENT: 'production' })).toBeNull()
+    expect(cardFormConfig({ SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1' })).toEqual({ kind: 'fake' })
   })
 })
 

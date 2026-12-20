@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import config from '@/payload.config'
 import type { Event, TicketTier, User } from '@/payload-types'
-import type { SquareClient } from '@/lib/ticketing/square'
+import { SquareError, type SquareClient } from '@/lib/ticketing/square'
 import {
   checkInTicket,
   completeOrder,
@@ -13,6 +13,7 @@ import {
   findOrderByToken,
   handleSquareWebhook,
   orderTickets,
+  payOrder,
   refundOrder,
   startCheckout,
   syncOrderWithSquare,
@@ -28,14 +29,19 @@ const tag = `tix-${Date.now()}`
 const siteUrl = 'https://cirque.test'
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString()
 
-function fakeSquare(): SquareClient & { createPaymentLink: ReturnType<typeof vi.fn> } {
+type FakeSquare = SquareClient & { createOrder: ReturnType<typeof vi.fn>; createPayment: ReturnType<typeof vi.fn> }
+
+function fakeSquare(): FakeSquare {
   return {
-    createPaymentLink: vi.fn(async (input) => ({
-      paymentLinkId: `PL-${input.orderNumber}`,
-      url: `https://square.link/u/${input.orderNumber}`,
-      squareOrderId: `SQ-${input.orderNumber}`,
-      total: -1,
-      tax: 0,
+    createOrder: vi.fn(async (input) => ({ squareOrderId: `SQ-${input.orderNumber}`, total: -1, tax: 0 })),
+    // Square charges what it's asked to; tests override this for declines.
+    createPayment: vi.fn(async (input) => ({
+      id: `PAY-${input.orderNumber}`,
+      status: 'COMPLETED',
+      order_id: input.squareOrderId,
+      amount_money: { amount: input.amount, currency: 'CAD' },
+      processing_fee: [{ amount_money: { amount: 180, currency: 'CAD' } }],
+      receipt_url: 'https://squareup.com/receipt/x',
     })),
     getOrder: vi.fn(),
     getPayment: vi.fn(),
@@ -116,17 +122,15 @@ describe('ticketing', () => {
     ])
   })
 
-  it('holds tickets, prices the order and sends the fan to Square', async () => {
+  it('holds tickets, prices the order and makes a Square order for the card form', async () => {
     const d = deps()
     const res = await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 2 } })
-    expect(res).toMatchObject({ ok: true })
+    expect(res).toMatchObject({ ok: true, next: 'pay', total: 5200, token: expect.stringMatching(/^[A-Z2-9]{32}$/) })
     if (!res.ok) return
-    expect(res.redirectUrl).toBe(`https://square.link/u/${res.orderNumber}`)
 
-    const call = (d.square as ReturnType<typeof fakeSquare>).createPaymentLink.mock.calls[0][0]
+    const call = (d.square as FakeSquare).createOrder.mock.calls[0][0]
     expect(call.lines).toEqual([{ name: `Night Circus ${tag} – Early bird`, quantity: 2, unitPrice: 2500 }])
     expect(call.bookingFee).toEqual({ perTicket: 100, tickets: 2 })
-    expect(call.redirectUrl).toMatch(new RegExp(`^${siteUrl}/tickets/order/[A-Z2-9]{32}$`))
 
     const order = (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
     expect(order).toMatchObject({ status: 'pending', subtotal: 50, bookingFee: 2, total: 52, buyerEmail: expect.stringContaining(tag) })
@@ -209,8 +213,8 @@ describe('ticketing', () => {
     await payload.create({ collection: 'promo-codes', data: { code: 'INTCOMP', discountType: 'percent', amount: 100 } })
     const d = deps()
     const res = await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 1 }, promoCode: 'INTCOMP' })
-    expect(res.ok && res.redirectUrl).toMatch(/\/tickets\/order\//)
-    expect((d.square as ReturnType<typeof fakeSquare>).createPaymentLink).not.toHaveBeenCalled()
+    expect(res).toMatchObject({ ok: true, next: 'done', redirectUrl: expect.stringMatching(/\/tickets\/order\//) })
+    expect((d.square as FakeSquare).createOrder).not.toHaveBeenCalled()
     const order = (await payload.find({ collection: 'orders', where: { buyerEmail: { contains: tag } } })).docs[0]
     expect(order.status).toBe('comp')
     expect(await orderTickets(payload, order.id)).toHaveLength(1)
@@ -218,10 +222,113 @@ describe('ticketing', () => {
 
   it('releases the hold if Square is down', async () => {
     const square = fakeSquare()
-    square.createPaymentLink.mockRejectedValue(new Error('boom'))
+    square.createOrder.mockRejectedValue(new Error('boom'))
     const res = await startCheckout(deps({ square }), { ...buyer, eventId: event.id, quantities: { [early.id]: 3 } })
     expect(res.ok).toBe(false)
     expect((await eventTiers(payload, event))[0].remaining).toBe(3)
+  })
+
+  describe('paying on the event page', () => {
+    async function held(d: TicketingDeps, qty = 2) {
+      const res = await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: qty } })
+      if (!res.ok || res.next !== 'pay') throw new Error('expected a hold')
+      return res
+    }
+    const orderOf = async (orderNumber: string) =>
+      (await payload.find({ collection: 'orders', where: { orderNumber: { equals: orderNumber } }, overrideAccess: true })).docs[0]
+
+    it('charges the card token for the Square order and issues the tickets', async () => {
+      const d = deps()
+      const hold = await held(d)
+      const res = await payOrder(d, { token: hold.token, sourceId: 'cnon:card-ok' })
+      expect(res).toEqual({ ok: true, redirectUrl: `${siteUrl}/tickets/order/${hold.token}` })
+
+      const call = (d.square as FakeSquare).createPayment.mock.calls[0][0]
+      expect(call).toMatchObject({ sourceId: 'cnon:card-ok', amount: 5200, squareOrderId: `SQ-${hold.orderNumber}` })
+      const order = await orderOf(hold.orderNumber)
+      expect(order).toMatchObject({ status: 'paid', processingFee: 1.8 })
+      expect(order.square?.paymentId).toBe(`PAY-${hold.orderNumber}`)
+      expect(await orderTickets(payload, order.id)).toHaveLength(2)
+      expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+
+      // Pressing Pay again (or a refresh) doesn't charge twice.
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:card-ok' })).toMatchObject({ ok: true })
+      expect((d.square as FakeSquare).createPayment).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the hold after a declined card so the fan can try another', async () => {
+      const d = deps()
+      const square = d.square as FakeSquare
+      const hold = await held(d)
+      square.createPayment.mockRejectedValueOnce(new SquareError('declined', 402, [{ code: 'GENERIC_DECLINE' }]))
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:bad' })).toEqual({
+        ok: false,
+        error: 'Your card was declined. Please try another card.',
+      })
+      expect((await orderOf(hold.orderNumber)).status).toBe('pending')
+      expect((await eventTiers(payload, event))[0].remaining).toBe(1)
+
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:good' })).toMatchObject({ ok: true })
+      const keys = square.createPayment.mock.calls.map((c) => c[0].idempotencyKey)
+      expect(new Set(keys).size).toBe(2)
+      expect((await orderOf(hold.orderNumber)).status).toBe('paid')
+    })
+
+    it('never asks for another card once Square has charged, even if finishing the order fails', async () => {
+      const d = deps()
+      const square = d.square as FakeSquare
+      const hold = await held(d)
+      const pay = square.createPayment.getMockImplementation() as (input: unknown) => Promise<unknown>
+      let spy: { mockRestore: () => void } | undefined
+      square.createPayment.mockImplementationOnce(async (input: unknown) => {
+        const payment = await pay(input)
+        // The next database read (finishing the order) fails.
+        spy = vi.spyOn(payload, 'find').mockRejectedValueOnce(new Error('D1 hiccup'))
+        return payment
+      })
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:card-ok' })).toEqual({
+        ok: true,
+        redirectUrl: `${siteUrl}/tickets/order/${hold.token}`,
+      })
+      spy?.mockRestore()
+      expect((await orderOf(hold.orderNumber)).status).toBe('pending')
+    })
+
+    it('sends the fan to their order page while Square is still processing', async () => {
+      const d = deps()
+      const square = d.square as FakeSquare
+      const hold = await held(d)
+      square.createPayment.mockResolvedValueOnce({ id: 'P-WAIT', status: 'PENDING', order_id: `SQ-${hold.orderNumber}` })
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:slow' })).toMatchObject({ ok: true })
+      square.createPayment.mockResolvedValueOnce({ id: 'P-FAIL', status: 'FAILED' })
+      const other = await held(d, 1)
+      expect(await payOrder(d, { token: other.token, sourceId: 'cnon:x' })).toMatchObject({ ok: false })
+    })
+
+    it('refuses to charge once the hold has run out, and gives the tickets back', async () => {
+      const hold = await held(deps())
+      const later = deps({ now: () => new Date(Date.now() + 60 * 60_000) })
+      expect(await payOrder(later, { token: hold.token, sourceId: 'cnon:card-ok' })).toMatchObject({ ok: false, startAgain: true })
+      expect((later.square as FakeSquare).createPayment).not.toHaveBeenCalled()
+      expect((await orderOf(hold.orderNumber)).status).toBe('expired')
+      expect((await eventTiers(payload, event))[0].remaining).toBe(3)
+    })
+
+    it('rejects unknown orders and missing card tokens', async () => {
+      const d = deps()
+      expect(await payOrder(d, { token: 'NOT-A-TOKEN', sourceId: 'x' })).toMatchObject({ ok: false, startAgain: true })
+      const hold = await held(d)
+      expect(await payOrder(d, { token: hold.token, sourceId: '  ' })).toMatchObject({ ok: false, error: 'Please enter your card details.' })
+    })
+
+    it('uses a pretend card in test mode', async () => {
+      const d = deps({ mode: 'fake', square: null })
+      const hold = await held(d)
+      expect(hold.total).toBe(5200)
+      expect(await payOrder(d, { token: hold.token, sourceId: 'fake-decline' })).toMatchObject({ ok: false })
+      expect(await payOrder(d, { token: hold.token, sourceId: 'fake-ok' })).toMatchObject({ ok: true })
+      expect((await orderOf(hold.orderNumber)).status).toBe('paid')
+    })
   })
 
   describe('after payment', () => {
@@ -480,6 +587,26 @@ describe('ticketing review fixes', () => {
     expect(after).toMatchObject({ status: 'paid', refundedAmount: 20 })
     expect(after.refund?.seenIds?.split(',').sort()).toEqual(['R-DUP', 'R-OTHER'])
     expect(await orderTickets(payload, o.id)).toHaveLength(2)
+  })
+
+  it('finishes voiding tickets when Square retries a refund that was cut off halfway', async () => {
+    const o = await order(`${tag}-a@example.com`)
+    await completeOrder(deps(), o.id, { paymentId: 'PAY-CUT' })
+    // As if an earlier delivery counted the full refund, then stopped before voiding the tickets.
+    await payload.update({
+      collection: 'orders',
+      id: o.id,
+      overrideAccess: true,
+      data: { status: 'refunded', refundedAmount: 50, refund: { refundId: 'R-CUT', status: 'COMPLETED', seenIds: 'R-CUT' } },
+    })
+    expect(await orderTickets(payload, o.id)).toHaveLength(2)
+    const key = 'whsec-test'
+    const url = `${siteUrl}/api/square/webhook`
+    const body = JSON.stringify({ type: 'refund.updated', data: { object: { refund: { id: 'R-CUT', status: 'COMPLETED', payment_id: 'PAY-CUT', amount_money: { amount: 5000, currency: 'CAD' } } } } })
+    const res = await handleSquareWebhook(deps(), { body, signatureKey: key, notificationUrl: url, signature: createHmac('sha256', key).update(url + body).digest('base64') })
+    expect(res).toMatchObject({ reason: 'refund already counted' })
+    expect(await orderTickets(payload, o.id)).toHaveLength(0)
+    expect(await payload.findByID({ collection: 'orders', id: o.id })).toMatchObject({ refundedAmount: 50 })
   })
 
   it('keeps the last promo use from going to two people at once', async () => {

@@ -7,9 +7,13 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { clientIp, createRateLimiter } from '../rateLimit'
 import { ticketingDeps } from './deps'
-import { completeOrder, findOrderByToken, startCheckout } from './service'
+import { findOrderByToken, payOrder, releaseOrder, startCheckout } from './service'
 
-export type BuyState = { status: 'idle' } | { status: 'error'; message: string; field?: string }
+export type BuyState =
+  | { status: 'idle' }
+  | { status: 'error'; message: string; field?: string }
+  /** Tickets are held; the card form takes over. total is in cents. */
+  | { status: 'pay'; token: string; orderNumber: string; total: number; expiresAt: string }
 
 // A quick per-instance brake on scripts. The real limit on holding tickets is in the database
 // (startCheckout: one unpaid checkout per email, three per IP address).
@@ -40,6 +44,9 @@ export async function buyTicketsAction(_prev: BuyState, formData: FormData): Pro
       ip: ip === 'unknown' ? null : ip,
     })
     if (!res.ok) return { status: 'error', message: res.error, field: res.field }
+    if (res.next === 'pay') {
+      return { status: 'pay', token: res.token, orderNumber: res.orderNumber, total: res.total, expiresAt: res.expiresAt }
+    }
     target = res.redirectUrl
   } catch (err) {
     console.error('Checkout failed', err)
@@ -48,14 +55,25 @@ export async function buyTicketsAction(_prev: BuyState, formData: FormData): Pro
   redirect(target)
 }
 
-/** Pretend payment for local development and tests. Does nothing unless SQUARE_ENVIRONMENT=fake. */
-export async function fakePayAction(formData: FormData) {
+export type PayState = { status: 'idle' } | { status: 'error'; message: string; startAgain?: boolean } | { status: 'paid'; redirectUrl: string }
+
+/** Charges the card token from the card form on the event page. */
+export async function payTicketsAction(token: string, sourceId: string): Promise<PayState> {
+  const ip = clientIp(await headers())
+  if (!allow(ip)) return { status: 'error', message: 'Too many tries. Please wait a few minutes and try again.' }
+  try {
+    const payload = await getPayload({ config })
+    const res = await payOrder(ticketingDeps(payload), { token: String(token ?? ''), sourceId: String(sourceId ?? '') })
+    return res.ok ? { status: 'paid', redirectUrl: res.redirectUrl } : { status: 'error', message: res.error, startAgain: res.startAgain }
+  } catch (err) {
+    console.error('Payment failed', err)
+    return { status: 'error', message: 'Something went wrong. Your card was not charged. Please try again.' }
+  }
+}
+
+/** The fan went back to change their tickets: give the held ones back straight away. */
+export async function cancelCheckoutAction(token: string): Promise<void> {
   const payload = await getPayload({ config })
-  const deps = ticketingDeps(payload)
-  if (deps.mode !== 'fake') throw new Error('Fake payments are off')
-  const token = String(formData.get('token') ?? '')
-  const order = await findOrderByToken(payload, token)
-  if (!order) throw new Error('Order not found')
-  await completeOrder(deps, order.id, { paymentId: `FAKE-${order.orderNumber}` })
-  redirect(`/tickets/order/${token}`)
+  const order = await findOrderByToken(payload, String(token ?? ''))
+  if (order?.status === 'pending') await releaseOrder(payload, order.id)
 }

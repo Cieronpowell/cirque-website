@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  cardErrorMessage,
   createSquareClient,
   paymentLinkBody,
   processingFeeOf,
@@ -134,6 +135,57 @@ describe('createSquareClient', () => {
       payment_id: 'P1',
       amount_money: { amount: 3000, currency: 'CAD' },
     })
+  })
+})
+
+describe('paying on our own page', () => {
+  it('creates the Square order with the same lines as a payment link, and reads its total', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(200, { order: { id: 'SQO2', total_money: { amount: 5460 }, total_tax_money: { amount: 260 } } }),
+    )
+    const sq = createSquareClient({ accessToken: 't', locationId: 'LOC1', environment: 'sandbox', fetch: fetchMock })
+    await expect(sq.createOrder(input)).resolves.toEqual({ squareOrderId: 'SQO2', total: 5460, tax: 260 })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://connect.squareupsandbox.com/v2/orders')
+    const body = JSON.parse(init.body)
+    expect(body.idempotency_key).toBe('key-1')
+    expect(body.order).toEqual(JSON.parse(JSON.stringify(paymentLinkBody(input, 'LOC1').order)))
+  })
+
+  it('charges a card token against the order, completing it straight away', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { payment: { id: 'P1', status: 'COMPLETED' } }))
+    const sq = createSquareClient({ accessToken: 't', locationId: 'LOC1', environment: 'production', fetch: fetchMock })
+    await sq.createPayment({
+      sourceId: 'cnon:abc',
+      idempotencyKey: 'pay-1',
+      amount: 5460,
+      squareOrderId: 'SQO2',
+      orderNumber: 'CQ-ABC234',
+      buyerEmail: 'fan@example.com',
+    })
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://connect.squareup.com/v2/payments')
+    expect(JSON.parse(init.body)).toEqual({
+      idempotency_key: 'pay-1',
+      source_id: 'cnon:abc',
+      amount_money: { amount: 5460, currency: 'CAD' },
+      order_id: 'SQO2',
+      location_id: 'LOC1',
+      autocomplete: true,
+      buyer_email_address: 'fan@example.com',
+      reference_id: 'CQ-ABC234',
+      note: 'Cirque order CQ-ABC234',
+    })
+  })
+
+  it('turns Square card errors into plain messages', () => {
+    const err = (code: string) => new SquareError('x', 402, [{ code }])
+    expect(cardErrorMessage(err('GENERIC_DECLINE'))).toBe('Your card was declined. Please try another card.')
+    expect(cardErrorMessage(err('CVV_FAILURE'))).toMatch(/security code/)
+    expect(cardErrorMessage(err('ADDRESS_VERIFICATION_FAILURE'))).toMatch(/postal code/)
+    expect(cardErrorMessage(err('INVALID_EXPIRATION'))).toMatch(/expiry/)
+    expect(cardErrorMessage(err('INSUFFICIENT_FUNDS'))).toMatch(/insufficient funds/)
+    expect(cardErrorMessage(new Error('network'))).toBe('The payment did not go through. Please try again.')
   })
 })
 

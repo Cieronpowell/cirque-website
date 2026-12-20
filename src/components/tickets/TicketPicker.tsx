@@ -2,10 +2,12 @@
 
 import { useActionState, useMemo, useState } from 'react'
 
-import { buyTicketsAction, type BuyState } from '@/lib/ticketing/actions'
+import { buyTicketsAction, cancelCheckoutAction, type BuyState } from '@/lib/ticketing/actions'
+import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
 import { computeTotals } from '@/lib/ticketing/pricing'
 import { ArrowIcon } from '../Icons'
+import { CardPayment } from './CardPayment'
 
 export type PickerTier = {
   id: string
@@ -21,7 +23,8 @@ export type PickerTier = {
 type Props = {
   eventId: string
   tiers: PickerTier[]
-  salesOpen: boolean
+  /** How cards are taken; null when online sales are off. */
+  cardForm: CardFormConfig
   bookingFeePerTicket: number
   gstEnabled: boolean
   gstRate: number
@@ -40,9 +43,45 @@ const STATE_LABEL: Record<PickerTier['state'], string> = {
 const inputClass =
   'w-full rounded-sm border-2 border-circus bg-cream/60 px-3 py-2 text-ink placeholder:text-ink/50 aria-[invalid=true]:border-ember'
 
+/**
+ * Buying on the event page: pick tickets (step one), then pay by card right here (step two).
+ * Going back from the card step gives the held tickets back and starts a fresh step one.
+ */
 export function TicketPicker(props: Props) {
-  const [state, action, pending] = useActionState<BuyState, FormData>(buyTicketsAction, { status: 'idle' })
+  const [round, setRound] = useState(0)
+  const [notice, setNotice] = useState('')
+  const [buyer, setBuyer] = useState({ name: '', email: '' })
   const [qty, setQty] = useState<Record<string, number>>({})
+  return (
+    <PickerSteps
+      key={round}
+      {...props}
+      notice={notice}
+      buyer={buyer}
+      setBuyer={setBuyer}
+      qty={qty}
+      setQty={setQty}
+      restart={(message) => {
+        setNotice(message ?? '')
+        setRound((r) => r + 1)
+      }}
+    />
+  )
+}
+
+type StepProps = Props & {
+  notice: string
+  buyer: { name: string; email: string }
+  setBuyer: (b: { name: string; email: string }) => void
+  qty: Record<string, number>
+  setQty: (q: Record<string, number>) => void
+  restart: (message?: string) => void
+}
+
+function PickerSteps(props: StepProps) {
+  const [state, action, pending] = useActionState<BuyState, FormData>(buyTicketsAction, { status: 'idle' })
+  const { qty, setQty, buyer, setBuyer } = props
+  const salesOpen = props.cardForm !== null
   const err = (field: string) => state.status === 'error' && state.field === field
 
   const totals = useMemo(
@@ -55,6 +94,26 @@ export function TicketPicker(props: Props) {
     [props, qty],
   )
   const anyOnSale = props.tiers.some((t) => t.state === 'on-sale')
+
+  if (state.status === 'pay' && props.cardForm) {
+    return (
+      <CardPayment
+        config={props.cardForm}
+        token={state.token}
+        orderNumber={state.orderNumber}
+        total={state.total}
+        expiresAt={state.expiresAt}
+        buyer={buyer}
+        onStartAgain={(message) => props.restart(message)}
+        onChangeTickets={() => {
+          // Give the held tickets back first, so the same email can check out again straight away.
+          cancelCheckoutAction(state.token)
+            .catch(() => undefined)
+            .finally(() => props.restart())
+        }}
+      />
+    )
+  }
 
   return (
     <form action={action} className="space-y-4 rounded-lg border-2 border-circus bg-cream/70 p-5" aria-label="Buy tickets">
@@ -75,7 +134,7 @@ export function TicketPicker(props: Props) {
                   {t.state !== 'on-sale' && <span className="tracked ml-2 text-xs text-circus">{STATE_LABEL[t.state]}</span>}
                 </p>
               </div>
-              {t.state === 'on-sale' && props.salesOpen ? (
+              {t.state === 'on-sale' && salesOpen ? (
                 <label>
                   <span className="sr-only">How many {t.name} tickets</span>
                   <select
@@ -97,7 +156,7 @@ export function TicketPicker(props: Props) {
         })}
       </ul>
 
-      {!props.salesOpen ? (
+      {!salesOpen ? (
         <p className="text-sm text-sepia">Online sales open soon.</p>
       ) : !anyOnSale ? (
         <p className="text-sm text-sepia">No tickets on sale right now.</p>
@@ -106,11 +165,28 @@ export function TicketPicker(props: Props) {
           <div className="grid gap-3">
             <label className="block text-sm">
               Name
-              <input name="name" required autoComplete="name" aria-invalid={err('name')} className={inputClass} />
+              <input
+                name="name"
+                required
+                autoComplete="name"
+                value={buyer.name}
+                onChange={(e) => setBuyer({ ...buyer, name: e.target.value })}
+                aria-invalid={err('name')}
+                className={inputClass}
+              />
             </label>
             <label className="block text-sm">
               Email (tickets are sent here)
-              <input name="email" type="email" required autoComplete="email" aria-invalid={err('email')} className={inputClass} />
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                value={buyer.email}
+                onChange={(e) => setBuyer({ ...buyer, email: e.target.value })}
+                aria-invalid={err('email')}
+                className={inputClass}
+              />
             </label>
             <label className="block text-sm">
               Promo code (optional)
@@ -147,12 +223,12 @@ export function TicketPicker(props: Props) {
                 <dt>Total</dt>
                 <dd data-testid="total">{formatCents(totals.total)}</dd>
               </div>
-              <p className="text-xs text-sepia">Promo codes are applied on the next step.</p>
+              <p className="text-xs text-sepia">Promo codes are applied on the next step, before you pay.</p>
             </dl>
           )}
 
           <p role="status" aria-live="polite" className="min-h-5 text-sm text-circus">
-            {state.status === 'error' ? state.message : ''}
+            {state.status === 'error' ? state.message : props.notice}
           </p>
 
           <button
@@ -162,7 +238,7 @@ export function TicketPicker(props: Props) {
           >
             {pending ? 'Holding your tickets…' : 'Continue to payment'} <ArrowIcon className="h-5 w-5" />
           </button>
-          <p className="text-center text-xs text-sepia">Secure payment by Square. Tickets are held for a few minutes while you pay.</p>
+          <p className="text-center text-xs text-sepia">You pay by card on the next step. Tickets are held for a few minutes while you do.</p>
         </>
       )}
     </form>

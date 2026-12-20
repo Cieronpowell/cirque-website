@@ -61,6 +61,7 @@ export const WORKER_SECRETS = [
   // closed and emails are only logged without them.
   { name: 'SQUARE_ACCESS_TOKEN', required: false },
   { name: 'SQUARE_LOCATION_ID', required: false },
+  { name: 'SQUARE_APPLICATION_ID', required: false },
   { name: 'SQUARE_WEBHOOK_SIGNATURE_KEY', required: false },
   { name: 'RESEND_API_KEY', required: false },
 ]
