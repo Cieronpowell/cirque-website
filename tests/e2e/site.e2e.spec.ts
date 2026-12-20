@@ -92,11 +92,31 @@ test.describe('Public site', () => {
     await expect(page.getByRole('region', { name: `Catch ${e2eDJs[0].name} at` })).not.toContainText(e2ePastEvent.title)
 
     const photos = page.getByRole('region', { name: 'Photos' })
+    await expect(photos).toContainText('25 photos')
+    await expect(photos.getByTestId('dj-photo')).toHaveCount(24)
+    // Newest first: the gallery photo leads page 1, with its caption on hover and its event linked.
+    await expect(photos.getByTestId('dj-photo').first().getByAltText(e2ePhoto.alt)).toBeVisible()
+    await expect(photos.getByRole('link', { name: `Open photo: ${e2ePhoto.caption}` })).toHaveAttribute(
+      'title',
+      `${e2ePhoto.caption} · ${e2ePastEvent.title}`,
+    )
+
+    const pages = photos.getByRole('navigation', { name: 'Photo pages' })
+    await expect(pages).toContainText('Page 1 of 2')
+    await pages.getByRole('link', { name: 'Older' }).click()
+    await expect(page).toHaveURL(/\?photos=2#photos$/)
+    await expect(pages).toContainText('Page 2 of 2')
     await expect(photos.getByTestId('dj-photo')).toHaveCount(1)
-    await expect(photos.getByAltText(e2ePhoto.alt)).toBeVisible()
-    await expect(photos).toContainText(e2ePhoto.caption)
+    await pages.getByRole('link', { name: 'Newer' }).click()
+    await expect(pages).toContainText('Page 1 of 2')
+
     await photos.getByRole('link', { name: e2ePastEvent.title }).click()
     await expect(page).toHaveURL(`/events/${e2ePastEvent.slug}`)
+  })
+
+  test('an out-of-range photo page shows the last page instead of an empty grid', async ({ page }) => {
+    await page.goto(`/djs/${e2eDJs[0].slug}?photos=99`)
+    await expect(page.getByRole('navigation', { name: 'Photo pages' })).toContainText('Page 2 of 2')
   })
 
   test('a DJ with no past shows or photos has neither section', async ({ page }) => {

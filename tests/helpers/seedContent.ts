@@ -12,6 +12,8 @@ export const e2eEvents = [
 ]
 
 export const e2ePastEvent = { title: 'E2E Past Show', slug: 'e2e-past-show' }
+/** With the gallery photo, one more than a page (24), so photos span two pages. */
+export const e2eExtraPhotos = 24
 export const e2ePhoto = { alt: 'E2E Tightrope on the decks', caption: 'E2E peak time' }
 
 const png = Buffer.from(
@@ -61,6 +63,14 @@ export async function seedContent() {
     collection: 'events',
     data: { ...e2ePastEvent, date: inDays(-30), category: 'club-nights', venue: 'The GLC', djs: [djIds[0]], _status: 'published' },
   })
+  // Older filler photos, so the profile has two pages of photos and the gallery one is newest.
+  for (let n = 0; n < e2eExtraPhotos; n++) {
+    await payload.create({
+      collection: 'media',
+      data: { alt: `E2E extra photo ${n}`, djs: [djIds[0]] },
+      file: { data: png, mimetype: 'image/png', name: `e2e-extra-${n}-${Date.now()}.png`, size: png.length },
+    })
+  }
   const photo = await payload.create({
     collection: 'media',
     data: { alt: e2ePhoto.alt, djs: [djIds[0]] },
