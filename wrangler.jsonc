@@ -27,6 +27,12 @@
     },
   ],
   "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media" }],
+  // Ticketing (docs/ticketing.md). Square keys and RESEND_API_KEY are secrets (scripts/cloudflare/config.mjs).
+  "vars": {
+    "SITE_URL": "https://cirquewhis.com",
+    "SQUARE_ENVIRONMENT": "production",
+    "EMAIL_FROM": "tickets@cirquewhis.com",
+  },
 
   "env": {
     // Local-only copy for tests and `pnpm preview`: never talks to Cloudflare.
@@ -43,6 +49,13 @@
         },
       ],
       "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-test" }],
+      // Pretend checkout for the e2e tests. Never set ALLOW_FAKE_PAYMENTS anywhere else.
+      "vars": {
+        "SITE_URL": "http://localhost:3000",
+        "SQUARE_ENVIRONMENT": "fake",
+        "ALLOW_FAKE_PAYMENTS": "1",
+        "EMAIL_FROM": "tickets@cirquewhis.com",
+      },
     },
     // Central development site, deployed from `develop` by .github/workflows/deploy.yml.
     // Its own database and bucket, so testing never touches live content.
@@ -63,6 +76,12 @@
         },
       ],
       "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-dev" }],
+      // Square's sandbox: test cards only, no real money.
+      "vars": {
+        "SITE_URL": "https://dev.cirquewhis.com",
+        "SQUARE_ENVIRONMENT": "sandbox",
+        "EMAIL_FROM": "tickets@cirquewhis.com",
+      },
     },
   },
 }

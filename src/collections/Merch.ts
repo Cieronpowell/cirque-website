@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { adminOnly } from '../lib/ticketing/access'
+
 import { validateUrl } from '../lib/validators'
 
 export const Merch: CollectionConfig = {
@@ -10,7 +12,7 @@ export const Merch: CollectionConfig = {
     defaultColumns: ['name', 'price', 'available'],
     description: 'Products shown on the Merch page. Link each one to where it can be bought.',
   },
-  access: { read: () => true },
+  access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
   fields: [
     { name: 'name', type: 'text', required: true },
     {

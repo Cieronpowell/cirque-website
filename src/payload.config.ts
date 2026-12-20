@@ -1,4 +1,5 @@
 import fs from 'fs'
+import { resendAdapter } from '@payloadcms/email-resend'
 import path from 'path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -17,6 +18,13 @@ import { Pages } from './collections/Pages'
 import { Subscribers } from './collections/Subscribers'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
+import { TicketTiers } from './collections/ticketing/TicketTiers'
+import { PromoCodes } from './collections/ticketing/PromoCodes'
+import { Orders } from './collections/ticketing/Orders'
+import { Tickets } from './collections/ticketing/Tickets'
+import { LedgerEntries } from './collections/ticketing/LedgerEntries'
+import { TicketingSettings } from './globals/TicketingSettings'
+import { ticketingEndpoints } from './lib/ticketing/endpoints'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -53,6 +61,12 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: { titleSuffix: ' · Cirque Admin' },
+    components: {
+      afterNavLinks: ['/components/admin/TicketingNavLinks#TicketingNavLinks'],
+      views: {
+        accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -63,8 +77,31 @@ export default buildConfig({
     // InvalidConfiguration. 100,000 is the highest count Payload supports that Workers allow.
     passwordHashIterations: 100000,
   },
-  collections: [Events, Pages, Gallery, Merch, Subscribers, Media, Users],
-  globals: [SiteSettings],
+  collections: [
+    Events,
+    Pages,
+    Gallery,
+    Merch,
+    Subscribers,
+    Media,
+    Users,
+    // Ticketing and accounting
+    TicketTiers,
+    PromoCodes,
+    Orders,
+    Tickets,
+    LedgerEntries,
+  ],
+  globals: [SiteSettings, TicketingSettings],
+  endpoints: ticketingEndpoints,
+  // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
+  email: process.env.RESEND_API_KEY
+    ? resendAdapter({
+        apiKey: process.env.RESEND_API_KEY,
+        defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhis.com',
+        defaultFromName: 'Cirque',
+      })
+    : undefined,
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // The site doesn't use GraphQL, and Payload's GraphQL isn't fully supported on Workers yet.

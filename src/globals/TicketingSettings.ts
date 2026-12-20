@@ -1,0 +1,70 @@
+import type { GlobalConfig } from 'payload'
+
+import { adminOnly } from '../lib/ticketing/access'
+
+export const DEFAULT_REFUND_POLICY =
+  'All sales are final. Tickets are non-refundable unless the event is cancelled.'
+
+export const TicketingSettings: GlobalConfig = {
+  slug: 'ticketing-settings',
+  label: 'Ticketing settings',
+  admin: { group: 'Ticketing' },
+  access: { read: adminOnly, update: adminOnly },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'bookingFee',
+          type: 'number',
+          min: 0,
+          defaultValue: 0,
+          admin: { width: '50%', step: 0.01, description: 'CAD added per ticket. 0 = Cirque covers card fees.' },
+        },
+        {
+          name: 'maxTicketsPerOrder',
+          type: 'number',
+          min: 1,
+          max: 50,
+          defaultValue: 10,
+          admin: { width: '50%' },
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'holdMinutes',
+          type: 'number',
+          min: 5,
+          max: 60,
+          defaultValue: 10,
+          admin: { width: '50%', description: 'How long tickets are held while a fan pays' },
+        },
+        { name: 'supportEmail', type: 'email', admin: { width: '50%', description: 'Shown in ticket emails for questions' } },
+      ],
+    },
+    {
+      name: 'gst',
+      type: 'group',
+      label: 'GST',
+      fields: [
+        { name: 'enabled', type: 'checkbox', defaultValue: false, label: 'Charge GST on tickets' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'rate', type: 'number', defaultValue: 5, min: 0, max: 20, admin: { width: '50%', description: '%' } },
+            { name: 'number', type: 'text', label: 'GST number', admin: { width: '50%', description: 'Printed on receipts' } },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'refundPolicy',
+      type: 'textarea',
+      defaultValue: DEFAULT_REFUND_POLICY,
+      admin: { description: 'Shown at checkout (fans must tick to accept) and in ticket emails.' },
+    },
+  ],
+}

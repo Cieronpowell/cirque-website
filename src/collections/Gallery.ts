@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { adminOnly } from '../lib/ticketing/access'
+
 export const Gallery: CollectionConfig = {
   slug: 'gallery',
   labels: { singular: 'Gallery photo', plural: 'Gallery' },
@@ -8,7 +10,7 @@ export const Gallery: CollectionConfig = {
     defaultColumns: ['image', 'caption', 'event', 'takenAt'],
     description: 'Photos shown on the Gallery page, newest first.',
   },
-  access: { read: () => true },
+  access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
   defaultSort: '-takenAt',
   fields: [
     { name: 'image', type: 'upload', relationTo: 'media', required: true },
