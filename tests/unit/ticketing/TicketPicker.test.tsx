@@ -25,8 +25,16 @@ describe('TicketPicker', () => {
   it('shows each tier, with a quantity only for the one on sale', () => {
     render(<TicketPicker {...base} />)
     expect(screen.getAllByTestId('tier')).toHaveLength(3)
-    expect(screen.getByText('Sold out')).toBeTruthy()
-    expect(screen.getByText('Opens when the tier above sells out')).toBeTruthy()
+    // Sold out: a red badge, no quantity. Not open yet: greyed out, with no text on screen.
+    const [soldOut, onSale, later] = screen.getAllByTestId('tier')
+    expect(soldOut.textContent).toContain('Sold out')
+    expect(soldOut.querySelector('select')).toBeNull()
+    expect(onSale.className).not.toContain('opacity-40')
+    expect(later.className).toContain('opacity-40')
+    expect(later.querySelector('select')).toBeNull()
+    // Screen readers still hear why it can't be picked.
+    expect(later.textContent).toContain('Not on sale yet')
+    expect(screen.queryByText(/opens when/i)).toBeNull()
     expect(screen.getAllByRole('combobox')).toHaveLength(1)
     // Never more than what's left.
     expect(screen.getByLabelText('How many Tier 1 tickets').querySelectorAll('option')).toHaveLength(4)
