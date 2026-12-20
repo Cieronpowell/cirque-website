@@ -14,9 +14,11 @@ test.describe('Public site', () => {
     await page.goto('/')
     await expect(page).toHaveTitle(/Cirque Whistler/)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Cirque')
-    for (const name of ['Club Nights', 'Festival', 'Promotions', 'Events']) {
+    for (const name of ['Underground Events', 'Summer Series', 'Guest DJs', 'Pop Ups']) {
       await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
     }
+    // The old "Music ✶ Events ✶ Promotions ✶ Whistler" strip is gone.
+    await expect(page.getByText('Music', { exact: true })).toHaveCount(0)
     const cards = page.getByTestId('event-card')
     await expect(cards).toHaveCount(3)
     await expect(page.getByText('E2E Secret Draft')).toHaveCount(0)
@@ -41,7 +43,7 @@ test.describe('Public site', () => {
 
   test('events page filters by category', async ({ page }) => {
     await page.goto('/events')
-    await page.getByRole('navigation', { name: 'Filter events' }).getByRole('link', { name: 'Festival' }).click()
+    await page.getByRole('navigation', { name: 'Filter events' }).getByRole('link', { name: 'Summer Series' }).click()
     await expect(page).toHaveURL(/category=festival/)
     await expect(page.getByText('E2E Festival')).toBeVisible()
     await expect(page.getByText('E2E Club Night')).toHaveCount(0)

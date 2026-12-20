@@ -17,7 +17,6 @@ export const dynamic = 'force-dynamic'
 export default async function HomePage() {
   const [settings, events] = await Promise.all([getSiteSettings(), getHomepageEvents(3)])
   const hero = mediaOf(settings.heroImage)
-  const taglineParts = settings.tagline.split('✶').map((s) => s.trim()).filter(Boolean)
 
   return (
     <>
@@ -48,26 +47,17 @@ export default async function HomePage() {
             </h1>
           </div>
 
-          <p className="tracked relative mt-24 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-cream md:text-base">
-            {taglineParts.map((p, i) => (
-              <span key={`${i}-${p}`} className="flex items-center gap-6">
-                {i > 0 && <StarIcon aria-hidden className="h-3 w-3" />}
-                {p}
-              </span>
-            ))}
-          </p>
-
-          <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="relative mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {settings.categories.map((c) => {
               const Icon = categoryIcons[c.icon as CategoryIconName] ?? categoryIcons.disco
               return (
                 <li key={c.title}>
                   <Link
                     href={c.link || '/events'}
-                    className="ticket group flex h-full flex-col items-center bg-ink/70 px-6 py-8 text-center text-cream backdrop-blur-sm transition-colors hover:bg-burgundy/80"
+                    className="ticket group flex h-full flex-col items-center bg-ink/70 px-4 py-8 text-center text-cream backdrop-blur-sm transition-colors hover:bg-burgundy/80"
                   >
                     <Icon className="h-16 w-16 text-paper" />
-                    <h2 className="tracked mt-4 text-2xl font-bold">{c.title}</h2>
+                    <h2 className="tracked mt-4 text-xl font-bold">{c.title}</h2>
                     {c.subtitle && <p className="tracked mt-2 text-xs text-cream/80">{c.subtitle}</p>}
                     <span className="mt-auto pt-5">
                       <ArrowIcon className="h-6 w-6 transition-transform group-hover:translate-x-1" />

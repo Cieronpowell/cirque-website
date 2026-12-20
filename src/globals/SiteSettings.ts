@@ -14,6 +14,8 @@ export const SiteSettings: GlobalConfig = {
       name: 'tagline',
       type: 'text',
       defaultValue: 'Music ✶ Events ✶ Promotions ✶ Whistler',
+      // No longer shown on the homepage (removed 2026-12-20). Kept so the database doesn't change.
+      admin: { hidden: true },
     },
     { name: 'heroImage', type: 'upload', relationTo: 'media', admin: { description: 'Optional crowd/stage photo behind the big top.' } },
     {
