@@ -74,6 +74,47 @@ describe('Event galleries', () => {
     ).rejects.toThrow()
   })
 
+  it("hides a gallery from the public once its event goes back to draft", async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Unpublished ${tag}`, date, category: 'club-nights', _status: 'published' },
+    })
+    const [g] = await galleriesOf(ev.id)
+    const loose = await payload.create({ collection: 'galleries', data: { title: `Loose ${tag}` } })
+    const publicIds = async () =>
+      (await payload.find({ collection: 'galleries', where: { title: { contains: tag } }, limit: 100, depth: 0, overrideAccess: false })).docs.map((d) => d.id)
+    expect(await publicIds()).toEqual(expect.arrayContaining([g.id, loose.id]))
+
+    await payload.update({ collection: 'events', id: ev.id, data: { _status: 'draft' } })
+    const ids = await publicIds()
+    expect(ids).not.toContain(g.id)
+    expect(ids).toContain(loose.id)
+    // Admins still see it.
+    expect((await galleriesOf(ev.id)).map((d) => d.id)).toEqual([g.id])
+  })
+
+  it('can list only galleries that have photos', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Listed ${tag}`, date, category: 'club-nights', _status: 'published' },
+    })
+    const img = await payload.create({
+      collection: 'media',
+      data: { alt: `Listed ${tag}` },
+      file: { data: png, mimetype: 'image/png', name: `${tag}-listed.png`, size: png.length },
+    })
+    const [withPhotos] = await galleriesOf(ev.id)
+    await payload.update({ collection: 'galleries', id: withPhotos.id, data: { photos: [{ image: img.id }, { image: img.id }] } })
+    const res = await payload.find({
+      collection: 'galleries',
+      where: { and: [{ title: { contains: tag } }, { 'photos.image': { exists: true } }] },
+      limit: 100,
+      depth: 0,
+    })
+    // Listed once, even with two photos.
+    expect(res.docs.map((d) => d.id)).toEqual([withPhotos.id])
+  })
+
   it('stores photos in order with captions, and finds galleries by photo', async () => {
     const ev = await payload.create({
       collection: 'events',
