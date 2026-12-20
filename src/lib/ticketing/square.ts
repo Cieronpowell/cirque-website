@@ -21,7 +21,8 @@ export type CheckoutInput = {
   bookingFee?: { perTicket: number; tickets: number } | null
   gstRate?: number | null
   buyerEmail: string
-  redirectUrl: string
+  /** Only for a Square-hosted checkout page. */
+  redirectUrl?: string
 }
 
 export type PaymentLinkResult = {
@@ -31,6 +32,24 @@ export type PaymentLinkResult = {
   /** What Square will charge, in cents. Square does the tax rounding, so this is the truth. */
   total: number
   tax: number
+}
+
+export type SquareOrderResult = {
+  squareOrderId: string
+  /** What Square will charge, in cents. Square does the tax rounding, so this is the truth. */
+  total: number
+  tax: number
+}
+
+export type CardPaymentInput = {
+  /** The one-time card token from Square's card form on our page. */
+  sourceId: string
+  idempotencyKey: string
+  /** cents */
+  amount: number
+  squareOrderId: string
+  orderNumber: string
+  buyerEmail: string
 }
 
 export type SquarePayment = {
@@ -90,8 +109,8 @@ export function splitDiscount(lineTotals: number[], discount: number): number[] 
   return parts
 }
 
-/** The request body for a Square-hosted checkout page. Exported for tests. */
-export function paymentLinkBody(input: CheckoutInput, locationId: string) {
+/** The Square order for a checkout: tickets, promo, booking fee and GST. Exported for tests. */
+export function orderBody(input: CheckoutInput, locationId: string) {
   const lines = input.lines.filter((l) => l.quantity > 0)
   const shares = splitDiscount(
     lines.map((l) => l.unitPrice * l.quantity),
@@ -120,16 +139,21 @@ export function paymentLinkBody(input: CheckoutInput, locationId: string) {
     })
   }
   return {
+    location_id: locationId,
+    reference_id: input.orderNumber,
+    line_items,
+    discounts: discounts.length ? discounts : undefined,
+    taxes: input.gstRate
+      ? [{ uid: 'gst', name: 'GST', percentage: String(input.gstRate), scope: 'LINE_ITEM', type: 'ADDITIVE' }]
+      : undefined,
+  }
+}
+
+/** The request body for a Square-hosted checkout page. Exported for tests. */
+export function paymentLinkBody(input: CheckoutInput, locationId: string) {
+  return {
     idempotency_key: input.idempotencyKey,
-    order: {
-      location_id: locationId,
-      reference_id: input.orderNumber,
-      line_items,
-      discounts: discounts.length ? discounts : undefined,
-      taxes: input.gstRate
-        ? [{ uid: 'gst', name: 'GST', percentage: String(input.gstRate), scope: 'LINE_ITEM', type: 'ADDITIVE' }]
-        : undefined,
-    },
+    order: orderBody(input, locationId),
     checkout_options: {
       redirect_url: input.redirectUrl,
       ask_for_shipping_address: false,
@@ -178,6 +202,35 @@ export function createSquareClient(config: SquareConfig) {
         total: order?.total_money?.amount ?? -1,
         tax: order?.total_tax_money?.amount ?? 0,
       }
+    },
+
+    /** Creates the Square order a card payment on our page is attached to. */
+    async createOrder(input: CheckoutInput): Promise<SquareOrderResult> {
+      const json = await call<{ order: { id: string; total_money?: Money; total_tax_money?: Money } }>('POST', '/v2/orders', {
+        idempotency_key: input.idempotencyKey,
+        order: orderBody(input, config.locationId),
+      })
+      return {
+        squareOrderId: json.order.id,
+        total: json.order.total_money?.amount ?? -1,
+        tax: json.order.total_tax_money?.amount ?? 0,
+      }
+    },
+
+    /** Charges a card token from Square's card form for a Square order. */
+    async createPayment(input: CardPaymentInput): Promise<SquarePayment> {
+      const json = await call<{ payment: SquarePayment }>('POST', '/v2/payments', {
+        idempotency_key: input.idempotencyKey,
+        source_id: input.sourceId,
+        amount_money: cad(input.amount),
+        order_id: input.squareOrderId,
+        location_id: config.locationId,
+        autocomplete: true,
+        buyer_email_address: input.buyerEmail,
+        reference_id: input.orderNumber,
+        note: `Cirque order ${input.orderNumber}`,
+      })
+      return json.payment
     },
 
     /** Used when a fan comes back from checkout before the webhook has arrived. */
@@ -242,4 +295,20 @@ function timingSafeEqual(a: string, b: string) {
   let diff = 0
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return diff === 0
+}
+
+/** A fan-friendly message for a failed card payment, from Square's error codes. */
+export function cardErrorMessage(err: unknown): string {
+  const codes = err instanceof SquareError && Array.isArray(err.details)
+    ? (err.details as Array<{ code?: string }>).map((e) => e.code ?? '')
+    : []
+  const has = (...c: string[]) => codes.some((code) => c.includes(code))
+  if (has('CVV_FAILURE', 'INVALID_CVV')) return 'The security code (CVV) was not accepted. Please check it and try again.'
+  if (has('ADDRESS_VERIFICATION_FAILURE', 'INVALID_POSTAL_CODE')) return 'The postal code does not match your card. Please check it and try again.'
+  if (has('INVALID_EXPIRATION', 'INVALID_EXPIRATION_DATE', 'INVALID_EXPIRATION_YEAR', 'EXPIRATION_FAILURE', 'CARD_EXPIRED'))
+    return 'The expiry date was not accepted. Please check it and try again.'
+  if (has('INSUFFICIENT_FUNDS')) return 'The card was declined for insufficient funds. Please try another card.'
+  if (has('CARD_DECLINED', 'GENERIC_DECLINE', 'CARD_NOT_SUPPORTED', 'TRANSACTION_LIMIT', 'VOICE_FAILURE', 'PAN_FAILURE', 'CARD_DECLINED_VERIFICATION_REQUIRED', 'CARD_DECLINED_CALL_ISSUER'))
+    return 'Your card was declined. Please try another card.'
+  return 'The payment did not go through. Please try again.'
 }
