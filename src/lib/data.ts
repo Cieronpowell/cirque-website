@@ -5,6 +5,7 @@ import { cache } from 'react'
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
 import { defaultCategories, defaultSocials } from './defaults'
+import { sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 
 export const getClient = cache(async () => getPayload({ config }))
@@ -63,7 +64,8 @@ export async function getEventBySlug(slug: string) {
     collection: 'events',
     where: { slug: { equals: slug } },
     limit: 1,
-    depth: 1,
+    // 2 so the lineup's DJ profiles come with their photos.
+    depth: 2,
     overrideAccess: false,
   })
   return res.docs[0] ?? null
@@ -97,4 +99,34 @@ export async function getMerch() {
 export async function getHomepageEvents(limit = 3) {
   const events = await getUpcomingEvents({ limit: 20 })
   return featuredFirst(events).slice(0, limit)
+}
+
+/** Every DJ for the DJs page, residents first. */
+export async function getDJs() {
+  const payload = await getClient()
+  const res = await payload.find({ collection: 'djs', limit: 500, depth: 1, overrideAccess: false })
+  return sortDJs(res.docs)
+}
+
+export async function getDJBySlug(slug: string) {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'djs',
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return res.docs[0] ?? null
+}
+
+/** Published events a DJ is on the lineup for, split into upcoming (soonest first) and past (latest first). */
+export async function getEventsForDJ(djId: number) {
+  const payload = await getClient()
+  const base: Where[] = [{ _status: { equals: 'published' } }, { djs: { in: [djId] } }]
+  const [upcoming, past] = await Promise.all([
+    payload.find({ collection: 'events', where: { and: [...base, upcomingWhere()] }, sort: 'date', limit: 20, depth: 1, overrideAccess: false }),
+    payload.find({ collection: 'events', where: { and: [...base, pastWhere()] }, sort: '-date', limit: 12, depth: 1, overrideAccess: false }),
+  ])
+  return { upcoming: upcoming.docs, past: past.docs }
 }
