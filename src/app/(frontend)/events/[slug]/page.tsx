@@ -7,7 +7,7 @@ import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { getClient, getEventBySlug } from '@/lib/data'
-import { paymentMode } from '@/lib/ticketing/env'
+import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
 import { eventLocation, formatEventDateTime } from '@/lib/format'
@@ -66,7 +66,7 @@ export default async function EventPage({ params }: Props) {
                   remaining: t.remaining,
                   state: t.state,
                 }))}
-                salesOpen={paymentMode() !== 'off'}
+                cardForm={cardFormConfig()}
                 bookingFeePerTicket={settings.bookingFeePerTicket}
                 gstEnabled={settings.gstEnabled}
                 gstRate={settings.gstRate}

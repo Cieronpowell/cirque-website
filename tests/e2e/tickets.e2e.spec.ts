@@ -4,7 +4,7 @@ import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 import { cleanupTickets, doorUser, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
 
-// Runs with SQUARE_ENVIRONMENT=fake, so "Square" is a local test page.
+// Runs with SQUARE_ENVIRONMENT=fake, so the card form on the event page is a plain test field.
 test.describe.serial('Buying tickets and scanning them at the door', () => {
   let codes: string[] = []
 
@@ -17,7 +17,23 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await cleanupTestUser()
   })
 
-  test('a fan buys two tickets and gets QR codes', async ({ page }) => {
+  test('a fan picks tickets, changes their mind, and the hold is given back', async ({ page }) => {
+    await page.goto(`/events/${TICKET_EVENT_SLUG}`)
+    const form = page.getByRole('form', { name: 'Buy tickets' })
+    await form.getByLabel('How many Early bird tickets').selectOption('1')
+    await form.getByLabel('Name').fill('E2E Fan')
+    await form.getByLabel(/^Email/).fill('e2e-fan@example.com')
+    await form.getByRole('checkbox').check()
+    await form.getByRole('button', { name: /continue to payment/i }).click()
+
+    const pay = page.getByRole('region', { name: 'Pay for tickets' })
+    await expect(pay.getByTestId('pay-total')).toHaveText('$21.00')
+    await pay.getByRole('button', { name: 'Change tickets' }).click()
+    // Back on step one with the details kept, and the same email can check out again.
+    await expect(form.getByLabel('Name')).toHaveValue('E2E Fan')
+  })
+
+  test('a fan buys two tickets on the event page and gets QR codes', async ({ page }) => {
     await page.goto(`/events/${TICKET_EVENT_SLUG}`)
     const form = page.getByRole('form', { name: 'Buy tickets' })
     await expect(form.getByTestId('tier')).toHaveCount(2)
@@ -30,9 +46,15 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await form.getByRole('checkbox').check()
     await form.getByRole('button', { name: /continue to payment/i }).click()
 
-    await page.waitForURL(/\/tickets\/fake-pay\//)
-    await expect(page.getByText('$42.00')).toBeVisible()
-    await page.getByRole('button', { name: 'Pay (test)' }).click()
+    // Step two is on the same page: the card form.
+    const pay = page.getByRole('region', { name: 'Pay for tickets' })
+    await expect(pay.getByTestId('pay-total')).toHaveText('$42.00')
+    await expect(page).toHaveURL(new RegExp(`/events/${TICKET_EVENT_SLUG}$`))
+    await pay.getByLabel(/card number/i).fill('4000 0000 0000 0002')
+    await pay.getByRole('button', { name: 'Pay $42.00' }).click()
+    await expect(pay.getByRole('status')).toHaveText('Your card was declined. Please try another card.')
+    await pay.getByLabel(/card number/i).fill('4111 1111 1111 1111')
+    await pay.getByRole('button', { name: 'Pay $42.00' }).click()
 
     await page.waitForURL(/\/tickets\/order\//)
     await expect(page.getByRole('heading', { level: 1 })).toContainText("You're in")

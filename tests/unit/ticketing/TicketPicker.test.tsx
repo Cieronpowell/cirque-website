@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { TicketPicker, type PickerTier } from '@/components/tickets/TicketPicker'
 
-vi.mock('@/lib/ticketing/actions', () => ({ buyTicketsAction: vi.fn() }))
+vi.mock('@/lib/ticketing/actions', () => ({ buyTicketsAction: vi.fn(), cancelCheckoutAction: vi.fn(), payTicketsAction: vi.fn() }))
 
 const tiers: PickerTier[] = [
   { id: '1', name: 'Early bird', price: 2500, remaining: 0, state: 'sold-out' },
@@ -13,7 +13,7 @@ const tiers: PickerTier[] = [
 const base = {
   eventId: '9',
   tiers,
-  salesOpen: true,
+  cardForm: { kind: 'fake' } as const,
   bookingFeePerTicket: 100,
   gstEnabled: false,
   gstRate: 5,
@@ -55,7 +55,7 @@ describe('TicketPicker', () => {
   })
 
   it('says when online sales are closed', () => {
-    render(<TicketPicker {...base} salesOpen={false} />)
+    render(<TicketPicker {...base} cardForm={null} />)
     expect(screen.getByText('Online sales open soon.')).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()
   })
