@@ -11,6 +11,14 @@ export const e2eEvents = [
   { title: 'E2E Pop Up', slug: 'e2e-pop-up', date: inDays(30), category: 'events' as const, venue: 'Village Square' },
 ]
 
+export const e2ePastEvent = { title: 'E2E Past Show', slug: 'e2e-past-show' }
+export const e2ePhoto = { alt: 'E2E Tightrope on the decks', caption: 'E2E peak time' }
+
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAF0lEQVR4nGM8KCTPQApgIkn1qIYRpAEASJABCsbuhFkAAAAASUVORK5CYII=',
+  'base64',
+)
+
 export const e2eDJs = [
   {
     name: 'E2E Tightrope',
@@ -24,7 +32,10 @@ export const e2eDJs = [
   { name: 'E2E Zz Juggler', slug: 'e2e-zz-juggler', genres: ['Drum & Bass'], resident: false },
 ]
 
-/** Creates two DJs, three upcoming published events (the first with a DJ on its lineup) and a hidden draft. */
+/**
+ * Creates two DJs, three upcoming published events (the first with a DJ on its lineup), a past
+ * event that DJ played, a gallery photo of them from it, and a hidden draft.
+ */
 export async function seedContent() {
   const payload = await getPayload({ config })
   await cleanupContent()
@@ -46,6 +57,16 @@ export async function seedContent() {
       },
     })
   }
+  const past = await payload.create({
+    collection: 'events',
+    data: { ...e2ePastEvent, date: inDays(-30), category: 'club-nights', venue: 'The GLC', djs: [djIds[0]], _status: 'published' },
+  })
+  const photo = await payload.create({
+    collection: 'media',
+    data: { alt: e2ePhoto.alt, djs: [djIds[0]] },
+    file: { data: png, mimetype: 'image/png', name: `e2e-dj-photo-${Date.now()}.png`, size: png.length },
+  })
+  await payload.create({ collection: 'gallery', data: { image: photo.id, caption: e2ePhoto.caption, event: past.id } })
   await payload.create({
     collection: 'events',
     data: { title: 'E2E Secret Draft', slug: 'e2e-secret-draft', date: inDays(5), category: 'events', _status: 'draft' },
@@ -55,6 +76,8 @@ export async function seedContent() {
 
 export async function cleanupContent() {
   const payload = await getPayload({ config })
+  await payload.delete({ collection: 'gallery', where: { caption: { like: 'E2E' } } })
+  await payload.delete({ collection: 'media', where: { alt: { like: 'E2E' } } })
   await payload.delete({ collection: 'events', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'djs', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'subscribers', where: { email: { like: 'e2e-' } } })
