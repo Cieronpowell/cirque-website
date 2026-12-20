@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import type { Payload } from 'payload'
+import { describe, expect, it, vi } from 'vitest'
 
-import { galleryCover, galleryEntries, galleryEvent, galleryPhotos, publicGalleries } from '@/lib/galleries'
+import {
+  createGalleriesForEndedEvents,
+  galleryCover,
+  galleryEntries,
+  galleryEvent,
+  galleryPhotos,
+  publicGalleries,
+} from '@/lib/galleries'
 import type { Event, Gallery, Media } from '@/payload-types'
 
 const media = (id: number, url: string | null = `/m${id}.jpg`): Media =>
@@ -61,5 +69,26 @@ describe('galleryEntries', () => {
       { image: 5, caption: 'A', event: ev },
       { image: media(6), caption: null, event: ev },
     ])
+  })
+})
+
+describe('createGalleriesForEndedEvents', () => {
+  it('keeps going when one gallery fails to create, and logs it', async () => {
+    const events = [event(1, '2026-01-03'), event(2, '2026-01-02'), event(3, '2026-01-01')]
+    const error = vi.fn()
+    const create = vi.fn(async ({ data }: { data: { event: number } }) => {
+      if (data.event === 1) throw new Error('UNIQUE constraint failed')
+      return { id: 100 + data.event }
+    })
+    const payload = {
+      find: vi.fn(async ({ collection }: { collection: string }) =>
+        collection === 'events' ? { docs: events } : { docs: [{ id: 50, event: 3 }] },
+      ),
+      create,
+      logger: { error },
+    } as unknown as Payload
+    expect(await createGalleriesForEndedEvents(payload, new Date('2026-02-01'))).toEqual([2])
+    expect(create).toHaveBeenCalledTimes(2) // 3 already had one
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ event: 1 }), expect.any(String))
   })
 })

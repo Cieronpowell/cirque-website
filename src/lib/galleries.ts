@@ -51,8 +51,13 @@ export async function createGalleriesForEndedEvents(payload: Payload, now?: Date
   const created: number[] = []
   for (const ev of past.docs) {
     if (covered.has(ev.id)) continue
-    await payload.create({ collection: 'galleries', data: { title: ev.title, event: ev.id } })
-    created.push(ev.id)
+    // One failure (e.g. the publish hook made this one a moment ago) mustn't hold up the rest.
+    try {
+      await payload.create({ collection: 'galleries', data: { title: ev.title, event: ev.id } })
+      created.push(ev.id)
+    } catch (err) {
+      payload.logger.error({ err, event: ev.id }, 'Could not create the event gallery')
+    }
   }
   return created
 }
