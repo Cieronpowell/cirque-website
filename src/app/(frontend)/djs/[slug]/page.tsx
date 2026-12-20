@@ -3,11 +3,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { DJLinks } from '@/components/DJLinks'
+import { DJPhotos } from '@/components/DJPhotos'
 import { EventCard } from '@/components/EventCard'
 import { DiscoIcon } from '@/components/Icons'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
-import { getDJBySlug, getEventsForDJ } from '@/lib/data'
+import { getDJBySlug, getEventsForDJ, getPhotosOfDJ } from '@/lib/data'
 import { mediaOf } from '@/lib/media'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ export default async function DJPage({ params }: Props) {
   const dj = await getDJBySlug((await params).slug)
   if (!dj) notFound()
   const img = mediaOf(dj.photo)
-  const { upcoming, past } = await getEventsForDJ(dj.id)
+  const [{ upcoming, past }, photos] = await Promise.all([getEventsForDJ(dj.id), getPhotosOfDJ(dj.id)])
   const intro = [dj.genres?.join(' ✶ '), dj.basedIn].filter(Boolean).join(' · ')
 
   return (
@@ -49,35 +50,48 @@ export default async function DJPage({ params }: Props) {
             <RichText data={dj.bio} />
 
             {upcoming.length > 0 && (
-              <>
-                <h2 className="mb-5 mt-10 font-display text-3xl text-circus">Catch {dj.name} at</h2>
+              <section aria-labelledby="upcoming-heading">
+                <h2 id="upcoming-heading" className="mb-5 mt-10 font-display text-3xl text-circus">
+                  Catch {dj.name} at
+                </h2>
                 <div className="grid gap-5 sm:grid-cols-2">
                   {upcoming.map((e) => (
                     <EventCard key={e.id} event={e} />
                   ))}
                 </div>
-              </>
+              </section>
             )}
-            {past.length > 0 && (
-              <>
-                <h2 className="mb-3 mt-10 font-display text-2xl text-sepia">Played Cirque</h2>
-                <ul className="tracked space-y-1 text-sm">
-                  {past.map((e) => (
-                    <li key={e.id}>
-                      <Link href={`/events/${e.slug}`} className="hover:text-circus hover:underline">
-                        {e.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <Link href="/djs" className="tracked mt-10 block text-xs text-sepia underline">
-              All DJs
-            </Link>
           </div>
         </div>
+
+        {past.length > 0 && (
+          <section aria-labelledby="past-heading" className="mx-auto mt-16 max-w-5xl">
+            <h2 id="past-heading" className="mb-5 font-display text-3xl text-sepia">Previous events</h2>
+            <div className="grid gap-5 opacity-80 sm:grid-cols-2 lg:grid-cols-3">
+              {past.map((e) => (
+                <EventCard key={e.id} event={e} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="mx-auto mt-10 max-w-5xl">
+          <Link href="/djs" className="tracked text-xs text-sepia underline">
+            All DJs
+          </Link>
+        </div>
       </article>
+
+      {photos.length > 0 && (
+        <section aria-labelledby="photos-heading" className="bg-ink px-6 py-16">
+          <div className="mx-auto max-w-6xl">
+            <h2 id="photos-heading" className="mb-8 text-center font-display text-3xl text-cream">
+              Photos
+            </h2>
+            <DJPhotos name={dj.name} photos={photos} />
+          </div>
+        </section>
+      )}
     </>
   )
 }

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DJCard } from '@/components/DJCard'
 import { DJLinks } from '@/components/DJLinks'
+import { DJPhotos } from '@/components/DJPhotos'
 import { Lineup } from '@/components/Lineup'
 import { isActive, rightLinks } from '@/components/SiteHeader'
 import type { Dj } from '@/payload-types'
@@ -76,5 +77,21 @@ describe('navigation', () => {
   it('has a DJs link that stays active on profile pages', () => {
     expect(rightLinks.map((l) => l.href)).toContain('/djs')
     expect(isActive('/djs/dj-ringmaster', '/djs')).toBe(true)
+  })
+})
+
+describe('DJPhotos', () => {
+  const photo = { id: 1, url: '/a.jpg', alt: '', width: 800, height: 600, caption: 'Peak time', event: { title: 'Cirque Takeover', slug: 'cirque-takeover' } }
+  it('shows each photo full size on click, with its caption and a link to the event', () => {
+    render(<DJPhotos name="DJ Ringmaster" photos={[photo, { ...photo, id: 2, caption: null, event: null }]} />)
+    expect(screen.getAllByTestId('dj-photo')).toHaveLength(2)
+    expect(screen.getAllByAltText('DJ Ringmaster at Cirque')).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: 'Open photo: DJ Ringmaster' })[0].getAttribute('href')).toBe('/a.jpg')
+    expect(screen.getByRole('link', { name: 'Cirque Takeover' }).getAttribute('href')).toBe('/events/cirque-takeover')
+    expect(screen.getByText(/Peak time/)).toBeTruthy()
+  })
+  it('renders nothing without photos', () => {
+    const { container } = render(<DJPhotos name="x" photos={[]} />)
+    expect(container.innerHTML).toBe('')
   })
 })
