@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { cleanupContent, e2eEvents, findSubscriber, seedContent } from '../helpers/seedContent'
+import { cleanupContent, e2eDJs, e2eEvents, findSubscriber, seedContent } from '../helpers/seedContent'
 
 test.describe('Public site', () => {
   test.beforeAll(async () => {
@@ -28,6 +28,7 @@ test.describe('Public site', () => {
     for (const [label, path, heading] of [
       ['Events', '/events', 'Events'],
       ['About', '/about', 'About Cirque|About'],
+      ['DJs', '/djs', 'DJs'],
       ['Gallery', '/gallery', 'Gallery'],
       ['Merch', '/merch', 'Merch'],
       ['Sign up', '/signup', 'Join the Circus'],
@@ -53,6 +54,47 @@ test.describe('Public site', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eEvents[0].title)
     await expect(page.getByText('DJ Ringmaster')).toBeVisible()
     await expect(page.getByRole('link', { name: /get tickets/i })).toHaveAttribute('href', 'https://example.com/tickets')
+  })
+
+  test('DJs page lists every DJ, residents first, with genres and a resident badge', async ({ page }) => {
+    await page.goto('/djs')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/DJs/)
+    const cards = page.getByTestId('dj-card').filter({ hasText: 'E2E' })
+    await expect(cards).toHaveCount(2)
+    await expect(cards.first()).toContainText(e2eDJs[0].name)
+    await expect(cards.first()).toContainText('Resident')
+    await expect(cards.first()).toContainText('House · Disco')
+    await expect(cards.nth(1)).toContainText(e2eDJs[1].name)
+  })
+
+  test('DJ profile shows bio, links and the events they play', async ({ page }) => {
+    await page.goto('/djs')
+    await page.getByTestId('dj-card').filter({ hasText: e2eDJs[0].name }).click()
+    await expect(page).toHaveURL(`/djs/${e2eDJs[0].slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eDJs[0].name)
+    await expect(page.getByText(e2eDJs[0].shortBio!)).toBeVisible()
+    await expect(page.getByText('House ✶ Disco · Whistler, BC')).toBeVisible()
+    await expect(page.getByRole('link', { name: `${e2eDJs[0].name} on SoundCloud` })).toHaveAttribute(
+      'href',
+      e2eDJs[0].links!.soundcloud,
+    )
+    const gigs = page.getByTestId('event-card')
+    await expect(gigs).toHaveCount(1)
+    await gigs.click()
+    await expect(page).toHaveURL(`/events/${e2eEvents[0].slug}`)
+  })
+
+  test('event lineup links to DJ profiles', async ({ page }) => {
+    await page.goto(`/events/${e2eEvents[0].slug}`)
+    const lineup = page.getByRole('region', { name: 'Lineup' })
+    await expect(lineup.getByText('DJ Ringmaster')).toBeVisible()
+    await lineup.getByRole('link', { name: new RegExp(e2eDJs[0].name) }).click()
+    await expect(page).toHaveURL(`/djs/${e2eDJs[0].slug}`)
+  })
+
+  test('unknown DJs are a 404', async ({ page }) => {
+    const res = await page.goto('/djs/e2e-nobody')
+    expect(res?.status()).toBe(404)
   })
 
   test('draft events are not reachable', async ({ page }) => {

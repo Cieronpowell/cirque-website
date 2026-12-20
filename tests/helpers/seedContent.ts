@@ -11,14 +11,39 @@ export const e2eEvents = [
   { title: 'E2E Pop Up', slug: 'e2e-pop-up', date: inDays(30), category: 'events' as const, venue: 'Village Square' },
 ]
 
-/** Creates three upcoming published events and a hidden draft for the site tests. */
+export const e2eDJs = [
+  {
+    name: 'E2E Tightrope',
+    slug: 'e2e-tightrope',
+    genres: ['House', 'Disco'],
+    basedIn: 'Whistler, BC',
+    resident: true,
+    shortBio: 'Walks the line between disco and house.',
+    links: { instagram: 'https://instagram.com/e2e-tightrope', soundcloud: 'https://soundcloud.com/e2e-tightrope' },
+  },
+  { name: 'E2E Zz Juggler', slug: 'e2e-zz-juggler', genres: ['Drum & Bass'], resident: false },
+]
+
+/** Creates two DJs, three upcoming published events (the first with a DJ on its lineup) and a hidden draft. */
 export async function seedContent() {
   const payload = await getPayload({ config })
   await cleanupContent()
-  for (const e of e2eEvents) {
+  const djIds: number[] = []
+  for (const dj of e2eDJs) {
+    djIds.push((await payload.create({ collection: 'djs', data: dj })).id)
+  }
+  for (const [i, e] of e2eEvents.entries()) {
     await payload.create({
       collection: 'events',
-      data: { ...e, city: 'Whistler, BC', summary: `${E2E_TAG} summary`, ticketUrl: 'https://example.com/tickets', lineup: [{ name: 'DJ Ringmaster' }], _status: 'published' },
+      data: {
+        ...e,
+        city: 'Whistler, BC',
+        summary: `${E2E_TAG} summary`,
+        ticketUrl: 'https://example.com/tickets',
+        djs: i === 0 ? [djIds[0]] : [],
+        lineup: [{ name: 'DJ Ringmaster' }],
+        _status: 'published',
+      },
     })
   }
   await payload.create({
@@ -31,6 +56,7 @@ export async function seedContent() {
 export async function cleanupContent() {
   const payload = await getPayload({ config })
   await payload.delete({ collection: 'events', where: { slug: { like: 'e2e-' } } })
+  await payload.delete({ collection: 'djs', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'subscribers', where: { email: { like: 'e2e-' } } })
 }
 
