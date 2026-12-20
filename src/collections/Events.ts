@@ -32,7 +32,12 @@ export const Events: CollectionConfig = {
     // Every published event gets a gallery, ready for photos after the night.
     afterChange: [
       async ({ doc, req }) => {
-        await ensureEventGallery(req.payload, doc, req)
+        // A gallery problem must never stop an event being published; it can be added by hand.
+        try {
+          await ensureEventGallery(req.payload, doc, req)
+        } catch (err) {
+          req.payload.logger.error({ err, event: doc.id }, 'Could not create the event gallery')
+        }
         return doc
       },
     ],
