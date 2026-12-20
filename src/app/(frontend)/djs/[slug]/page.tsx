@@ -67,7 +67,7 @@ export default async function DJPage({ params }: Props) {
         {past.length > 0 && (
           <section aria-labelledby="past-heading" className="mx-auto mt-16 max-w-5xl">
             <h2 id="past-heading" className="mb-5 font-display text-3xl text-sepia">Previous events</h2>
-            <div className="grid gap-5 opacity-80 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {past.map((e) => (
                 <EventCard key={e.id} event={e} />
               ))}

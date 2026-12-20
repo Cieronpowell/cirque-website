@@ -144,12 +144,14 @@ export async function getPhotosOfDJ(djId: number, limit = 48) {
   })
   if (!media.docs.length) return []
   const ids = media.docs.map((m) => m.id)
+  // A photo can sit in several gallery entries or be the image of several events, so don't cap
+  // these lookups at one row per photo.
   const [gallery, events] = await Promise.all([
-    payload.find({ collection: 'gallery', where: { image: { in: ids } }, limit: ids.length, depth: 1, overrideAccess: false }),
+    payload.find({ collection: 'gallery', where: { image: { in: ids } }, limit: 200, depth: 1, overrideAccess: false }),
     payload.find({
       collection: 'events',
       where: { and: [{ _status: { equals: 'published' } }, { image: { in: ids } }] },
-      limit: ids.length,
+      limit: 200,
       depth: 0,
       overrideAccess: false,
     }),
