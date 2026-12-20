@@ -32,12 +32,13 @@ type Props = {
   refundPolicy: string
 }
 
-const STATE_LABEL: Record<PickerTier['state'], string> = {
+/** Read out to screen readers for greyed-out tiers, which show no text on screen. */
+const UNAVAILABLE_LABEL: Record<PickerTier['state'], string> = {
   'on-sale': '',
-  'sold-out': 'Sold out',
-  'not-yet': 'Coming soon',
+  'sold-out': '',
+  'not-yet': 'Not on sale yet',
   ended: 'Sales ended',
-  locked: 'Opens when the tier above sells out',
+  locked: 'Not on sale yet',
 }
 
 const inputClass =
@@ -125,15 +126,25 @@ function PickerSteps(props: StepProps) {
         {props.tiers.map((t) => {
           const max = Math.min(t.remaining, props.maxPerOrder)
           return (
-            <li key={t.id} className="flex items-center justify-between gap-3 border-b border-sepia/30 pb-3" data-testid="tier">
+            <li
+              key={t.id}
+              className={`flex items-center justify-between gap-3 border-b border-sepia/30 pb-3 ${
+                t.state === 'on-sale' ? '' : t.state === 'sold-out' ? 'text-ink/60' : 'opacity-60'
+              }`}
+              data-testid="tier"
+              data-state={t.state}
+            >
               <div>
                 <p className="font-bold">{t.name}</p>
                 {t.description && <p className="text-sm text-sepia">{t.description}</p>}
-                <p className="text-sm">
+                <p className={`text-sm ${t.state === 'sold-out' ? 'line-through' : ''}`}>
                   {formatCents(t.price)}
-                  {t.state !== 'on-sale' && <span className="tracked ml-2 text-xs text-circus">{STATE_LABEL[t.state]}</span>}
+                  {UNAVAILABLE_LABEL[t.state] && <span className="sr-only"> · {UNAVAILABLE_LABEL[t.state]}</span>}
                 </p>
               </div>
+              {t.state === 'sold-out' && (
+                <span className="tracked shrink-0 rounded-sm border-2 border-circus px-2 py-1 text-xs font-bold text-circus">Sold out</span>
+              )}
               {t.state === 'on-sale' && salesOpen ? (
                 <label>
                   <span className="sr-only">How many {t.name} tickets</span>

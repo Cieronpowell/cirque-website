@@ -37,7 +37,9 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.goto(`/events/${TICKET_EVENT_SLUG}`)
     const form = page.getByRole('form', { name: 'Buy tickets' })
     await expect(form.getByTestId('tier')).toHaveCount(2)
-    await expect(form.getByText('Opens when the tier above sells out')).toBeVisible()
+    // The next tier is greyed out until this one sells out, and can't be picked.
+    await expect(form.locator('[data-testid="tier"][data-state="locked"]')).toHaveCount(1)
+    await expect(form.getByRole('combobox')).toHaveCount(1)
 
     await form.getByLabel('How many Early bird tickets').selectOption('2')
     await expect(form.getByTestId('total')).toHaveText('$42.00')
