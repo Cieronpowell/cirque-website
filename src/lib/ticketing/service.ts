@@ -9,7 +9,7 @@ import type { PaymentMode } from './env'
 import { toCents } from './money'
 import { computeTotals, type PriceLine } from './pricing'
 import { checkPromo, normalizePromoCode } from './promo'
-import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
+import { cardErrorMessage, processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
 import { DEFAULT_REFUND_POLICY } from '../../globals/TicketingSettings'
 
 export type TicketingDeps = {
@@ -114,7 +114,10 @@ export type CheckoutInput = {
 }
 
 export type CheckoutResult =
-  | { ok: true; redirectUrl: string; orderNumber: string }
+  /** Free order: tickets are issued, go to the order page. */
+  | { ok: true; next: 'done'; redirectUrl: string; orderNumber: string }
+  /** Tickets are held: take the card on the event page, then call payOrder with this token. */
+  | { ok: true; next: 'pay'; token: string; orderNumber: string; total: number; expiresAt: string }
   | { ok: false; error: string; field?: 'quantities' | 'name' | 'email' | 'promoCode' | 'acceptPolicy' }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -267,15 +270,14 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
   // Free orders (100% codes) don't go through Square.
   if (totals.total === 0) {
     await completeOrder(deps, order.id, { status: 'comp' })
-    return { ok: true, redirectUrl: orderPage, orderNumber: order.orderNumber }
+    return { ok: true, next: 'done', redirectUrl: orderPage, orderNumber: order.orderNumber }
   }
 
-  if (deps.mode === 'fake') {
-    return { ok: true, redirectUrl: `${deps.siteUrl}/tickets/fake-pay/${order.accessToken}`, orderNumber: order.orderNumber }
-  }
+  const pay = { ok: true as const, next: 'pay' as const, token: order.accessToken!, orderNumber: order.orderNumber, expiresAt }
+  if (deps.mode === 'fake') return { ...pay, total: totals.total }
 
   try {
-    const link = await deps.square!.createPaymentLink({
+    const sq = await deps.square!.createOrder({
       orderNumber: order.orderNumber,
       idempotencyKey: `order-${order.orderNumber}`,
       lines: lines.map((l) => ({ name: `${event.title} – ${l.name}`, quantity: l.quantity, unitPrice: l.unitPrice })),
@@ -283,29 +285,76 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
       bookingFee: totals.bookingFee > 0 ? { perTicket: settings.bookingFeePerTicket, tickets: totals.ticketCount } : null,
       gstRate: settings.gstEnabled ? settings.gstRate : null,
       buyerEmail: email,
-      redirectUrl: orderPage,
     })
     // Square does the tax rounding, so its total is what the fan pays. Without tax it must match ours.
-    const squareTotal = link.total >= 0 ? link.total : totals.total
+    const squareTotal = sq.total >= 0 ? sq.total : totals.total
     if (!settings.gstEnabled && Math.abs(squareTotal - totals.total) > 1) {
       throw new Error(`Square total ${squareTotal} does not match order total ${totals.total}`)
     }
-    await payload.update({
-      collection: 'orders',
-      id: order.id,
-      overrideAccess: true,
-      data: {
-        total: dollars(squareTotal),
-        gst: dollars(settings.gstEnabled ? link.tax : 0),
-        square: { paymentLinkId: link.paymentLinkId, paymentLinkUrl: link.url, orderId: link.squareOrderId },
-      },
+    await setColumns(payload, 'orders', order.id, {
+      total: dollars(squareTotal),
+      gst: dollars(settings.gstEnabled ? sq.tax : 0),
+      square_orderId: sq.squareOrderId,
     })
-    return { ok: true, redirectUrl: link.url, orderNumber: order.orderNumber }
+    return { ...pay, total: squareTotal }
   } catch (err) {
-    payload.logger.error({ err, order: order.orderNumber }, 'Square checkout failed')
+    payload.logger.error({ err, order: order.orderNumber }, 'Square order failed')
     await releaseOrder(payload, order.id)
-    return { ok: false, error: "We couldn't reach the payment page. Please try again in a minute." }
+    return { ok: false, error: "We couldn't reach the payment system. Please try again in a minute." }
   }
+}
+
+export type PayResult = { ok: true; redirectUrl: string } | { ok: false; error: string; startAgain?: boolean }
+
+/**
+ * Charges the card the fan entered on the event page (a one-time token from Square's card form)
+ * for an order startCheckout is holding. Card details never reach our server. A declined card
+ * leaves the hold in place, so the fan can try another card until the hold runs out.
+ */
+export async function payOrder(deps: TicketingDeps, input: { token: string; sourceId: string }): Promise<PayResult> {
+  const { payload } = deps
+  const order = await findOrderByToken(payload, String(input.token ?? ''))
+  if (!order) return { ok: false, error: 'We could not find that order. Please start again.', startAgain: true }
+  const orderPage = `${deps.siteUrl}/tickets/order/${order.accessToken}`
+  if (order.status === 'paid' || order.status === 'comp') return { ok: true, redirectUrl: orderPage }
+  if (order.status !== 'pending' || !order.expiresAt || new Date(order.expiresAt) <= nowOf(deps)) {
+    await releaseOrder(payload, order.id)
+    return { ok: false, error: 'Your tickets were only held for a few minutes. Please pick them again.', startAgain: true }
+  }
+  const sourceId = typeof input.sourceId === 'string' ? input.sourceId.trim() : ''
+  if (!sourceId || sourceId.length > 512) return { ok: false, error: 'Please enter your card details.' }
+
+  if (deps.mode === 'fake') {
+    if (sourceId !== 'fake-ok') return { ok: false, error: 'Your card was declined. Please try another card.' }
+    await completeOrder(deps, order.id, { paymentId: `FAKE-${order.orderNumber}` })
+    return { ok: true, redirectUrl: orderPage }
+  }
+  if (!deps.square || !order.square?.orderId) return { ok: false, error: 'Online ticket sales are not open yet.' }
+
+  try {
+    const payment = await deps.square.createPayment({
+      sourceId,
+      // One key per card token: a retry of the same token can't charge twice, a new card is a new try.
+      idempotencyKey: `pay-${order.orderNumber}-${(await sha256Hex(sourceId)).slice(0, 24)}`,
+      amount: toCents(order.total),
+      squareOrderId: order.square.orderId,
+      orderNumber: order.orderNumber,
+      buyerEmail: order.buyerEmail,
+    })
+    if (payment.status !== 'COMPLETED' && payment.status !== 'APPROVED') {
+      return { ok: false, error: 'The payment did not go through. Please try again.' }
+    }
+    await applySquarePayment(deps, payment)
+    return { ok: true, redirectUrl: orderPage }
+  } catch (err) {
+    payload.logger.warn({ err, order: order.orderNumber }, 'Card payment failed')
+    return { ok: false, error: cardErrorMessage(err) }
+  }
+}
+
+async function sha256Hex(text: string) {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 async function promoUses(payload: Payload, promoId: number | string, now: Date) {
@@ -585,6 +634,7 @@ async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund, atte
       await setColumns(payload, 'orders', order.id, { refund_status: 'COMPLETED' })
     // If an earlier delivery marked the order refunded but stopped before voiding the tickets
     // (e.g. the Worker was cut off), Square's retry finishes the job.
+    // Note: this also voids tickets an admin left valid by hand on a refunded order.
     if (order.status === 'refunded') await voidLiveTickets(payload, order.id)
     return 'refund already counted'
   }
