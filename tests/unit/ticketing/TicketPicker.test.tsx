@@ -29,8 +29,8 @@ describe('TicketPicker', () => {
     const [soldOut, onSale, later] = screen.getAllByTestId('tier')
     expect(soldOut.textContent).toContain('Sold out')
     expect(soldOut.querySelector('select')).toBeNull()
-    expect(onSale.className).not.toContain('opacity-40')
-    expect(later.className).toContain('opacity-40')
+    expect(onSale.className).not.toContain('opacity-60')
+    expect(later.className).toContain('opacity-60')
     expect(later.querySelector('select')).toBeNull()
     // Screen readers still hear why it can't be picked.
     expect(later.textContent).toContain('Not on sale yet')

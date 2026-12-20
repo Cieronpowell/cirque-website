@@ -129,7 +129,7 @@ function PickerSteps(props: StepProps) {
             <li
               key={t.id}
               className={`flex items-center justify-between gap-3 border-b border-sepia/30 pb-3 ${
-                t.state === 'on-sale' ? '' : t.state === 'sold-out' ? 'text-ink/60' : 'opacity-40'
+                t.state === 'on-sale' ? '' : t.state === 'sold-out' ? 'text-ink/60' : 'opacity-60'
               }`}
               data-testid="tier"
               data-state={t.state}
