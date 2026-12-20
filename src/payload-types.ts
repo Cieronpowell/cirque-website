@@ -203,12 +203,18 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Every photo and file on the site. Tag the DJs in a photo and it shows on their profile.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: number;
   alt: string;
+  /**
+   * Tagged photos appear in the Photos section of each DJ’s profile.
+   */
+  djs?: (number | Dj)[] | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -816,6 +822,7 @@ export interface SubscribersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  djs?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;

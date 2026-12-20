@@ -1,6 +1,7 @@
 import * as migration_20261219_222642_initial from './20261219_222642_initial';
 import * as migration_20261219_230451_ticketing from './20261219_230451_ticketing';
 import * as migration_20261220_041111_djs from './20261220_041111_djs';
+import * as migration_20261220_051002_media_dj_tags from './20261220_051002_media_dj_tags';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261220_041111_djs.up,
     down: migration_20261220_041111_djs.down,
-    name: '20261220_041111_djs'
+    name: '20261220_041111_djs',
+  },
+  {
+    up: migration_20261220_051002_media_dj_tags.up,
+    down: migration_20261220_051002_media_dj_tags.down,
+    name: '20261220_051002_media_dj_tags'
   },
 ];
