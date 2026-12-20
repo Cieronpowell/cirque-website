@@ -87,7 +87,15 @@ export async function getPageBySlug(slug: string) {
 /** Galleries for the Gallery page: ones with photos, newest event first. */
 export async function getGalleries() {
   const payload = await getClient()
-  const res = await payload.find({ collection: 'galleries', limit: 200, depth: 1, overrideAccess: false })
+  // Only galleries with photos, so the empty ones every new event gets never use up the limit.
+  const res = await payload.find({
+    collection: 'galleries',
+    where: { 'photos.image': { exists: true } },
+    sort: '-createdAt',
+    limit: 200,
+    depth: 1,
+    overrideAccess: false,
+  })
   return publicGalleries(res.docs)
 }
 
