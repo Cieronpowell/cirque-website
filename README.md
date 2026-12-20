@@ -14,7 +14,7 @@ festival, promotions and pop-ups.
 | --- | --- |
 | Events | Dates, venue, category, image, lineup, ticket link. Draft or published. |
 | Pages | Simple pages. The page with slug `about` is the About page. |
-| Galleries | One photo gallery per event, created automatically when the event is published. Add photos after the night; it shows at the bottom of the event page and on the Gallery page. |
+| Galleries | One photo gallery per event, created automatically once the event has ended (hourly Worker cron, `custom-worker.ts`). Add photos after the night; it shows at the bottom of the event page and on the Gallery page. |
 | Merch | Products with price, sizes, stock and a buy link. |
 | Signups | Emails collected from the newsletter forms. Private. |
 | Site settings | Homepage tagline, hero image, the four category cards, social links. |
