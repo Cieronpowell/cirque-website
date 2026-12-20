@@ -3,6 +3,7 @@ import * as migration_20261219_230451_ticketing from './20261219_230451_ticketin
 import * as migration_20261220_041111_djs from './20261220_041111_djs';
 import * as migration_20261220_051002_media_dj_tags from './20261220_051002_media_dj_tags';
 import * as migration_20261220_052638_galleries from './20261220_052638_galleries';
+import * as migration_20261220_071000_galleries_after_event from './20261220_071000_galleries_after_event';
 
 export const migrations = [
   {
@@ -29,5 +30,10 @@ export const migrations = [
     up: migration_20261220_052638_galleries.up,
     down: migration_20261220_052638_galleries.down,
     name: '20261220_052638_galleries'
+  },
+  {
+    up: migration_20261220_071000_galleries_after_event.up,
+    down: migration_20261220_071000_galleries_after_event.down,
+    name: '20261220_071000_galleries_after_event'
   },
 ];
