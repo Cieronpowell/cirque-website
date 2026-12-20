@@ -6,10 +6,10 @@ import { slugField } from '../lib/slugField'
 import { validateEndDate, validateUrl } from '../lib/validators'
 
 export const EVENT_CATEGORIES = [
-  { label: 'Club Nights', value: 'club-nights' },
-  { label: 'Festival', value: 'festival' },
-  { label: 'Promotions', value: 'promotions' },
-  { label: 'Events', value: 'events' },
+  { label: 'Underground Events', value: 'club-nights' },
+  { label: 'Summer Series', value: 'festival' },
+  { label: 'Guest DJs', value: 'promotions' },
+  { label: 'Pop Ups', value: 'events' },
 ] as const
 
 export const Events: CollectionConfig = {
