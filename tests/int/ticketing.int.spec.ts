@@ -274,6 +274,37 @@ describe('ticketing', () => {
       expect((await orderOf(hold.orderNumber)).status).toBe('paid')
     })
 
+    it('never asks for another card once Square has charged, even if finishing the order fails', async () => {
+      const d = deps()
+      const square = d.square as FakeSquare
+      const hold = await held(d)
+      const pay = square.createPayment.getMockImplementation() as (input: unknown) => Promise<unknown>
+      let spy: { mockRestore: () => void } | undefined
+      square.createPayment.mockImplementationOnce(async (input: unknown) => {
+        const payment = await pay(input)
+        // The next database read (finishing the order) fails.
+        spy = vi.spyOn(payload, 'find').mockRejectedValueOnce(new Error('D1 hiccup'))
+        return payment
+      })
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:card-ok' })).toEqual({
+        ok: true,
+        redirectUrl: `${siteUrl}/tickets/order/${hold.token}`,
+      })
+      spy?.mockRestore()
+      expect((await orderOf(hold.orderNumber)).status).toBe('pending')
+    })
+
+    it('sends the fan to their order page while Square is still processing', async () => {
+      const d = deps()
+      const square = d.square as FakeSquare
+      const hold = await held(d)
+      square.createPayment.mockResolvedValueOnce({ id: 'P-WAIT', status: 'PENDING', order_id: `SQ-${hold.orderNumber}` })
+      expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:slow' })).toMatchObject({ ok: true })
+      square.createPayment.mockResolvedValueOnce({ id: 'P-FAIL', status: 'FAILED' })
+      const other = await held(d, 1)
+      expect(await payOrder(d, { token: other.token, sourceId: 'cnon:x' })).toMatchObject({ ok: false })
+    })
+
     it('refuses to charge once the hold has run out, and gives the tickets back', async () => {
       const hold = await held(deps())
       const later = deps({ now: () => new Date(Date.now() + 60 * 60_000) })

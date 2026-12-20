@@ -331,8 +331,9 @@ export async function payOrder(deps: TicketingDeps, input: { token: string; sour
   }
   if (!deps.square || !order.square?.orderId) return { ok: false, error: 'Online ticket sales are not open yet.' }
 
+  let payment: SquarePayment
   try {
-    const payment = await deps.square.createPayment({
+    payment = await deps.square.createPayment({
       sourceId,
       // One key per card token: a retry of the same token can't charge twice, a new card is a new try.
       idempotencyKey: `pay-${order.orderNumber}-${(await sha256Hex(sourceId)).slice(0, 24)}`,
@@ -341,15 +342,21 @@ export async function payOrder(deps: TicketingDeps, input: { token: string; sour
       orderNumber: order.orderNumber,
       buyerEmail: order.buyerEmail,
     })
-    if (payment.status !== 'COMPLETED' && payment.status !== 'APPROVED') {
-      return { ok: false, error: 'The payment did not go through. Please try again.' }
-    }
-    await applySquarePayment(deps, payment)
-    return { ok: true, redirectUrl: orderPage }
   } catch (err) {
     payload.logger.warn({ err, order: order.orderNumber }, 'Card payment failed')
     return { ok: false, error: cardErrorMessage(err) }
   }
+  if (payment.status === 'FAILED' || payment.status === 'CANCELED') {
+    return { ok: false, error: 'The payment did not go through. Please try again.' }
+  }
+  // From here the card may have been charged, so never ask the fan to pay again. If finishing the
+  // order fails, the order page keeps checking Square and the webhook completes it too.
+  try {
+    await applySquarePayment(deps, payment)
+  } catch (err) {
+    payload.logger.error({ err, order: order.orderNumber, payment: payment.id }, 'Card charged but the order was not completed yet')
+  }
+  return { ok: true, redirectUrl: orderPage }
 }
 
 async function sha256Hex(text: string) {
