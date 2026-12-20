@@ -1,0 +1,98 @@
+// @vitest-environment node
+import { getPayload, type Payload } from 'payload'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import config from '@/payload.config'
+
+let payload: Payload
+const tag = `int-gal-${Date.now()}`
+const date = new Date(Date.now() - 7 * 86_400_000).toISOString()
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+  'base64',
+)
+
+const galleriesOf = async (eventId: number) =>
+  (await payload.find({ collection: 'galleries', where: { event: { equals: eventId } }, depth: 0 })).docs
+
+describe('Event galleries', () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+  })
+
+  afterAll(async () => {
+    await payload.delete({ collection: 'galleries', where: { title: { contains: tag } } })
+    await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
+    await payload.delete({ collection: 'media', where: { alt: { contains: tag } } })
+  })
+
+  it('creates one gallery, titled after the event, when an event is published', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Show ${tag}`, date, category: 'club-nights', _status: 'published' },
+    })
+    const found = await galleriesOf(ev.id)
+    expect(found).toHaveLength(1)
+    expect(found[0].title).toBe(`Show ${tag}`)
+
+    // Saving again doesn't make a second one.
+    await payload.update({ collection: 'events', id: ev.id, data: { summary: 'Updated' } })
+    expect(await galleriesOf(ev.id)).toHaveLength(1)
+  })
+
+  it('waits for a draft event to be published', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Draft ${tag}`, date, category: 'club-nights', _status: 'draft' },
+      draft: true,
+    })
+    expect(await galleriesOf(ev.id)).toHaveLength(0)
+    await payload.update({ collection: 'events', id: ev.id, data: { _status: 'published' } })
+    expect(await galleriesOf(ev.id)).toHaveLength(1)
+  })
+
+  it('allows only one gallery per event', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Unique ${tag}`, date, category: 'club-nights', _status: 'published' },
+    })
+    await expect(
+      payload.create({ collection: 'galleries', data: { title: `Dupe ${tag}`, event: ev.id } }),
+    ).rejects.toThrow()
+  })
+
+  it('is readable by the public but only editable by admins', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Access ${tag}`, date, category: 'club-nights', _status: 'published' },
+    })
+    const [g] = await galleriesOf(ev.id)
+    const pub = await payload.find({ collection: 'galleries', where: { id: { equals: g.id } }, overrideAccess: false })
+    expect(pub.totalDocs).toBe(1)
+    await expect(
+      payload.update({ collection: 'galleries', id: g.id, data: { title: 'Hacked' }, overrideAccess: false }),
+    ).rejects.toThrow()
+  })
+
+  it('stores photos in order with captions, and finds galleries by photo', async () => {
+    const ev = await payload.create({
+      collection: 'events',
+      data: { title: `Photos ${tag}`, date, category: 'club-nights', _status: 'published' },
+    })
+    const file = (n: number) => ({ data: png, mimetype: 'image/png', name: `${tag}-${n}.png`, size: png.length })
+    const a = await payload.create({ collection: 'media', data: { alt: `A ${tag}` }, file: file(1) })
+    const b = await payload.create({ collection: 'media', data: { alt: `B ${tag}` }, file: file(2) })
+    const [g] = await galleriesOf(ev.id)
+    await payload.update({
+      collection: 'galleries',
+      id: g.id,
+      data: { photos: [{ image: b.id, caption: 'Second upload first' }, { image: a.id }] },
+    })
+    const full = await payload.findByID({ collection: 'galleries', id: g.id, depth: 1 })
+    expect(full.photos?.map((p) => (typeof p.image === 'object' ? p.image.alt : p.image))).toEqual([`B ${tag}`, `A ${tag}`])
+    expect(full.photos?.[0].caption).toBe('Second upload first')
+
+    const byPhoto = await payload.find({ collection: 'galleries', where: { 'photos.image': { in: [a.id] } }, depth: 0 })
+    expect(byPhoto.docs.map((d) => d.id)).toEqual([g.id])
+  })
+})
