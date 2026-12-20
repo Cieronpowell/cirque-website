@@ -6,8 +6,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 type Result = { result: 'ok' | 'already' | 'invalid'; message: string }
 type EventOption = { id: string; label: string }
 
-const COLORS: Record<Result['result'], string> = { ok: '#1f8a3a', already: '#c47f00', invalid: '#c1121f' }
-const TITLES: Record<Result['result'], string> = { ok: 'Let in', already: 'Already scanned', invalid: 'Not valid' }
+/** Solid, high-contrast colours with a symbol too, so the state reads at a glance in the dark. */
+const STYLES: Record<Result['result'], { box: string; symbol: string; title: string }> = {
+  ok: { box: 'bg-green-600 text-white', symbol: '✓', title: 'Let in' },
+  already: { box: 'bg-amber-400 text-black', symbol: '!', title: 'Already scanned' },
+  invalid: { box: 'bg-red-600 text-white', symbol: '✕', title: 'Not valid' },
+}
 
 /**
  * Door scanner for phones. Uses the rear camera and jsQR (iPhone Safari has no built-in
@@ -102,11 +106,18 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
     }
   }, [camera, check])
 
+  const style = result ? STYLES[result.result] : null
+  const bigButton = 'w-full rounded-xl px-6 py-5 text-xl font-bold'
+
   return (
-    <div style={{ maxWidth: 520, margin: '0 auto', display: 'grid', gap: 16 }}>
-      <label style={{ display: 'grid', gap: 4 }}>
-        <span>Event</span>
-        <select value={eventId} onChange={(e) => setEventId(e.target.value)} style={{ padding: 10, fontSize: 16 }}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <label className="grid min-w-0 gap-1">
+        <span className="text-sm font-semibold text-neutral-400">Event</span>
+        <select
+          value={eventId}
+          onChange={(e) => setEventId(e.target.value)}
+          className="w-full min-w-0 truncate rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white"
+        >
           {events.map((e) => (
             <option key={e.id} value={e.id}>
               {e.label}
@@ -115,34 +126,39 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
         </select>
       </label>
 
-      {result && (
+      {result && style && (
         <div
           role="status"
           aria-live="assertive"
           data-testid="scan-result"
           data-result={result.result}
-          style={{ background: COLORS[result.result], color: 'white', padding: 20, borderRadius: 12, textAlign: 'center' }}
+          className={`grid min-h-[40vh] place-content-center gap-2 rounded-2xl p-6 text-center ${style.box}`}
         >
-          <div style={{ fontSize: 32, fontWeight: 700 }}>{TITLES[result.result]}</div>
-          <div style={{ fontSize: 18 }}>{result.message}</div>
+          <div aria-hidden="true" className="text-8xl font-black leading-none">
+            {style.symbol}
+          </div>
+          <div className="text-4xl font-extrabold">{style.title}</div>
+          <div className="text-xl font-medium">{result.message}</div>
         </div>
       )}
 
       {camera === 'on' ? (
         <>
-          <video ref={video} playsInline muted style={{ width: '100%', borderRadius: 12, background: '#000' }} />
-          <canvas ref={canvas} style={{ display: 'none' }} />
-          <button type="button" className="tracked rounded-sm border-2 border-circus px-4 py-2 font-bold text-circus" onClick={() => setCamera('off')}>
+          <video ref={video} playsInline muted className="w-full rounded-xl bg-neutral-900" />
+          <canvas ref={canvas} className="hidden" />
+          <button type="button" className={`${bigButton} border-2 border-white text-white`} onClick={() => setCamera('off')}>
             Stop camera
           </button>
         </>
       ) : (
-        <button type="button" className="tracked rounded-sm bg-circus px-6 py-3 font-bold text-cream" onClick={() => setCamera('on')} style={{ padding: 16, fontSize: 18 }}>
+        <button type="button" className={`${bigButton} bg-white text-black`} onClick={() => setCamera('on')}>
           Start camera
         </button>
       )}
       {camera === 'error' && (
-        <p role="alert">Couldn&apos;t open the camera. Allow camera access for this site in Settings, or type codes below.</p>
+        <p role="alert" className="rounded-xl bg-red-600 p-4 text-lg font-semibold text-white">
+          Couldn&apos;t open the camera. Allow camera access for this site in Settings, or type codes below.
+        </p>
       )}
 
       <form
@@ -151,27 +167,22 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
           if (manual.trim()) void check(manual.trim())
           setManual('')
         }}
-        style={{ display: 'flex', gap: 8 }}
+        className="flex gap-2"
       >
-        <label style={{ flex: 1 }}>
-          <span className="sr-only" style={{ position: 'absolute', left: -9999 }}>
-            Ticket code
-          </span>
-          <input
-            value={manual}
-            onChange={(e) => setManual(e.target.value)}
-            placeholder="Type a ticket code"
-            autoCapitalize="characters"
-            autoComplete="off"
-            aria-label="Ticket code"
-            style={{ width: '100%', padding: 10, fontSize: 16 }}
-          />
-        </label>
-        <button type="submit" className="tracked rounded-sm border-2 border-circus px-4 py-2 font-bold text-circus" style={{ margin: 0 }}>
+        <input
+          value={manual}
+          onChange={(e) => setManual(e.target.value)}
+          placeholder="Type a ticket code"
+          autoCapitalize="characters"
+          autoComplete="off"
+          aria-label="Ticket code"
+          className="min-w-0 flex-1 rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white placeholder:text-neutral-500"
+        />
+        <button type="submit" className="rounded-xl bg-white px-6 text-lg font-bold text-black">
           Check
         </button>
       </form>
-      <p style={{ fontSize: 13, opacity: 0.8 }}>
+      <p className="text-sm text-neutral-400">
         Lost their email? Find them under Ticketing → Tickets by name, then type their code here.
       </p>
     </div>

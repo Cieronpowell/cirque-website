@@ -60,6 +60,10 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
 
   test('door staff log in on /door and scan a ticket once', async ({ page }) => {
     await page.goto('/door')
+    // The door page is plain: no site navigation or footer, black background.
+    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
+    await expect(page.locator('footer')).toHaveCount(0)
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(0, 0, 0)')
     const form = page.getByRole('form', { name: 'Door login' })
     await form.getByLabel('Email').fill(doorUser.email)
     await form.getByLabel('Password').fill(doorUser.password)
@@ -67,6 +71,10 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(page.getByText(`Logged in as ${doorUser.email}`)).toBeVisible()
     // Tonight's event is picked already.
     await expect(page.getByLabel('Event').locator('option:checked')).toContainText('E2E Ticketed Night')
+
+    // Nothing runs off the side of a phone screen, even with a long event name.
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 
     await page.getByLabel('Ticket code').fill(codes[0])
     await page.getByRole('button', { name: 'Check' }).click()

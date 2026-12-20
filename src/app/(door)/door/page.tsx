@@ -1,6 +1,5 @@
 import { headers } from 'next/headers'
 
-import { PageHero } from '@/components/PageHero'
 import { DoorLogin, DoorLogout } from '@/components/tickets/DoorLogin'
 import { Scanner } from '@/components/tickets/Scanner'
 import { getClient } from '@/lib/data'
@@ -8,7 +7,6 @@ import { formatEventDateTime } from '@/lib/format'
 import { pickDoorEvent } from '@/lib/ticketing/door'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Door', robots: { index: false } }
 
 /** Events from a day and a half ago onwards, so a night that runs past midnight still shows. */
 function recentCutoff() {
@@ -22,12 +20,11 @@ export default async function DoorPage() {
 
   if (!user) {
     return (
-      <>
-        <PageHero title="Door" intro="Staff only. Log in to scan tickets." />
-        <section className="paper px-6 pb-20 pt-12">
-          <DoorLogin />
-        </section>
-      </>
+      <div className="mx-auto max-w-md px-5 pb-16 pt-10">
+        <h1 className="text-3xl font-bold">Door</h1>
+        <p className="mb-8 mt-1 text-lg text-neutral-300">Staff only. Log in to scan tickets.</p>
+        <DoorLogin />
+      </div>
     )
   }
 
@@ -42,18 +39,16 @@ export default async function DoorPage() {
   const tonight = pickDoorEvent(docs)
 
   return (
-    <>
-      <PageHero title="Door" />
-      <section className="paper px-4 pb-20 pt-8">
-        <div className="mx-auto mb-4 flex max-w-xl items-center justify-between text-sm">
-          <span>Logged in as {user.email}</span>
-          <DoorLogout />
-        </div>
-        <Scanner
-          events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
-          defaultEventId={tonight ? String(tonight.id) : undefined}
-        />
-      </section>
-    </>
+    <div className="mx-auto max-w-xl px-4 pb-16 pt-4">
+      <header className="mb-4 flex items-center justify-between gap-4 text-sm text-neutral-400">
+        <h1 className="text-xl font-bold text-white">Door</h1>
+        <span className="min-w-0 flex-1 truncate">Logged in as {user.email}</span>
+        <DoorLogout />
+      </header>
+      <Scanner
+        events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
+        defaultEventId={tonight ? String(tonight.id) : undefined}
+      />
+    </div>
   )
 }
