@@ -39,6 +39,10 @@ test.describe('Admin panel', () => {
 
     await page.goto('/events')
     await expect(page.getByText(title)).toBeVisible()
+
+    // Publishing it created its photo gallery, ready for photos.
+    await page.goto('/admin/collections/galleries')
+    await expect(page.getByRole('link', { name: title })).toBeVisible()
   })
 
   test('a DJ added in the admin gets a profile and appears on the DJs page', async () => {
