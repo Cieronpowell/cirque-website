@@ -42,7 +42,7 @@ export default async function DoorPage() {
     <div className="mx-auto max-w-xl px-4 pb-16 pt-4">
       <header className="mb-4 flex items-center justify-between gap-4 text-sm text-neutral-400">
         <h1 className="text-xl font-bold text-white">Door</h1>
-        <span className="truncate">Logged in as {user.email}</span>
+        <span className="min-w-0 flex-1 truncate">Logged in as {user.email}</span>
         <DoorLogout />
       </header>
       <Scanner

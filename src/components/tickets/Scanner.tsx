@@ -110,13 +110,13 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
   const bigButton = 'w-full rounded-xl px-6 py-5 text-xl font-bold'
 
   return (
-    <div className="grid gap-4">
-      <label className="grid gap-1">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <label className="grid min-w-0 gap-1">
         <span className="text-sm font-semibold text-neutral-400">Event</span>
         <select
           value={eventId}
           onChange={(e) => setEventId(e.target.value)}
-          className="w-full rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white"
+          className="w-full min-w-0 truncate rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white"
         >
           {events.map((e) => (
             <option key={e.id} value={e.id}>

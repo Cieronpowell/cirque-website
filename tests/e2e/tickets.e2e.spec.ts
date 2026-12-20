@@ -72,6 +72,10 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     // Tonight's event is picked already.
     await expect(page.getByLabel('Event').locator('option:checked')).toContainText('E2E Ticketed Night')
 
+    // Nothing runs off the side of a phone screen, even with a long event name.
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+
     await page.getByLabel('Ticket code').fill(codes[0])
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
