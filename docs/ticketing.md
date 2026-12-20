@@ -1,6 +1,6 @@
 # Ticketing and accounts
 
-Cirque sells tickets on its own site. Fans pay on a Square-hosted checkout page, get QR tickets by
+Cirque sells tickets on its own site. Fans pick tickets and pay by card right on the event page, get QR tickets by
 email, and door staff scan them with a phone. Everything is managed in the admin at `/admin`.
 
 ## Day to day
@@ -26,10 +26,13 @@ content. Everyone else is an admin.
 1. A fan picks tickets on the event page. The site checks availability, applies any promo code,
    and **holds** the tickets for 10 minutes (Ticketing settings → hold minutes). One email can have
    one unpaid checkout at a time, and one internet address three, so nobody can hold a tier hostage.
-2. The fan is sent to Square's checkout page. Card data never touches our server.
-3. Square calls our webhook when the payment completes. The order is marked paid, the tickets
-   become valid, Square's fee is recorded, and the tickets are emailed.
-   If the fan returns before the webhook, the order page asks Square directly.
+2. The card form appears in the same box on the event page, with a countdown for the hold. It is
+   Square's own form (Web Payments SDK): Square turns the card into a one-time token, and our
+   server charges that token. Card numbers never touch our server. A declined card keeps the hold,
+   so the fan can try another; "Change tickets" gives the hold back.
+3. When the payment goes through, the order is marked paid, the tickets become valid, Square's fee
+   is recorded, the tickets are emailed, and the fan lands on their order page. Square's webhook
+   reports the same payment too, as a backup.
 4. At the door each QR code works once.
 
 Overselling: holds are checked again after they are written, and released if a tier went over.
@@ -55,13 +58,14 @@ Plain settings (`SITE_URL`, `SQUARE_ENVIRONMENT`, `EMAIL_FROM`) are set per site
 | `SQUARE_ENVIRONMENT` | `production`, or `sandbox` for testing with Square's test cards. `fake` is only for local development and CI, and also needs `ALLOW_FAKE_PAYMENTS=1` and a localhost `SITE_URL`. |
 | `SQUARE_ACCESS_TOKEN` | Square Developer dashboard → your application → Credentials. |
 | `SQUARE_LOCATION_ID` | Square Developer dashboard → Locations. Use the location your door sales use, so everything lands in one place. |
+| `SQUARE_APPLICATION_ID` | Square Developer dashboard → Credentials → Application ID. The card form needs it; it is public by design. |
 | `SQUARE_WEBHOOK_SIGNATURE_KEY` | Square Developer dashboard → Webhooks → add a subscription for `payment.created`, `payment.updated`, `refund.created` and `refund.updated` with URL `SITE_URL/api/square/webhook`, then copy its signature key. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Ticket emails via [Resend](https://resend.com). `EMAIL_FROM` must be on a domain verified in Resend. Without a key, emails are only written to the server log. |
 
 Test with `SQUARE_ENVIRONMENT=sandbox` and Square's sandbox credentials on the dev site before
 switching production on.
 
-## Square setup, step by step
+## Square and email setup, step by step
 
 Square gives every app two separate sets of keys: **Sandbox** (test money, used by
 dev.cirquewhis.com) and **Production** (real money, used by cirquewhis.com). The dev site is
@@ -71,7 +75,8 @@ already set to `SQUARE_ENVIRONMENT=sandbox` in `wrangler.jsonc`, so only the key
    Cirque's Square account, then **Applications → +** and name it "Cirque website".
 2. **Sandbox keys (dev site).** Open the app and switch the toggle at the top to **Sandbox**.
    - **Credentials:** copy the *Sandbox access token* into the GitHub secret
-     `SQUARE_ACCESS_TOKEN_DEV`.
+     `SQUARE_ACCESS_TOKEN_DEV`, and the *Sandbox application ID* (starts `sandbox-`) into
+     `SQUARE_APPLICATION_ID_DEV`.
    - **Locations:** copy the test location's ID into `SQUARE_LOCATION_ID_DEV`.
    - **Webhooks → Subscriptions → Add subscription:** URL
      `https://dev.cirquewhis.com/api/square/webhook`, the newest API version, events
@@ -89,15 +94,16 @@ already set to `SQUARE_ENVIRONMENT=sandbox` in `wrangler.jsonc`, so only the key
    up the new secrets.
 
 **Making a test purchase on dev:** add a tier to an event in the dev admin, buy a ticket on the dev
-site, and on Square's sandbox checkout page press **Test Payment**. Sandbox pages don't take card
-numbers; that button simulates the fan paying. You land back on the order page, the webhook marks it
-paid, and the email arrives. Square's sandbox seller dashboard (Developer Console → Sandbox test
+site, and pay with Square's test card **4111 1111 1111 1111**, any future expiry date, CVV **111**
+and a real-looking postal code (e.g. V8E 0A1). Sandbox only accepts test cards, never real ones. To
+see a decline, use card 4000 0000 0000 0002. After paying you land on the order page and the email
+arrives. Square's sandbox seller dashboard (Developer Console → Sandbox test
 accounts → Open in Square Dashboard) shows the test payments, and refunds made there flow into the
 site's accounts like real ones.
 
-**Going live:** repeat step 2 with the toggle on **Production**: the production access token and
+**Going live:** repeat step 2 with the toggle on **Production**: the production access token and application ID,
 your real location (the one the door card reader uses), saved as the `_PRODUCTION` secrets, and a
-webhook to `https://cirquewhis.com/api/square/webhook` (no Access bypass needed). Square suggests a
+webhook to `https://cirquewhis.com/api/square/webhook` (no Access bypass needed). Square's staff advise a
 final check with one real card purchase: add a $1 tier, buy one ticket, refund it from the order
 page, then untick the tier's Active box.
 
@@ -108,6 +114,6 @@ page, then untick the tier's Active box.
 - `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
 - `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`,
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
-- `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, order page, QR images.
+- `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, card form, order page, QR images.
 - `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
 - `src/components/admin/*`: accounts page, order buttons, sidebar links.
