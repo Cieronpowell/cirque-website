@@ -12,6 +12,7 @@ import type { GetPlatformProxyOptions } from 'wrangler'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Events } from './collections/Events'
+import { DJs } from './collections/DJs'
 import { Gallery } from './collections/Gallery'
 import { Merch } from './collections/Merch'
 import { Pages } from './collections/Pages'
@@ -79,6 +80,7 @@ export default buildConfig({
   },
   collections: [
     Events,
+    DJs,
     Pages,
     Gallery,
     Merch,
