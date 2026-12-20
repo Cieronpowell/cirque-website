@@ -12,6 +12,7 @@ export const leftLinks = [
   { href: '/about', label: 'About' },
 ]
 export const rightLinks = [
+  { href: '/djs', label: 'DJs' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/merch', label: 'Merch' },
 ]

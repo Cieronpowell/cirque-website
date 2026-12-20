@@ -1,0 +1,80 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+import { DJCard } from '@/components/DJCard'
+import { DJLinks } from '@/components/DJLinks'
+import { Lineup } from '@/components/Lineup'
+import { isActive, rightLinks } from '@/components/SiteHeader'
+import type { Dj } from '@/payload-types'
+
+vi.mock('next/image', () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
+}))
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
+
+const dj: Dj = {
+  id: 7,
+  name: 'DJ Ringmaster',
+  slug: 'dj-ringmaster',
+  genres: ['House', 'Disco'],
+  shortBio: 'Whistler’s loudest top hat.',
+  updatedAt: '',
+  createdAt: '',
+}
+
+describe('DJCard', () => {
+  it('shows name, genres and short bio, and links to the profile', () => {
+    render(<DJCard dj={dj} />)
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/djs/dj-ringmaster')
+    expect(screen.getByRole('heading', { name: 'DJ Ringmaster' })).toBeTruthy()
+    expect(screen.getByText('House · Disco')).toBeTruthy()
+    expect(screen.getByText('Whistler’s loudest top hat.')).toBeTruthy()
+    expect(screen.queryByText('Resident')).toBeNull()
+  })
+  it('uses the photo, falling back to the DJ name for alt text, and badges residents', () => {
+    render(
+      <DJCard dj={{ ...dj, resident: true, photo: { id: 1, alt: '', url: '/dj.jpg', updatedAt: '', createdAt: '' } }} />,
+    )
+    expect(screen.getByAltText('DJ Ringmaster').getAttribute('src')).toBe('/dj.jpg')
+    expect(screen.getByText('Resident')).toBeTruthy()
+  })
+})
+
+describe('DJLinks', () => {
+  it('renders a labelled link for each filled-in network, opening in a new tab', () => {
+    render(<DJLinks name="DJ Ringmaster" links={{ soundcloud: 'https://soundcloud.com/x', mixcloud: 'https://mixcloud.com/x' }} />)
+    const sc = screen.getByRole('link', { name: 'DJ Ringmaster on SoundCloud' })
+    expect(sc.getAttribute('href')).toBe('https://soundcloud.com/x')
+    expect(sc.getAttribute('rel')).toContain('noopener')
+    expect(screen.getByRole('link', { name: 'DJ Ringmaster on Mixcloud' })).toBeTruthy()
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+  })
+  it('renders nothing without links', () => {
+    const { container } = render(<DJLinks name="x" links={{}} />)
+    expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('Lineup', () => {
+  it('links DJs with profiles, then lists other artists by name', () => {
+    render(<Lineup djs={[dj]} others={[{ id: 'a', name: 'Guest MC' }]} />)
+    expect(screen.getByRole('heading', { name: 'Lineup' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /DJ Ringmaster/ }).getAttribute('href')).toBe('/djs/dj-ringmaster')
+    expect(screen.getByText('Guest MC')).toBeTruthy()
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(items[0]).toContain('DJ Ringmaster')
+    expect(items[1]).toBe('Guest MC')
+  })
+  it('skips unpopulated DJs and renders nothing for an empty lineup', () => {
+    const { container } = render(<Lineup djs={[3]} others={[]} />)
+    expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('navigation', () => {
+  it('has a DJs link that stays active on profile pages', () => {
+    expect(rightLinks.map((l) => l.href)).toContain('/djs')
+    expect(isActive('/djs/dj-ringmaster', '/djs')).toBe(true)
+  })
+})

@@ -14,6 +14,7 @@ export async function SiteFooter() {
         </div>
         <nav aria-label="Footer" className="tracked flex flex-wrap justify-center gap-6 text-xs">
           <Link href="/events">Events</Link>
+          <Link href="/djs">DJs</Link>
           <Link href="/about">About</Link>
           <Link href="/gallery">Gallery</Link>
           <Link href="/merch">Merch</Link>
