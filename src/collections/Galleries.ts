@@ -1,6 +1,10 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 
 import { adminOnly } from '../lib/ticketing/access'
+
+const publicGalleryWhere: Where = {
+  or: [{ event: { exists: false } }, { 'event._status': { equals: 'published' } }],
+}
 
 export const Galleries: CollectionConfig = {
   slug: 'galleries',
@@ -12,7 +16,13 @@ export const Galleries: CollectionConfig = {
       'Photo galleries. One is created automatically for every published event: open it after the night and add photos. ' +
       'A gallery shows on the Gallery page and at the bottom of its event page once it has photos.',
   },
-  access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
+  access: {
+    // The public sees galleries of published events (or with no event), never a draft event's photos.
+    read: ({ req }) => (req.user ? true : publicGalleryWhere),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
+  },
   defaultSort: '-createdAt',
   fields: [
     { name: 'title', type: 'text', required: true },
