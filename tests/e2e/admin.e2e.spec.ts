@@ -40,9 +40,10 @@ test.describe('Admin panel', () => {
     await page.goto('/events')
     await expect(page.getByText(title)).toBeVisible()
 
-    // Publishing it created its photo gallery, ready for photos.
+    // Its photo gallery only arrives once the event has ended.
     await page.goto('/admin/collections/galleries')
-    await expect(page.getByRole('link', { name: title })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Galleries')
+    await expect(page.getByRole('link', { name: title })).toHaveCount(0)
   })
 
   test('a DJ added in the admin gets a profile and appears on the DJs page', async () => {
@@ -87,6 +88,11 @@ test.describe('Public API privacy (no login)', () => {
 
   test('event version history is private', async ({ request }) => {
     expect((await request.get('/api/events/versions')).status()).toBe(403)
+  })
+
+  test('the gallery job endpoint refuses callers without the job token', async ({ request }) => {
+    const res = await request.post('/api/cron/galleries', { headers: { authorization: 'Cron guess' } })
+    expect(res.status()).toBe(401)
   })
 
   test('GraphQL is switched off', async ({ request }) => {

@@ -29,7 +29,8 @@ export const Events: CollectionConfig = {
   },
   versions: { drafts: true },
   hooks: {
-    // Every published event gets a gallery, ready for photos after the night.
+    // An event gets its gallery once it has ended: here when a past event is published or edited,
+    // otherwise from the hourly job (createGalleriesForEndedEvents).
     afterChange: [
       async ({ doc, req }) => {
         // A gallery problem must never stop an event being published; it can be added by hand.

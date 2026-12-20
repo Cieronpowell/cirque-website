@@ -30,6 +30,11 @@ export function pastWhere(now?: Date): Where {
   }
 }
 
+/** Whether an event is over, by the same rule as pastWhere: its end (or start) is before the cutoff. */
+export function hasEnded(event: { date: string; endDate?: string | null }, now?: Date) {
+  return (event.endDate || event.date) < upcomingCutoff(now)
+}
+
 type Sortable = { date: string; featured?: boolean | null }
 
 /** Featured events first, then by date. Used for the homepage Upcoming row. */
