@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { ArrowIcon } from '@/components/Icons'
+import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
@@ -38,16 +39,7 @@ export default async function EventPage({ params }: Props) {
           <div>
             {event.summary && <p className="mb-6 text-xl">{event.summary}</p>}
             <RichText data={event.description} />
-            {event.lineup && event.lineup.length > 0 && (
-              <>
-                <h2 className="mb-3 mt-10 font-display text-3xl text-circus">Lineup</h2>
-                <ul className="tracked space-y-2 text-lg font-bold">
-                  {event.lineup.map((a) => (
-                    <li key={a.id ?? a.name}>{a.name}</li>
-                  ))}
-                </ul>
-              </>
-            )}
+            <Lineup djs={event.djs} others={event.lineup} />
           </div>
           <aside className="space-y-6">
             {img && (
