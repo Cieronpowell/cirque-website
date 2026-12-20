@@ -3,11 +3,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { ArrowIcon } from '@/components/Icons'
+import { GalleryPhotos } from '@/components/GalleryPhotos'
 import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
-import { getClient, getEventBySlug } from '@/lib/data'
+import { getClient, getEventBySlug, getEventGallery } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
@@ -28,7 +29,7 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound()
   const img = mediaOf(event.image)
   const payload = await getClient()
-  const tiers = await eventTiers(payload, event)
+  const [tiers, gallery] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id)])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
 
   return (
@@ -81,6 +82,19 @@ export default async function EventPage({ params }: Props) {
           </aside>
         </div>
       </article>
+      {gallery && (
+        <section id="gallery" aria-labelledby="gallery-heading" className="scroll-mt-24 bg-ink px-6 py-16">
+          <div className="mx-auto max-w-6xl">
+            <h2 id="gallery-heading" className="mb-8 text-center font-display text-4xl text-cream">
+              Photos
+            </h2>
+            <GalleryPhotos photos={gallery.photos} title={event.title} />
+            {gallery.photographer && (
+              <p className="tracked mt-6 text-center text-xs text-cream/60">Photos by {gallery.photographer}</p>
+            )}
+          </div>
+        </section>
+      )}
     </>
   )
 }
