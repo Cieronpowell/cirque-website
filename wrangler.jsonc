@@ -2,11 +2,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Production, deployed from `master` by .github/workflows/deploy.yml
   "name": "cirque-website",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.ts",
   "compatibility_date": "2025-08-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Hourly: create photo galleries for events that have just ended (custom-worker.ts).
+  "triggers": { "crons": ["0 * * * *"] },
   // Served only on the real domain (custom domains are created on deploy).
   "routes": [
     { "pattern": "cirquewhis.com", "custom_domain": true },
@@ -61,6 +63,7 @@
     // Its own database and bucket, so testing never touches live content.
     "dev": {
       "name": "cirque-website-dev",
+      "triggers": { "crons": ["0 * * * *"] },
       // Behind Cloudflare Access. No workers.dev or preview URLs, so Access can't be bypassed.
       "routes": [{ "pattern": "dev.cirquewhis.com", "custom_domain": true }],
       "workers_dev": false,
