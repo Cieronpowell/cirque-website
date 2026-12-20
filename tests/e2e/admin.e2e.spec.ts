@@ -20,7 +20,7 @@ test.describe('Admin panel', () => {
 
   test('dashboard lists the Cirque collections', async () => {
     await page.goto('/admin')
-    for (const name of ['Events', 'Pages', 'Gallery', 'Merch', 'Signups', 'Site settings']) {
+    for (const name of ['Events', 'DJs', 'Pages', 'Gallery', 'Merch', 'Signups', 'Site settings']) {
       await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible()
     }
   })
@@ -39,6 +39,21 @@ test.describe('Admin panel', () => {
 
     await page.goto('/events')
     await expect(page.getByText(title)).toBeVisible()
+  })
+
+  test('a DJ added in the admin gets a profile and appears on the DJs page', async () => {
+    const name = `E2E Admin DJ ${Date.now()}`
+    await page.goto('/admin/collections/djs/create')
+    await page.locator('#field-name').fill(name)
+    await page.locator('#field-shortBio').fill('Made in the admin.')
+    await page.locator('#field-links__soundcloud').fill('https://soundcloud.com/e2e-admin')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.waitForURL(/\/admin\/collections\/djs\/\d+/)
+
+    await page.goto('/djs')
+    await page.getByTestId('dj-card').filter({ hasText: name }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+    await expect(page.getByRole('link', { name: `${name} on SoundCloud` })).toBeVisible()
   })
 
 })

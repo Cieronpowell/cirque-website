@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     events: Event;
+    djs: Dj;
     pages: Page;
     gallery: Gallery;
     merch: Merch;
@@ -87,6 +88,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     events: EventsSelect<false> | EventsSelect<true>;
+    djs: DjsSelect<false> | DjsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     gallery: GallerySelect<false> | GallerySelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
@@ -178,6 +180,13 @@ export interface Event {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Pick DJs from the DJs list, in set order. Each links to their profile.
+   */
+  djs?: (number | Dj)[] | null;
+  /**
+   * Names without a DJ profile. They're listed after the DJs above.
+   */
   lineup?:
     | {
         name: string;
@@ -212,6 +221,62 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * DJ profiles. Each one gets its own page and appears on the DJs page. Add them to an event under Lineup.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "djs".
+ */
+export interface Dj {
+  id: number;
+  /**
+   * Stage name, as it should appear on the site.
+   */
+  name: string;
+  /**
+   * Used in the URL. Leave blank to generate it.
+   */
+  slug?: string | null;
+  photo?: (number | null) | Media;
+  /**
+   * Type a genre and press Enter, e.g. House, Techno, Drum & Bass.
+   */
+  genres?: string[] | null;
+  basedIn?: string | null;
+  /**
+   * Residents are listed first and get a badge.
+   */
+  resident?: boolean | null;
+  /**
+   * One or two lines for the DJs page.
+   */
+  shortBio?: string | null;
+  bio?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  links?: {
+    instagram?: string | null;
+    soundcloud?: string | null;
+    spotify?: string | null;
+    mixcloud?: string | null;
+    residentAdvisor?: string | null;
+    website?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Simple content pages. The page with slug "about" is the About page.
@@ -549,6 +614,10 @@ export interface PayloadLockedDocument {
         value: number | Event;
       } | null)
     | ({
+        relationTo: 'djs';
+        value: number | Dj;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -649,6 +718,7 @@ export interface EventsSelect<T extends boolean = true> {
   image?: T;
   summary?: T;
   description?: T;
+  djs?: T;
   lineup?:
     | T
     | {
@@ -660,6 +730,32 @@ export interface EventsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "djs_select".
+ */
+export interface DjsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  photo?: T;
+  genres?: T;
+  basedIn?: T;
+  resident?: T;
+  shortBio?: T;
+  bio?: T;
+  links?:
+    | T
+    | {
+        instagram?: T;
+        soundcloud?: T;
+        spotify?: T;
+        mixcloud?: T;
+        residentAdvisor?: T;
+        website?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
