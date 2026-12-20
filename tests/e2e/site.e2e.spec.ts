@@ -14,9 +14,11 @@ test.describe('Public site', () => {
     await page.goto('/')
     await expect(page).toHaveTitle(/Cirque Whistler/)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Cirque')
-    for (const name of ['Club Nights', 'Festival', 'Promotions', 'Events']) {
+    for (const name of ['Underground Events', 'Summer Series', 'Guest DJs', 'Pop Ups']) {
       await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
     }
+    // The old "Music ✶ Events ✶ Promotions ✶ Whistler" strip is gone.
+    await expect(page.getByText('Music', { exact: true })).toHaveCount(0)
     const cards = page.getByTestId('event-card')
     await expect(cards).toHaveCount(3)
     await expect(page.getByText('E2E Secret Draft')).toHaveCount(0)
@@ -41,7 +43,7 @@ test.describe('Public site', () => {
 
   test('events page filters by category', async ({ page }) => {
     await page.goto('/events')
-    await page.getByRole('navigation', { name: 'Filter events' }).getByRole('link', { name: 'Festival' }).click()
+    await page.getByRole('navigation', { name: 'Filter events' }).getByRole('link', { name: 'Summer Series' }).click()
     await expect(page).toHaveURL(/category=festival/)
     await expect(page.getByText('E2E Festival')).toBeVisible()
     await expect(page.getByText('E2E Club Night')).toHaveCount(0)
@@ -92,11 +94,31 @@ test.describe('Public site', () => {
     await expect(page.getByRole('region', { name: `Catch ${e2eDJs[0].name} at` })).not.toContainText(e2ePastEvent.title)
 
     const photos = page.getByRole('region', { name: 'Photos' })
+    await expect(photos).toContainText('25 photos')
+    await expect(photos.getByTestId('dj-photo')).toHaveCount(24)
+    // Newest first: the gallery photo leads page 1, with its caption on hover and its event linked.
+    await expect(photos.getByTestId('dj-photo').first().getByAltText(e2ePhoto.alt)).toBeVisible()
+    await expect(photos.getByRole('link', { name: `Open photo: ${e2ePhoto.caption}` })).toHaveAttribute(
+      'title',
+      `${e2ePhoto.caption} · ${e2ePastEvent.title}`,
+    )
+
+    const pages = photos.getByRole('navigation', { name: 'Photo pages' })
+    await expect(pages).toContainText('Page 1 of 2')
+    await pages.getByRole('link', { name: 'Older' }).click()
+    await expect(page).toHaveURL(/\?photos=2#photos$/)
+    await expect(pages).toContainText('Page 2 of 2')
     await expect(photos.getByTestId('dj-photo')).toHaveCount(1)
-    await expect(photos.getByAltText(e2ePhoto.alt)).toBeVisible()
-    await expect(photos).toContainText(e2ePhoto.caption)
+    await pages.getByRole('link', { name: 'Newer' }).click()
+    await expect(pages).toContainText('Page 1 of 2')
+
     await photos.getByRole('link', { name: e2ePastEvent.title }).click()
     await expect(page).toHaveURL(`/events/${e2ePastEvent.slug}`)
+  })
+
+  test('an out-of-range photo page shows the last page instead of an empty grid', async ({ page }) => {
+    await page.goto(`/djs/${e2eDJs[0].slug}?photos=99`)
+    await expect(page.getByRole('navigation', { name: 'Photo pages' })).toContainText('Page 2 of 2')
   })
 
   test('Gallery page lists event galleries that link back to their event photos', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { djLinks, photoContexts, populated, sortDJs } from '@/lib/djs'
+import { djLinks, parsePage, photoContexts, populated, sortDJs } from '@/lib/djs'
 
 describe('djLinks', () => {
   it('returns filled-in links in display order and trims them', () => {
@@ -74,5 +74,18 @@ describe('photoContexts', () => {
 
   it('returns nothing for no photos', () => {
     expect(photoContexts([], gallery, events)).toEqual([])
+  })
+})
+
+describe('parsePage', () => {
+  it('reads a positive whole page number', () => {
+    expect(parsePage('3')).toBe(3)
+    expect(parsePage(['2', '5'])).toBe(2)
+  })
+  it('falls back to page 1 for missing, zero, negative, fractional or junk values', () => {
+    for (const v of [undefined, '', '0', '-1', '1.5', 'abc', '1e3x']) expect(parsePage(v)).toBe(1)
+  })
+  it('caps silly page numbers', () => {
+    expect(parsePage('99999999')).toBe(10_000)
   })
 })
