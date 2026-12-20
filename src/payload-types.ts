@@ -319,7 +319,7 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Photo galleries. One is created automatically for every published event: open it after the night and add photos. A gallery shows on the Gallery page and at the bottom of its event page once it has photos.
+ * Photo galleries. One is created automatically for each published event once it has ended: open it and add photos. A gallery shows on the Gallery page and at the bottom of its event page once it has photos.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "galleries".

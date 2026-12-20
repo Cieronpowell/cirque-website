@@ -1,17 +1,20 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import type { Event, Gallery, Media } from '@/payload-types'
+import { hasEnded, pastWhere } from './eventQueries'
 
 /**
- * Makes sure a published event has a gallery. Safe to call on every save: it does nothing when the
- * event is a draft or already has one. Returns the gallery it created, or null.
+ * Makes sure a published event that has ended has a gallery. Safe to call on every save: it does
+ * nothing for drafts, events still to come, or events that already have one. Returns the gallery
+ * it created, or null.
  */
 export async function ensureEventGallery(
   payload: Payload,
-  event: Pick<Event, 'id' | 'title' | '_status'>,
+  event: Pick<Event, 'id' | 'title' | '_status' | 'date' | 'endDate'>,
   req?: PayloadRequest,
+  now?: Date,
 ) {
-  if (event._status !== 'published') return null
+  if (event._status !== 'published' || !hasEnded(event, now)) return null
   const existing = await payload.find({
     collection: 'galleries',
     where: { event: { equals: event.id } },
@@ -21,6 +24,37 @@ export async function ensureEventGallery(
   })
   if (existing.totalDocs) return null
   return payload.create({ collection: 'galleries', data: { title: event.title, event: event.id }, req })
+}
+
+/**
+ * Creates galleries for published events that have ended and don't have one yet. Run hourly by
+ * the Worker's scheduled job. Only looks at the most recent past events, which is all that can be
+ * new since the last run. Returns the ids of the events it made galleries for.
+ */
+export async function createGalleriesForEndedEvents(payload: Payload, now?: Date, limit = 50) {
+  const past = await payload.find({
+    collection: 'events',
+    where: { and: [{ _status: { equals: 'published' } }, pastWhere(now)] },
+    sort: '-date',
+    limit,
+    depth: 0,
+  })
+  if (!past.docs.length) return []
+  const ids = past.docs.map((e) => e.id)
+  const have = await payload.find({
+    collection: 'galleries',
+    where: { event: { in: ids } },
+    limit: ids.length,
+    depth: 0,
+  })
+  const covered = new Set(have.docs.map((g) => (typeof g.event === 'object' ? g.event?.id : g.event)))
+  const created: number[] = []
+  for (const ev of past.docs) {
+    if (covered.has(ev.id)) continue
+    await payload.create({ collection: 'galleries', data: { title: ev.title, event: ev.id } })
+    created.push(ev.id)
+  }
+  return created
 }
 
 type Photos = Gallery['photos']
