@@ -121,6 +121,26 @@ test.describe('Public site', () => {
     await expect(page.getByRole('navigation', { name: 'Photo pages' })).toContainText('Page 2 of 2')
   })
 
+  test('Gallery page lists event galleries that link back to their event photos', async ({ page }) => {
+    await page.goto('/gallery')
+    const card = page.getByTestId('gallery-card').filter({ hasText: e2ePastEvent.title })
+    await expect(card).toHaveCount(1)
+    await expect(card).toContainText('1 photo')
+    // Upcoming events have empty galleries, which stay hidden.
+    await expect(page.getByTestId('gallery-card').filter({ hasText: e2eEvents[0].title })).toHaveCount(0)
+    await card.click()
+    await expect(page).toHaveURL(`/events/${e2ePastEvent.slug}#gallery`)
+    const photos = page.getByRole('region', { name: 'Photos' })
+    await expect(photos.getByAltText(e2ePhoto.alt)).toBeVisible()
+    await expect(photos).toContainText(e2ePhoto.caption)
+  })
+
+  test('an event with no photos yet has no Photos section', async ({ page }) => {
+    await page.goto(`/events/${e2eEvents[0].slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eEvents[0].title)
+    await expect(page.getByRole('region', { name: 'Photos' })).toHaveCount(0)
+  })
+
   test('a DJ with no past shows or photos has neither section', async ({ page }) => {
     await page.goto(`/djs/${e2eDJs[1].slug}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eDJs[1].name)

@@ -70,7 +70,7 @@ export interface Config {
     events: Event;
     djs: Dj;
     pages: Page;
-    gallery: Gallery;
+    galleries: Gallery;
     merch: Merch;
     subscribers: Subscriber;
     media: Media;
@@ -90,7 +90,7 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     djs: DjsSelect<false> | DjsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
-    gallery: GallerySelect<false> | GallerySelect<true>;
+    galleries: GalleriesSelect<false> | GalleriesSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -319,18 +319,30 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Photos shown on the Gallery page, newest first.
+ * Photo galleries. One is created automatically for every published event: open it after the night and add photos. A gallery shows on the Gallery page and at the bottom of its event page once it has photos.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gallery".
+ * via the `definition` "galleries".
  */
 export interface Gallery {
   id: number;
-  image: number | Media;
-  caption?: string | null;
+  title: string;
+  /**
+   * The event these photos are from. Each event has one gallery.
+   */
   event?: (number | null) | Event;
-  takenAt?: string | null;
+  /**
+   * Shown on the Gallery page. Leave empty to use the first photo.
+   */
+  cover?: (number | null) | Media;
   photographer?: string | null;
+  photos?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -628,7 +640,7 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
-        relationTo: 'gallery';
+        relationTo: 'galleries';
         value: number | Gallery;
       } | null)
     | ({
@@ -779,14 +791,20 @@ export interface PagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gallery_select".
+ * via the `definition` "galleries_select".
  */
-export interface GallerySelect<T extends boolean = true> {
-  image?: T;
-  caption?: T;
+export interface GalleriesSelect<T extends boolean = true> {
+  title?: T;
   event?: T;
-  takenAt?: T;
+  cover?: T;
   photographer?: T;
+  photos?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
