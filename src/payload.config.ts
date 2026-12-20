@@ -26,6 +26,7 @@ import { Tickets } from './collections/ticketing/Tickets'
 import { LedgerEntries } from './collections/ticketing/LedgerEntries'
 import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
+import { galleryEndpoints } from './lib/galleryEndpoints'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -95,7 +96,7 @@ export default buildConfig({
     LedgerEntries,
   ],
   globals: [SiteSettings, TicketingSettings],
-  endpoints: ticketingEndpoints,
+  endpoints: [...ticketingEndpoints, ...galleryEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
