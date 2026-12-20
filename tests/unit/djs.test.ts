@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { djLinks, populated, sortDJs } from '@/lib/djs'
+import { djLinks, photoContexts, populated, sortDJs } from '@/lib/djs'
 
 describe('djLinks', () => {
   it('returns filled-in links in display order and trims them', () => {
@@ -39,5 +39,40 @@ describe('populated', () => {
   it('keeps documents and drops bare ids and nulls', () => {
     expect(populated([1, { id: 2 }, null, { id: 3 }])).toEqual([{ id: 2 }, { id: 3 }])
     expect(populated(null)).toEqual([])
+  })
+})
+
+describe('photoContexts', () => {
+  const media = [
+    { id: 1, url: '/a.jpg', alt: 'On the decks', width: 800, height: 600 },
+    { id: 2, url: '/b.jpg', alt: '' },
+    { id: 3, url: '/c.jpg', alt: 'Poster' },
+    { id: 4, url: null, alt: 'Missing file' },
+  ]
+  const gallery = [
+    { image: 1, caption: 'Peak time', event: { title: 'Cirque Takeover', slug: 'cirque-takeover' } },
+    { image: { id: 2, url: '/b.jpg' }, caption: 'Crowd shot', event: 99 },
+  ]
+  const events = [{ title: 'Big Top NYE', slug: 'big-top-nye', image: 3 }]
+
+  it('adds the gallery caption and event, falling back to the event that uses the photo', () => {
+    const out = photoContexts(media, gallery, events)
+    expect(out.map((p) => p.id)).toEqual([1, 2, 3])
+    expect(out[0]).toEqual({
+      id: 1,
+      url: '/a.jpg',
+      alt: 'On the decks',
+      width: 800,
+      height: 600,
+      caption: 'Peak time',
+      event: { title: 'Cirque Takeover', slug: 'cirque-takeover' },
+    })
+    // Unpopulated (e.g. draft) gallery event is not linked; the caption stands in for empty alt text.
+    expect(out[1]).toMatchObject({ alt: 'Crowd shot', caption: 'Crowd shot', event: null })
+    expect(out[2]).toMatchObject({ caption: null, event: { title: 'Big Top NYE', slug: 'big-top-nye' } })
+  })
+
+  it('returns nothing for no photos', () => {
+    expect(photoContexts([], gallery, events)).toEqual([])
   })
 })

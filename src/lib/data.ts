@@ -5,7 +5,7 @@ import { cache } from 'react'
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
 import { defaultCategories, defaultSocials } from './defaults'
-import { sortDJs } from './djs'
+import { photoContexts, sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 
 export const getClient = cache(async () => getPayload({ config }))
@@ -129,4 +129,30 @@ export async function getEventsForDJ(djId: number) {
     payload.find({ collection: 'events', where: { and: [...base, pastWhere()] }, sort: '-date', limit: 12, depth: 1, overrideAccess: false }),
   ])
   return { upcoming: upcoming.docs, past: past.docs }
+}
+
+/** Photos tagged with a DJ, newest first, with the gallery caption and event each one came from. */
+export async function getPhotosOfDJ(djId: number, limit = 48) {
+  const payload = await getClient()
+  const media = await payload.find({
+    collection: 'media',
+    where: { djs: { in: [djId] } },
+    sort: '-createdAt',
+    limit,
+    depth: 0,
+    overrideAccess: false,
+  })
+  if (!media.docs.length) return []
+  const ids = media.docs.map((m) => m.id)
+  const [gallery, events] = await Promise.all([
+    payload.find({ collection: 'gallery', where: { image: { in: ids } }, limit: ids.length, depth: 1, overrideAccess: false }),
+    payload.find({
+      collection: 'events',
+      where: { and: [{ _status: { equals: 'published' } }, { image: { in: ids } }] },
+      limit: ids.length,
+      depth: 0,
+      overrideAccess: false,
+    }),
+  ])
+  return photoContexts(media.docs, gallery.docs, events.docs)
 }
