@@ -13,7 +13,10 @@ export default {
 
   // Creates photo galleries for events that have just ended (wrangler.jsonc → triggers.crons).
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    if (!env.PAYLOAD_SECRET) return
+    if (!env.PAYLOAD_SECRET) {
+      console.warn('Gallery job skipped: PAYLOAD_SECRET is not set')
+      return
+    }
     const site = (env.SITE_URL || 'http://localhost').replace(/\/+$/, '')
     // Goes straight to the handler in this Worker, not over the network.
     const res = await handler.fetch(
