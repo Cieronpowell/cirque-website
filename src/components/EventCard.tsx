@@ -2,8 +2,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import type { Event } from '@/payload-types'
-import { eventDateParts, eventLocation } from '@/lib/format'
+import { eventDateParts } from '@/lib/format'
 import { mediaOf } from '@/lib/media'
+import { locationOf } from '@/lib/venues'
 import { ArrowIcon } from './Icons'
 
 const fallbackBg: Record<Event['category'], string> = {
@@ -44,7 +45,7 @@ export function EventCard({ event }: { event: Event }) {
       <div className="relative flex items-end justify-between gap-4 p-5">
         <div>
           <h3 className="font-display text-xl uppercase leading-tight md:text-2xl">{event.title}</h3>
-          <p className="tracked mt-2 text-xs text-cream/80">{eventLocation(event.venue, event.city)}</p>
+          <p className="tracked mt-2 text-xs text-cream/80">{locationOf(event)}</p>
         </div>
         <ArrowIcon className="h-6 w-6 shrink-0 transition-transform group-hover:translate-x-1" />
       </div>

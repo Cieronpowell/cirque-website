@@ -11,6 +11,7 @@ import { computeTotals, type PriceLine } from './pricing'
 import { checkPromo, normalizePromoCode } from './promo'
 import { cardErrorMessage, processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
 import { DEFAULT_REFUND_POLICY } from '../../globals/TicketingSettings'
+import { placeOf } from '../venues'
 
 export type TicketingDeps = {
   payload: Payload
@@ -532,7 +533,8 @@ export async function sendTicketsEmail(
   orderId: number | string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { payload } = deps
-  const order = await payload.findByID({ collection: 'orders', id: orderId, depth: 1, overrideAccess: true, showHiddenFields: true })
+  // depth 2 so the event's venue comes with it.
+  const order = await payload.findByID({ collection: 'orders', id: orderId, depth: 2, overrideAccess: true, showHiddenFields: true })
   if (order.status !== 'paid' && order.status !== 'comp') return { ok: false, error: 'Only paid orders have tickets to send.' }
   const event = order.event as Event
   const { docs: tickets } = await payload.find({
@@ -548,7 +550,7 @@ export async function sendTicketsEmail(
     orderNumber: order.orderNumber,
     accessToken: order.accessToken,
     buyerName: order.buyerName,
-    event: { title: event.title, date: event.date, venue: event.venue, city: event.city },
+    event: { title: event.title, date: event.date, venue: placeOf(event).name, city: placeOf(event).city },
     tickets: tickets.map((t) => ({ code: t.code, tierName: (t.tier as TicketTier)?.name ?? 'Ticket' })),
     totalCents: toCents(order.total),
     refundPolicy: settings.refundPolicy,
@@ -729,7 +731,8 @@ export async function findOrderByToken(payload: Payload, token: string) {
     collection: 'orders',
     where: { accessToken: { equals: token } },
     limit: 1,
-    depth: 1,
+    // 2 so the event's venue comes with it.
+    depth: 2,
     overrideAccess: true,
   })
   return docs[0] ?? null
