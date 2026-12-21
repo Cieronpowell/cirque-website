@@ -9,21 +9,9 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import type { GetPlatformProxyOptions } from 'wrangler'
 
-import { Users } from './collections/Users'
-import { Media } from './collections/Media'
-import { Events } from './collections/Events'
-import { DJs } from './collections/DJs'
-import { Galleries } from './collections/Galleries'
-import { Merch } from './collections/Merch'
-import { Pages } from './collections/Pages'
-import { Subscribers } from './collections/Subscribers'
+import { collections } from './collections'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
-import { TicketTiers } from './collections/ticketing/TicketTiers'
-import { PromoCodes } from './collections/ticketing/PromoCodes'
-import { Orders } from './collections/ticketing/Orders'
-import { Tickets } from './collections/ticketing/Tickets'
-import { LedgerEntries } from './collections/ticketing/LedgerEntries'
 import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
@@ -61,7 +49,7 @@ const cloudflare =
 
 export default buildConfig({
   admin: {
-    user: Users.slug,
+    user: 'users',
     meta: { titleSuffix: ' · Cirque' },
     // Cieron asked for dark by default (2026-12-21). 'dark' also hides the light/dark switch.
     theme: 'dark',
@@ -85,22 +73,7 @@ export default buildConfig({
     // InvalidConfiguration. 100,000 is the highest count Payload supports that Workers allow.
     passwordHashIterations: 100000,
   },
-  // Order sets the admin menu: Events & DJs, Tickets & sales, Money, Website, People.
-  collections: [
-    Events,
-    DJs,
-    Galleries,
-    TicketTiers,
-    PromoCodes,
-    Orders,
-    Tickets,
-    LedgerEntries,
-    Pages,
-    Merch,
-    Media,
-    Subscribers,
-    Users,
-  ],
+  collections,
   globals: [SiteSettings, TicketingSettings],
   endpoints: [...ticketingEndpoints, ...galleryEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
