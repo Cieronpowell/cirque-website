@@ -16,6 +16,7 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts tests/int",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/run.ts",
+    "seed:sample": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/sample/run.ts --",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts tests/unit",
     "typecheck": "tsc --noEmit",
     "deploy": "pnpm run deploy:database && pnpm run deploy:app",
