@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 
 import { ArrowIcon } from './Icons'
 
@@ -45,6 +45,20 @@ export function SiteHeader() {
   useEffect(() => {
     if (menuRef.current) menuRef.current.open = false
   }, [pathname])
+
+  // Escape closes the menu too.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menuRef.current?.open) menuRef.current.open = false
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Tapping a link closes the menu, even the link for the page you're already on.
+  const closeMenu = (e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a') && menuRef.current) menuRef.current.open = false
+  }
 
   return (
     <header className="absolute inset-x-0 top-0 z-30">
@@ -103,6 +117,7 @@ export function SiteHeader() {
             </summary>
             <nav
               aria-label="Mobile"
+              onClick={closeMenu}
               className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto bg-[radial-gradient(ellipse_at_50%_0%,#3e0e11_0%,#0d0909_70%)] px-8 pb-10 pt-4"
             >
               <ul>

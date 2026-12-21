@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/events/cirque-takeover' }))
@@ -25,5 +25,17 @@ describe('SiteHeader on phones', () => {
   it('labels the menu toggle in words, not just an icon', () => {
     render(<SiteHeader />)
     expect(screen.getByText('Menu')).toBeTruthy()
+  })
+
+  it('closes the menu when a link is tapped, even the current page, and on Escape', () => {
+    const { container } = render(<SiteHeader />)
+    const details = container.querySelector('details')!
+    const menu = screen.getByRole('navigation', { name: 'Mobile', hidden: true })
+    details.open = true
+    fireEvent.click(within(menu).getByRole('link', { name: 'Events', hidden: true }))
+    expect(details.open).toBe(false)
+    details.open = true
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(details.open).toBe(false)
   })
 })
