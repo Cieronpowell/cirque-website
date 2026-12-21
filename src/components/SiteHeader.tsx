@@ -79,7 +79,7 @@ export function SiteHeader() {
       </nav>
 
       {/* Mobile: slim top bar that stays put, with tickets one tap away and a full-screen menu. */}
-      <div className="fixed inset-x-0 top-0 flex h-16 items-center justify-between border-b border-cream/15 bg-ink/90 px-4 backdrop-blur-sm md:hidden">
+      <div className="fixed inset-x-0 top-0 flex h-16 items-center justify-between border-b border-cream/15 bg-ink/95 px-4 md:hidden">
         <Link href="/" className="font-display text-2xl text-cream">
           Cirque
         </Link>

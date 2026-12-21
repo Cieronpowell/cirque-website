@@ -203,6 +203,9 @@ test.describe('Public site', () => {
     await page.goto('/')
     await page.getByText('Menu', { exact: true }).click()
     const menu = page.getByRole('navigation', { name: 'Mobile' })
+    // The open menu covers the whole screen below the top bar, not just the bar itself.
+    const onTop = await page.evaluate(() => !!document.elementFromPoint(195, 700)?.closest('nav[aria-label="Mobile"]'))
+    expect(onTop).toBe(true)
     await menu.getByRole('link', { name: 'Merch' }).click()
     await expect(page).toHaveURL('/merch')
     // The menu closes itself after navigating.
