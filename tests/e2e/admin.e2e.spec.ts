@@ -63,6 +63,23 @@ test.describe('Admin panel', () => {
     await expect(page.getByText(title)).toBeVisible()
   })
 
+  test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {
+    const stamp = Date.now()
+    const venue = `E2E Admin Venue ${stamp}`
+    const title = `E2E Venue Night ${stamp}`
+    await seedVenueEvent({ venue, title })
+
+    await page.goto('/admin/collections/venues')
+    await page.getByRole('link', { name: venue }).click()
+    await expect(page.getByText('Team notes', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('Events here', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(title)).toBeVisible()
+
+    await page.goto('/admin/collections/events')
+    await page.getByRole('link', { name: title }).click()
+    await expect(page.locator('#field-venue')).toContainText(venue)
+  })
+
   test('the event and DJ Overview tabs bring everything together', async () => {
     const stamp = Date.now()
     const dj = `E2E Overview DJ ${stamp}`
@@ -80,23 +97,6 @@ test.describe('Admin panel', () => {
     await overview.getByRole('link', { name: dj }).click()
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await expect(page.getByTestId('dj-overview').getByRole('link', { name: title })).toBeVisible()
-  })
-
-  test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {
-    const stamp = Date.now()
-    const venue = `E2E Admin Venue ${stamp}`
-    const title = `E2E Venue Night ${stamp}`
-    await seedVenueEvent({ venue, title })
-
-    await page.goto('/admin/collections/venues')
-    await page.getByRole('link', { name: venue }).click()
-    await expect(page.getByText('Team notes', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText('Events here', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText(title)).toBeVisible()
-
-    await page.goto('/admin/collections/events')
-    await page.getByRole('link', { name: title }).click()
-    await expect(page.locator('#field-venue')).toContainText(venue)
   })
 
   test('Add an event: pick a DJ, add a new DJ and venue, sell tickets, publish', async () => {

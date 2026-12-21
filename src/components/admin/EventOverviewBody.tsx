@@ -2,8 +2,8 @@ import Link from 'next/link'
 
 import { EVENT_CATEGORIES } from '@/collections/Events'
 import { formatEventDateTime, formatPrice } from '@/lib/format'
-import { venueOf } from '@/lib/venues'
 import { formatCents } from '@/lib/ticketing/money'
+import { venueOf } from '@/lib/venues'
 import { STAGE_LABEL, tierStateLabel, type EventOverview as Data } from '@/lib/admin/eventOverview'
 
 const edit = (collection: string, id: number | string) => `/admin/collections/${collection}/${id}`
@@ -12,10 +12,10 @@ const create = (collection: string) => `/admin/collections/${collection}/create`
 /** Body of the event Overview tab, kept apart from the Payload view so it can be tested alone. */
 export function EventOverviewBody({ data }: { data: Data }) {
   const { event, djs, stage, tiers, money } = data
-  const venue = venueOf(event.venue)
   const category = EVENT_CATEGORIES.find((c) => c.value === event.category)?.label
   const others = (event.lineup ?? []).map((a) => a.name)
   const left = data.capacity - data.sold
+  const venue = venueOf(event.venue)
 
   return (
     <div className="cirque-overview" data-testid="event-overview">
@@ -30,7 +30,9 @@ export function EventOverviewBody({ data }: { data: Data }) {
         {venue && (
           <>
             {' · '}
-            <Link href={edit('venues', venue.id)}>{venue.name}</Link>
+            <Link href={edit('venues', venue.id)} data-testid="event-venue">
+              {venue.name}
+            </Link>
           </>
         )}
       </p>
