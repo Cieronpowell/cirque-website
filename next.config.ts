@@ -1,7 +1,10 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
+import { SECURITY_HEADERS } from './src/lib/securityHeaders'
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => SECURITY_HEADERS,
   images: {
     // Workers can't run Next's image optimizer; images are served straight from R2.
     unoptimized: true,
