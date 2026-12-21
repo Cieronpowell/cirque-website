@@ -116,4 +116,11 @@ describe('what the public and door staff can reach', () => {
     }
   })
 
+  it('emails a password reset link that works', async () => {
+    const send = vi.spyOn(payload.email, 'sendEmail').mockResolvedValue(undefined as never)
+    const token = await payload.forgotPassword({ collection: 'users', data: { email: `admin-${tag}@example.com` } })
+    expect(send).toHaveBeenCalledOnce()
+    expect(String(send.mock.calls[0][0].html)).toMatch(new RegExp(`href="https?://[^/"]+/admin/reset/${token}"`))
+    send.mockRestore()
+  })
 })

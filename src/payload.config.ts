@@ -51,6 +51,8 @@ const cloudflare =
 export default buildConfig({
   admin: {
     user: 'users',
+    // Payload's default picture sends a hash of each person's email to gravatar.com.
+    avatar: 'default',
     meta: { titleSuffix: ' · Cirque' },
     components: {
       // Dark by default; anyone can still pick Light under Account → Theme.
