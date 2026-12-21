@@ -99,6 +99,50 @@ test.describe('Admin panel', () => {
     await expect(page.locator('#field-venue')).toContainText(venue)
   })
 
+  test('Add an event: pick a DJ, add a new DJ and venue, sell tickets, publish', async () => {
+    const stamp = Date.now()
+    const title = `E2E Wizard Night ${stamp}`
+    const venue = `E2E Wizard Room ${stamp}`
+    const known = `E2E Wizard Known DJ ${stamp}`
+    const fresh = `E2E Wizard New DJ ${stamp}`
+    await seedLinkedEvent({ dj: known, title: `E2E Wizard Seed ${stamp}` })
+
+    await page.goto('/admin')
+    await page.goto((await page.getByRole('navigation', { name: 'Shortcuts' }).getByRole('link', { name: '+ Add an event' }).getAttribute('href'))!)
+    await expect(page.getByRole('heading', { name: 'Add an event' })).toBeVisible()
+
+    await page.getByLabel(/What's it called/).fill(title)
+    await page.getByLabel(/Doors open/).fill('2099-12-31T22:00')
+    await page.getByRole('button', { name: '+ New venue' }).click()
+    await page.getByLabel('Venue name').fill(venue)
+    await page.getByRole('button', { name: 'Next: Lineup' }).click()
+
+    await page.getByLabel('Find a DJ').fill(known)
+    await page.getByRole('button', { name: `Add ${known}` }).click()
+    await page.getByRole('button', { name: /They're new/ }).click()
+    await page.getByLabel('DJ name').fill(fresh)
+    await page.getByRole('button', { name: 'Add to lineup' }).click()
+    await page.getByRole('button', { name: 'Next: Tickets' }).click()
+
+    await page.getByLabel('Ticket', { exact: true }).fill('E2E Wizard tier')
+    await page.getByLabel('Price (CAD)').fill('25')
+    await page.getByLabel('How many').fill('100')
+    await page.getByRole('button', { name: 'Next: Check and publish' }).click()
+    await expect(page.getByText('E2E Wizard tier $25 (100)')).toBeVisible()
+    await page.getByRole('button', { name: 'Put it on the website' }).click()
+
+    await page.waitForURL(/\/admin\/collections\/events\/\d+\/overview/)
+    const overview = page.getByTestId('event-overview')
+    await expect(overview.getByTestId('event-stage')).toHaveText('On the website · on sale')
+    await expect(overview.getByRole('link', { name: known })).toBeVisible()
+    await expect(overview.getByRole('link', { name: fresh })).toBeVisible()
+    await expect(overview.getByRole('link', { name: venue })).toBeVisible()
+    await expect(overview.getByTestId('tier-row')).toContainText('E2E Wizard tier')
+
+    await page.goto('/events')
+    await expect(page.getByText(title)).toBeVisible()
+  })
+
   test('an event published in the admin appears on the site', async () => {
     const title = `E2E Admin Event ${Date.now()}`
     await page.goto('/admin/collections/events/create')
