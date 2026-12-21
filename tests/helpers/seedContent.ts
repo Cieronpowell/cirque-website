@@ -107,6 +107,17 @@ export async function seedLinkedEvent({ dj, title }: { dj: string; title: string
   })
 }
 
+/** A draft event a few hours away, so it leads the admin Home's Coming up and Needs you lists. */
+export async function seedDraftTonight(title: string) {
+  const payload = await getPayload({ config })
+  const event = await payload.create({
+    collection: 'events',
+    data: { title, slug: `e2e-${slugPart(title)}`, date: inDays(0.1), venue: 'E2E Hall', category: 'club-nights', _status: 'draft' },
+    draft: true,
+  })
+  return event.id
+}
+
 const slugPart = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 export async function cleanupContent() {
