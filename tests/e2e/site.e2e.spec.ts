@@ -273,4 +273,18 @@ test.describe('Public site', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2ePastEvent.title)
     await expect(page.getByTestId('buy-bar')).toHaveCount(0)
   })
+
+  test('DJ pages fit a phone screen, two prints per row on the list', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/djs')
+    const cards = page.getByTestId('dj-card').filter({ hasText: 'E2E' })
+    const [a, b] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()])
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(20)
+    for (const path of ['/djs', `/djs/${e2eDJs[0].slug}`]) {
+      await page.goto(path)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflow, path).toBeLessThanOrEqual(0)
+    }
+    await expect(page.getByText('Cirque resident')).toBeVisible()
+  })
 })

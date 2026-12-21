@@ -5,37 +5,41 @@ import type { Dj } from '@/payload-types'
 import { mediaOf } from '@/lib/media'
 import { DiscoIcon } from './Icons'
 
-/** A DJ on the DJs page: photo, name, genres and short bio, linking to their profile. */
-export function DJCard({ dj }: { dj: Dj }) {
+/**
+ * A DJ on the DJs page, as a pinned-up photo print: photo, name, genres and short bio, linking to
+ * their profile. Residents get a stamp.
+ */
+export function DJCard({ dj, tilt = 0 }: { dj: Dj; tilt?: number }) {
   const img = mediaOf(dj.photo)
+  const rotate = ['-rotate-1', 'rotate-1', 'rotate-0', '-rotate-2'][tilt % 4]
   return (
     <Link
       href={`/djs/${dj.slug}`}
       data-testid="dj-card"
-      className="group block overflow-hidden rounded-lg bg-cream shadow-md ring-1 ring-sepia/20"
+      className={`group block bg-cream p-2 pb-4 text-[#1c0f0d] shadow-xl transition hover:rotate-0 hover:scale-[1.02] md:p-3 md:pb-5 ${rotate}`}
     >
-      <div className="relative flex aspect-square items-center justify-center bg-night">
+      <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
         {img ? (
           <Image
             src={img.url}
             alt={img.alt || dj.name}
             fill
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover grayscale-[30%] transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
+            sizes="(min-width: 1024px) 25vw, 50vw"
+            className="object-cover grayscale-[40%] contrast-110 transition duration-500 group-hover:grayscale-0"
           />
         ) : (
-          <DiscoIcon className="h-24 w-24 text-paper/60" />
+          <DiscoIcon className="h-16 w-16 text-paper/60 md:h-24 md:w-24" />
         )}
         {dj.resident && (
-          <span className="tracked absolute left-3 top-3 rounded-sm bg-circus px-2 py-1 text-xs text-cream">Resident</span>
+          <span className="stamp absolute right-2 top-2 -rotate-6 bg-cream/90 text-circus">Resident</span>
         )}
       </div>
-      <div className="p-5">
-        <h2 className="font-display text-2xl uppercase leading-tight text-ink group-hover:text-circus">{dj.name}</h2>
+      <div className="px-1 pt-3">
+        <h2 className="font-display text-xl leading-tight group-hover:text-circus md:text-2xl">{dj.name}</h2>
         {dj.genres && dj.genres.length > 0 && (
-          <p className="tracked mt-2 text-xs text-sepia">{dj.genres.join(' · ')}</p>
+          <p className="tracked mt-1 text-[0.65rem] text-sepia md:text-xs">{dj.genres.join(' · ')}</p>
         )}
-        {dj.shortBio && <p className="mt-3 text-sm text-ink/80">{dj.shortBio}</p>}
+        {dj.shortBio && <p className="mt-2 hidden text-sm text-[#1c0f0d]/80 sm:block">{dj.shortBio}</p>}
       </div>
     </Link>
   )
