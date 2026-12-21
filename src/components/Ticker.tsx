@@ -19,7 +19,7 @@ export function Ticker({ items, label = 'News' }: { items: string[]; label?: str
         {row(false)}
         {row(true)}
       </ul>
-      <MotionToggle className="absolute inset-y-0 right-0 bg-oxblood px-3 font-bold text-cream underline" />
+      <MotionToggle icon className="absolute inset-y-0 right-0 bg-oxblood px-3 text-cream" />
     </section>
   )
 }
