@@ -6,6 +6,7 @@ import * as migration_20261220_052638_galleries from './20261220_052638_gallerie
 import * as migration_20261220_071000_galleries_after_event from './20261220_071000_galleries_after_event';
 import * as migration_20261221_032621_venues from './20261221_032621_venues';
 import * as migration_20261221_211111_team_members from './20261221_211111_team_members';
+import * as migration_20261221_233000_brand_name from './20261221_233000_brand_name';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261221_211111_team_members.up,
     down: migration_20261221_211111_team_members.down,
     name: '20261221_211111_team_members'
+  },
+  {
+    up: migration_20261221_233000_brand_name.up,
+    down: migration_20261221_233000_brand_name.down,
+    name: '20261221_233000_brand_name',
   },
 ];
