@@ -825,15 +825,14 @@ export type CheckInResult =
   | { result: 'already'; ticket: Ticket; message: string }
   | { result: 'invalid'; message: string }
 
-/** Door check-in. Optionally limited to one event so a ticket for another night is refused. */
+/** Door check-in, by QR code or by ticket id (from the name lookup). A ticket for another night is refused. */
 export async function checkInTicket(
   payload: Payload,
-  input: { code: string; eventId: number | string; user: Pick<User, 'id'>; now?: Date },
+  input: ({ code: string } | { ticketId: string }) & { eventId: number | string; user: Pick<User, 'id'>; now?: Date },
 ): Promise<CheckInResult> {
-  const code = input.code.trim().toUpperCase()
   const { docs } = await payload.find({
     collection: 'tickets',
-    where: { code: { equals: code } },
+    where: 'code' in input ? { code: { equals: input.code.trim().toUpperCase() } } : { id: { equals: input.ticketId } },
     limit: 1,
     depth: 1,
     overrideAccess: true,

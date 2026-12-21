@@ -14,7 +14,7 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 | Booking fee, GST, refund policy | **Tickets & sales → Ticketing settings**. GST is off until Cirque is registered; when on it's added at checkout. |
 | See or fix an order | **Tickets & sales → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
 | Void a ticket | **Tickets & sales → Tickets**, set its status to Void. |
-| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
+| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Green clears itself after 3 seconds; the others wait for a tap. No QR code? Find the person by name or email on the same page and tap **Let in**. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
 | Costs and other income | **Money → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
 | Profit per event | **Accounts** in the sidebar (`/admin/accounting`). Filter by dates and download a CSV for the accountant. |
 
@@ -175,7 +175,7 @@ download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
 - `src/lib/ticketing/service.ts`: checkout, holds, payment completion, check-in, refunds.
 - `src/lib/ticketing/buyer.ts`: who counts as the same buyer, for per-person limits.
 - `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
-- `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`,
+- `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`, `/api/door/search`,
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
 - `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, card form, order page, QR images.
 - `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
