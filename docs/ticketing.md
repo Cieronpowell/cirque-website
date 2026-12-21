@@ -1,6 +1,6 @@
 # Ticketing and accounts
 
-Cirque sells tickets on its own site. Fans pick tickets and pay by card right on the event page, get QR tickets by
+The Cirque sells tickets on its own site. Fans pick tickets and pay by card right on the event page, get QR tickets by
 email, and door staff scan them with a phone. Everything is managed in the admin at `/admin`.
 
 ## Day to day
@@ -10,7 +10,7 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 | Put an event on sale | **Ticketing → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out or its sale has ended. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
 | Promo codes | **Ticketing → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
-| Booking fee, GST, refund policy | **Ticketing → Ticketing settings**. GST is off until Cirque is registered; when on it's added at checkout. |
+| Booking fee, GST, refund policy | **Ticketing → Ticketing settings**. GST is off until the Cirque is registered; when on it's added at checkout. |
 | See or fix an order | **Ticketing → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
 | Void a ticket | **Ticketing → Tickets**, set its status to Void. |
 | Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
@@ -100,7 +100,7 @@ dev.cirquewhis.com) and **Production** (real money, used by cirquewhis.com). The
 already set to `SQUARE_ENVIRONMENT=sandbox` in `wrangler.jsonc`, so only the keys are needed.
 
 1. **Create the app.** Sign in at [developer.squareup.com](https://developer.squareup.com) with
-   Cirque's Square account, then **Applications → +** and name it "Cirque website".
+   the Cirque's Square account, then **Applications → +** and name it "The Cirque website".
 2. **Sandbox keys (dev site).** Open the app and switch the toggle at the top to **Sandbox**.
    - **Credentials:** copy the *Sandbox access token* into the GitHub secret
      `SQUARE_ACCESS_TOKEN_DEV`, and the *Sandbox application ID* (starts `sandbox-`) into
@@ -145,7 +145,7 @@ Wallet only accepts passes signed with a certificate Apple issued, which needs a
    ```sh
    cd ~/Desktop
    openssl req -new -newkey rsa:2048 -nodes -keyout cirque-wallet.key \
-     -out cirque-wallet.certSigningRequest -subj "/CN=Cirque tickets/C=CA"
+     -out cirque-wallet.certSigningRequest -subj "/CN=The Cirque tickets/C=CA"
    ```
 
 2. **Get the certificate.** In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list/passTypeId),
