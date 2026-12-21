@@ -35,6 +35,13 @@ content. Everyone else is an admin.
    reports the same payment too, as a backup.
 4. At the door each QR code works once.
 
+**Apple Wallet:** on an iPhone, iPad or Mac, each ticket on the order page has an **Add to Apple Wallet**
+link, and the ticket email has one per ticket. The pass shows the same QR code, so the door scanner needs
+no change, and it appears on the Lock Screen around the event. It's only offered once Apple's certificate is
+set up (below). A pass is a copy made when it's added: if the event's time or venue changes later, or the
+ticket is refunded, the pass on the phone doesn't change (a refunded ticket is still refused at the door).
+Adding it again replaces it with the new details.
+
 Overselling: holds are checked again after they are written, and released if a tier went over.
 This works without database transactions, so it's safe on Cloudflare D1.
 A payment that arrives after a hold timed out is honoured if the tickets are still there. If they
@@ -61,6 +68,7 @@ Plain settings (`SITE_URL`, `SQUARE_ENVIRONMENT`, `EMAIL_FROM`) are set per site
 | `SQUARE_APPLICATION_ID` | Square Developer dashboard → Credentials → Application ID. The card form needs it; it is public by design. |
 | `SQUARE_WEBHOOK_SIGNATURE_KEY` | Square Developer dashboard → Webhooks → add a subscription for `payment.created`, `payment.updated`, `refund.created` and `refund.updated` with URL `SITE_URL/api/square/webhook`, then copy its signature key. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Ticket emails via [Resend](https://resend.com). `EMAIL_FROM` must be on a domain verified in Resend. Without a key, emails are only written to the server log. |
+| `APPLE_PASS_CERT`, `APPLE_PASS_KEY` | Apple Wallet passes. See [Apple Wallet setup](#apple-wallet-setup). Without both, Wallet isn't offered. |
 
 Test with `SQUARE_ENVIRONMENT=sandbox` and Square's sandbox credentials on the dev site before
 switching production on.
@@ -107,6 +115,39 @@ webhook to `https://cirquewhis.com/api/square/webhook` (no Access bypass needed)
 final check with one real card purchase: add a $1 tier, buy one ticket, refund it from the order
 page, then untick the tier's Active box.
 
+## Apple Wallet setup
+
+Wallet only accepts passes signed with a certificate Apple issued, which needs a paid
+[Apple Developer Program](https://developer.apple.com/programs/enroll/) membership (yearly). On a Mac:
+
+1. **Make a key and a certificate request.** In Terminal:
+
+   ```sh
+   cd ~/Desktop
+   openssl req -new -newkey rsa:2048 -nodes -keyout cirque-wallet.key \
+     -out cirque-wallet.certSigningRequest -subj "/CN=Cirque tickets/C=CA"
+   ```
+
+2. **Get the certificate.** In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list/passTypeId),
+   add an identifier of type **Pass Type IDs**, e.g. `pass.com.cirquewhis.ticket`. Then under **Certificates → +** pick
+   **Pass Type ID Certificate**, choose that identifier, upload `cirque-wallet.certSigningRequest`, and download the
+   `.cer` file (usually `pass.cer`).
+3. **Save both as GitHub secrets**, for the dev site first:
+   - `APPLE_PASS_CERT_DEV`: run `base64 -i ~/Downloads/pass.cer | pbcopy`, then paste.
+   - `APPLE_PASS_KEY_DEV`: run `pbcopy < ~/Desktop/cirque-wallet.key`, then paste.
+
+   For the live site save the same two values as `APPLE_PASS_CERT_PRODUCTION` and `APPLE_PASS_KEY_PRODUCTION`.
+4. **Redeploy**, open an order on an iPhone and add a ticket. If the link isn't there, the Worker's log says why
+   ("Apple Wallet is off: ...").
+
+Keep `cirque-wallet.key` somewhere private, such as a password manager, and never send it to anyone. The team and pass
+type are read from the certificate. **It runs out after about a year:** the link then disappears, passes already on phones
+keep working, and repeating steps 1 to 3 brings it back.
+
+The link is plain text because Apple forbids home-made versions of its badge. To use the official one, accept Apple's
+artwork licence at [Add to Apple Wallet guidelines](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/),
+download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
+
 ## Code map
 
 - `src/collections/ticketing/*`, `src/globals/TicketingSettings.ts`: CMS data.
@@ -116,4 +157,5 @@ page, then untick the tier's Active box.
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
 - `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, card form, order page, QR images.
 - `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
+- `src/lib/wallet/*`, `src/app/(frontend)/tickets/wallet/[code]`: Apple Wallet passes. `scripts/wallet/images.mjs` redraws their images.
 - `src/components/admin/*`: accounts page, order buttons, sidebar links.
