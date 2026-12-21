@@ -34,3 +34,15 @@ export function formatPrice(amount: number | null | undefined) {
 export function eventLocation(venue?: string | null, city?: string | null) {
   return [venue, city].filter((v) => v && v.trim()).join(' • ')
 }
+
+const CATEGORY_LABELS: Record<string, string> = {
+  'club-nights': 'Underground',
+  festival: 'Summer Series',
+  promotions: 'Guest DJs',
+  events: 'Pop Up',
+}
+
+/** Short label for an event's category, as printed on ticket stubs. */
+export function categoryLabel(category: string | null | undefined) {
+  return (category && CATEGORY_LABELS[category]) || 'Event'
+}
