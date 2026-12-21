@@ -42,7 +42,7 @@ describe('Add an event (server side)', () => {
       base({
         title: `Published ${tag}`,
         lineup: [{ newDj: { name: `Okapi ${tag}`, link: 'https://soundcloud.com/okapi' } }, { id: rae.id }],
-        tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }, { name: 'Tier 1', price: 28, capacity: 150 }] },
+        tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50, maxPerBuyer: 1 }, { name: 'Tier 1', price: 28, capacity: 150 }] },
         publish: true,
       }),
     )
@@ -54,9 +54,9 @@ describe('Add an event (server side)', () => {
     const okapi = event.djs?.[0]
     expect(typeof okapi === 'object' && okapi?.links?.soundcloud).toBe('https://soundcloud.com/okapi')
     const tiers = await payload.find({ collection: 'ticket-tiers', where: { event: { equals: res.id } }, sort: 'sortOrder' })
-    expect(tiers.docs.map((t) => [t.name, t.price, t.capacity, t.sortOrder])).toEqual([
-      ['Early bird', 20, 50, 1],
-      ['Tier 1', 28, 150, 2],
+    expect(tiers.docs.map((t) => [t.name, t.price, t.capacity, t.maxPerBuyer, t.sortOrder])).toEqual([
+      ['Early bird', 20, 50, 1, 1],
+      ['Tier 1', 28, 150, null, 2],
     ])
   })
 

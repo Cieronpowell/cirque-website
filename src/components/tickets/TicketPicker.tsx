@@ -16,6 +16,8 @@ export type PickerTier = {
   /** cents */
   price: number
   remaining: number
+  /** The most one person can buy; null = no limit. */
+  maxPerBuyer?: number | null
   state: 'on-sale' | 'sold-out' | 'not-yet' | 'ended' | 'locked'
   salesStart?: string | null
 }
@@ -124,7 +126,7 @@ function PickerSteps(props: StepProps) {
 
       <ul className="space-y-3">
         {props.tiers.map((t) => {
-          const max = Math.min(t.remaining, props.maxPerOrder)
+          const max = Math.min(t.remaining, props.maxPerOrder, t.maxPerBuyer ?? Infinity)
           return (
             <li
               key={t.id}
@@ -141,6 +143,9 @@ function PickerSteps(props: StepProps) {
                   {formatCents(t.price)}
                   {UNAVAILABLE_LABEL[t.state] && <span className="sr-only"> · {UNAVAILABLE_LABEL[t.state]}</span>}
                 </p>
+                {t.maxPerBuyer && t.state !== 'sold-out' ? (
+                  <p className="text-xs text-sepia">Limit {t.maxPerBuyer} per person</p>
+                ) : null}
               </div>
               {t.state === 'sold-out' && (
                 <span className="stamp shrink-0 -rotate-6 text-circus">Sold out</span>
