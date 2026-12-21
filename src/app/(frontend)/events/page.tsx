@@ -51,7 +51,7 @@ export default async function EventsPage({
                 </div>
                 <div className="mt-4 grid gap-3 md:mt-5 md:gap-4">
                   {g.events.map((e) => (
-                    <EventStub key={e.id} event={e} />
+                    <EventStub key={e.id} event={e} headingLevel={4} />
                   ))}
                 </div>
               </section>

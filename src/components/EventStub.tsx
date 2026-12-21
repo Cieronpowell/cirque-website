@@ -18,7 +18,17 @@ export function sellsTickets(event: Pick<Event, 'ticketUrl' | 'ticketTiers'>) {
  * An event printed as a ticket stub (design 1b): a red date stub on the left, the details in
  * the middle and the call to action on the right (under the details on phones).
  */
-export function EventStub({ event, past = false }: { event: Event; past?: boolean }) {
+export function EventStub({
+  event,
+  past = false,
+  headingLevel = 3,
+}: {
+  event: Event
+  past?: boolean
+  /** Heading level of the title, so it nests under the section it sits in. */
+  headingLevel?: 3 | 4
+}) {
+  const Heading = headingLevel === 4 ? 'h4' : 'h3'
   const d = eventDateParts(event.date)
   const names = lineupNames(event)
   const cta = past ? 'Details' : sellsTickets(event) ? 'Tickets' : 'Details'
@@ -39,7 +49,7 @@ export function EventStub({ event, past = false }: { event: Event; past?: boolea
           {categoryLabel(event.category)}
           {where ? ` · ${where}` : ''}
         </span>
-        <h3 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{event.title}</h3>
+        <Heading className="mt-1 font-display text-2xl leading-tight md:text-3xl">{event.title}</Heading>
         {names.length > 0 && <span className="mt-1 block text-sm leading-snug">{names.join(' · ')}</span>}
         <span className="tracked mt-3 flex justify-end border-t border-dashed border-[#1c0f0d]/35 pt-2 text-[11px] font-bold md:hidden">
           {cta} →

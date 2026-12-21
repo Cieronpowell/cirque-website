@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { currentTier, groupByMonth } from '@/lib/eventDisplay'
+import { currentTier, groupByMonth, isPastEvent } from '@/lib/eventDisplay'
 
 describe('groupByMonth', () => {
   it('groups by the Whistler date, not the UTC one', () => {
@@ -37,5 +37,13 @@ describe('currentTier', () => {
   it('has nothing to show before tickets go on sale', () => {
     expect(currentTier([{ name: 'Early bird', price: 20, state: 'not-yet' }])).toBeNull()
     expect(currentTier([])).toBeNull()
+  })
+})
+
+describe('isPastEvent', () => {
+  it('is true only once the start time has passed', () => {
+    const now = new Date('2026-12-21T12:00:00Z')
+    expect(isPastEvent('2026-12-21T11:59:00Z', now)).toBe(true)
+    expect(isPastEvent('2026-12-21T12:01:00Z', now)).toBe(false)
   })
 })

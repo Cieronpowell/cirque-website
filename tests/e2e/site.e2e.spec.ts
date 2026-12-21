@@ -251,4 +251,26 @@ test.describe('Public site', () => {
     await tickets.click()
     await expect(page).toHaveURL('/events')
   })
+
+  test('event page on a phone: flyer, date stub, external tickets in the bottom bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/events/${e2eEvents[0].slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eEvents[0].title)
+    await expect(page.getByText('Underground · The GLC')).toBeVisible()
+    const info = page.getByTestId('event-info')
+    await expect(info).toContainText('When')
+    await expect(info).toContainText('The GLC • Whistler, BC')
+    const bar = page.getByTestId('buy-bar')
+    await expect(bar).toBeInViewport()
+    await expect(bar.getByRole('link', { name: /Get tickets/ })).toHaveAttribute('href', 'https://example.com/tickets')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  test('past events have no buy bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/events/${e2ePastEvent.slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2ePastEvent.title)
+    await expect(page.getByTestId('buy-bar')).toHaveCount(0)
+  })
 })

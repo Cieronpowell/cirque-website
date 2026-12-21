@@ -35,6 +35,11 @@ describe('EventStub', () => {
     expect(screen.getByText('Tightrope · Fire Dancers')).toBeTruthy()
   })
 
+  it('can nest its title under a month heading', () => {
+    render(<EventStub event={event} headingLevel={4} />)
+    expect(screen.getByRole('heading', { level: 4, name: 'Cirque Takeover' })).toBeTruthy()
+  })
+
   it('says Tickets only when the event sells them', () => {
     const { rerender } = render(<EventStub event={event} />)
     expect(screen.getAllByText('Details →')).toHaveLength(2)

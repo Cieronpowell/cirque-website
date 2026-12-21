@@ -27,3 +27,8 @@ export function currentTier(tiers: TierLike[]): { name: string; price: number } 
   if (tiers.length && tiers.every((t) => t.state === 'sold-out' || t.state === 'ended')) return 'sold-out'
   return null
 }
+
+/** True once an event's start time has passed. */
+export function isPastEvent(date: string, now = new Date()) {
+  return new Date(date).getTime() < now.getTime()
+}
