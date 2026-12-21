@@ -5,12 +5,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 /** After this long in the background, the door page reloads when it's opened again. */
 const STALE_AFTER_MS = 30 * 60_000
 
+const reloadPage = () => window.location.reload()
+
 /**
  * Makes the door scanner work as an app: registers its service worker, and reloads after a long
  * time in the background. A home screen app has no reload button and the phone can keep it frozen
  * for days, so without this it would reopen on last week's event.
  */
-export function DoorApp({ reload = () => window.location.reload() }: { reload?: () => void }) {
+export function DoorApp({ reload = reloadPage }: { reload?: () => void }) {
   useEffect(() => {
     // Scope is /door only, so the public site and the admin are never affected.
     navigator.serviceWorker?.register('/door-sw.js', { scope: '/door' }).catch(() => {
