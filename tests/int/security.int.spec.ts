@@ -109,4 +109,11 @@ describe('what the public and door staff can reach', () => {
     expect(quiet).not.toHaveBeenCalled()
   })
 
+  it('treats impossible report dates as no date', async () => {
+    for (const day of ['0000-00-00', '9999-99-99', '2027-02-31', "1' OR 1=1"]) {
+      const res = await api(`/accounting/export.csv?from=${encodeURIComponent(day)}&to=${encodeURIComponent(day)}`, adminToken)
+      expect(res.status, day).toBe(200)
+    }
+  })
+
 })

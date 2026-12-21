@@ -4,7 +4,7 @@ import { Gutter } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
 
 import { isAdminUser } from '@/lib/ticketing/access'
-import { ACCOUNTING_COLUMNS, accountingReport, isMoneyColumn, type EventSummary } from '@/lib/ticketing/accounting'
+import { ACCOUNTING_COLUMNS, accountingReport, eventDay, isMoneyColumn, type EventSummary } from '@/lib/ticketing/accounting'
 import { formatCents } from '@/lib/ticketing/money'
 
 const one = (v: unknown) => (Array.isArray(v) ? v[0] : v) as string | undefined
@@ -21,7 +21,7 @@ export async function AccountingView({ initPageResult, params, searchParams }: A
   const qs = new URLSearchParams({ ...(report.from ? { from: report.from } : {}), ...(report.to ? { to: report.to } : {}) })
 
   const cell = (r: EventSummary, k: keyof EventSummary) =>
-    isMoneyColumn(k) ? formatCents(r[k] as number) : k === 'date' ? (r.date ? r.date.slice(0, 10) : '') : String(r[k] ?? '')
+    isMoneyColumn(k) ? formatCents(r[k] as number) : k === 'date' ? eventDay(r) : String(r[k] ?? '')
 
   return (
     <DefaultTemplate
