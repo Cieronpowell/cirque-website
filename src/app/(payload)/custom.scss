@@ -618,3 +618,49 @@ button.cirque-button {
   color: var(--theme-text);
   font: inherit;
 }
+
+/* Venue overview: events table and team-notes facts. */
+.cirque-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+
+  th {
+    text-align: left;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--theme-elevation-600);
+    padding: 0 12px 8px 0;
+  }
+
+  td {
+    padding: 12px 12px 12px 0;
+    border-top: 1px solid var(--theme-elevation-150);
+    vertical-align: middle;
+  }
+
+  @media (max-width: 700px) {
+    /* On phones, drop the headliner column so the row still fits. */
+    th:nth-child(3),
+    td:nth-child(3) {
+      display: none;
+    }
+  }
+}
+
+.cirque-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 8px 12px;
+
+  dt {
+    color: var(--theme-elevation-600);
+  }
+
+  dd {
+    margin: 0;
+    white-space: pre-line;
+  }
+}

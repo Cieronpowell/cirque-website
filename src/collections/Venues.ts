@@ -15,6 +15,17 @@ export const Venues: CollectionConfig = {
     group: GROUPS.events,
     useAsTitle: 'name',
     defaultColumns: ['name', 'city', 'capacity', 'updatedAt'],
+    components: {
+      views: {
+        edit: {
+          overview: {
+            Component: '/components/admin/VenueOverview#VenueOverview',
+            path: '/overview',
+            tab: { label: 'Overview', href: '/overview', order: 50 },
+          },
+        },
+      },
+    },
     description: 'Places Cirque puts on events. Each one gets its own page listing what is on there.',
   },
   access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
