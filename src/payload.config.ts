@@ -62,9 +62,15 @@ const cloudflare =
 export default buildConfig({
   admin: {
     user: Users.slug,
-    meta: { titleSuffix: ' · Cirque Admin' },
+    meta: { titleSuffix: ' · Cirque' },
+    // Cieron asked for dark by default (2026-12-21). 'dark' also hides the light/dark switch.
+    theme: 'dark',
     components: {
-      afterNavLinks: ['/components/admin/TicketingNavLinks#TicketingNavLinks'],
+      graphics: {
+        Logo: '/components/admin/Brand#AdminLogo',
+        Icon: '/components/admin/Brand#AdminIcon',
+      },
+      beforeNavLinks: ['/components/admin/QuickNav#QuickNav'],
       views: {
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
       },
@@ -79,21 +85,21 @@ export default buildConfig({
     // InvalidConfiguration. 100,000 is the highest count Payload supports that Workers allow.
     passwordHashIterations: 100000,
   },
+  // Order sets the admin menu: Events & DJs, Tickets & sales, Money, Website, People.
   collections: [
     Events,
     DJs,
-    Pages,
     Galleries,
-    Merch,
-    Subscribers,
-    Media,
-    Users,
-    // Ticketing and accounting
     TicketTiers,
     PromoCodes,
     Orders,
     Tickets,
     LedgerEntries,
+    Pages,
+    Merch,
+    Media,
+    Subscribers,
+    Users,
   ],
   globals: [SiteSettings, TicketingSettings],
   endpoints: [...ticketingEndpoints, ...galleryEndpoints],
