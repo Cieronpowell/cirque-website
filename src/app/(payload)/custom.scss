@@ -620,6 +620,10 @@ button.cirque-button {
 }
 
 /* Venue overview: events table and team-notes facts. */
+.cirque-table-wrap {
+  overflow-x: auto;
+}
+
 .cirque-table {
   width: 100%;
   border-collapse: collapse;
@@ -649,8 +653,7 @@ button.cirque-button {
 
   @media (max-width: 700px) {
     /* On phones, drop the headliner column so the row still fits. */
-    th:nth-child(3),
-    td:nth-child(3) {
+    .cirque-table__optional {
       display: none;
     }
   }

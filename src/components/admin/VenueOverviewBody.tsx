@@ -6,7 +6,12 @@ import { mapLinkOf } from '@/lib/venues'
 import { STAGE_LABEL, type EventStage } from '@/lib/admin/eventOverview'
 import type { VenueNight, VenueOverview as Data } from '@/lib/admin/venueOverview'
 
-const SHORT_STAGE: Record<EventStage, string> = { draft: 'Draft', 'on-sale': 'On sale', listed: 'Listed', ended: 'Ended' }
+const SHORT_STAGE: Record<EventStage, string> = {
+  draft: 'Draft',
+  'on-sale': 'On sale',
+  listed: 'Listed',
+  ended: 'Ended',
+}
 
 const dayMonth = (iso: string) => {
   const p = eventDateParts(iso)
@@ -19,7 +24,9 @@ export function VenueOverviewBody({ data }: { data: Data }) {
   const map = mapLinkOf(venue)
   const notes = venue.teamNotes
   const where = [venue.address, venue.city].filter((s) => s?.trim()).join(', ')
-  const line = [where, venue.capacity ? `Holds ${venue.capacity}` : null].filter(Boolean).join(' · ')
+  const line = [where, venue.capacity ? `Holds ${venue.capacity}` : null]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <div className="cirque-overview" data-testid="venue-overview">
       {line && <p className="cirque-overview__when">{line}</p>}
@@ -27,23 +34,40 @@ export function VenueOverviewBody({ data }: { data: Data }) {
         <Link className="cirque-button" href={`/admin/new-event?venue=${venue.id}`}>
           + Add an event here
         </Link>
-        <Link className="cirque-button cirque-button--ghost" href={`/admin/collections/venues/${venue.id}`}>
+        <Link
+          className="cirque-button cirque-button--ghost"
+          href={`/admin/collections/venues/${venue.id}`}
+        >
           Edit venue
         </Link>
         {venue.slug && (
-          <a className="cirque-button cirque-button--ghost" href={`/venues/${venue.slug}`} target="_blank" rel="noreferrer">
+          <a
+            className="cirque-button cirque-button--ghost"
+            href={`/venues/${venue.slug}`}
+            target="_blank"
+            rel="noreferrer"
+          >
             View on website
           </a>
         )}
         {map && (
-          <a className="cirque-button cirque-button--ghost" href={map} target="_blank" rel="noreferrer">
+          <a
+            className="cirque-button cirque-button--ghost"
+            href={map}
+            target="_blank"
+            rel="noreferrer"
+          >
             Map
           </a>
         )}
       </div>
 
       <div className="cirque-stats">
-        <Stat label="Cirque nights here" value={String(stats.nights)} note={`${stats.played} played`} />
+        <Stat
+          label="Cirque nights here"
+          value={String(stats.nights)}
+          note={`${stats.played} played`}
+        />
         <Stat
           label="Next night"
           value={stats.next ? dayMonth(stats.next.date) : 'None booked'}
@@ -68,22 +92,26 @@ export function VenueOverviewBody({ data }: { data: Data }) {
             {nights.length === 0 ? (
               <p className="cirque-muted">Nothing here yet.</p>
             ) : (
-              <table className="cirque-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Event</th>
-                    <th scope="col">Headliner</th>
-                    <th scope="col">Sold</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {nights.map((n) => (
-                    <Night key={n.id} night={n} />
-                  ))}
-                </tbody>
-              </table>
+              <div className="cirque-table-wrap">
+                <table className="cirque-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Event</th>
+                      <th scope="col" className="cirque-table__optional">
+                        Headliner
+                      </th>
+                      <th scope="col">Sold</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {nights.map((n) => (
+                      <Night key={n.id} night={n} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </div>
@@ -99,7 +127,11 @@ export function VenueOverviewBody({ data }: { data: Data }) {
               </dl>
             ) : (
               <p className="cirque-muted">
-                No notes yet. <Link href={`/admin/collections/venues/${venue.id}`}>Add the contact, load-in and curfew</Link>.
+                No notes yet.{' '}
+                <Link href={`/admin/collections/venues/${venue.id}`}>
+                  Add the contact, load-in and curfew
+                </Link>
+                .
               </p>
             )}
             <p className="cirque-muted">Only the team sees these.</p>
@@ -121,8 +153,19 @@ function Night({ night: n }: { night: VenueNight }) {
       <td>
         <Link href={`/admin/collections/events/${n.id}/overview`}>{n.title}</Link>
       </td>
-      <td>{n.headliner ?? <span className="cirque-muted">Not set</span>}</td>
-      <td>{n.capacity ? `${n.sold} / ${n.capacity}` : n.sold ? String(n.sold) : <span className="cirque-muted">None</span>}</td>
+      <td className="cirque-table__optional">
+        {n.headliner ?? <span className="cirque-muted">Not set</span>}
+      </td>
+      {/* "212 / 300" when tickets are sold here; just the count, or None, when they aren't. */}
+      <td>
+        {n.capacity ? (
+          `${n.sold} / ${n.capacity}`
+        ) : n.sold ? (
+          String(n.sold)
+        ) : (
+          <span className="cirque-muted">None</span>
+        )}
+      </td>
       <td>
         <span className={`cirque-chip cirque-chip--${n.stage}`} title={STAGE_LABEL[n.stage]}>
           {SHORT_STAGE[n.stage]}
