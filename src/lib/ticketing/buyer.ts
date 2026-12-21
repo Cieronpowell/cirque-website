@@ -15,6 +15,17 @@ export function buyerKey(email: string): string {
   return `${name}@${domain}`
 }
 
+/**
+ * Text that must appear in every address with this key, to narrow a database search before
+ * comparing keys. Kept to 16 characters: D1 refuses LIKE patterns over 50 bytes.
+ */
+export function buyerSearch(email: string): string[] {
+  const key = buyerKey(email)
+  const at = key.lastIndexOf('@')
+  if (key.endsWith('@gmail.com')) return ['@gmail.com', '@googlemail.com']
+  return [key.slice(0, at < 1 ? undefined : at).slice(0, 16)]
+}
+
 /** Why this many tickets breaks a tier's per-person limit, or null when it's fine (or has no limit). */
 export function limitError(
   tier: { name: string; maxPerBuyer?: number | null },

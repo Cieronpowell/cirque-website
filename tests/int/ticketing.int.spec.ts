@@ -205,6 +205,20 @@ describe('ticketing', () => {
       expect(await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 1 } })).toMatchObject({ ok: true })
     })
 
+    it.each([
+      ['an underscore', 'a_da-%@example.com', 'a_da-%+x@example.com'],
+      ['a long address', `${'long.name'.repeat(6)}-%@example.com`, `${'long.name'.repeat(6)}-%+x@example.com`],
+      ['Gmail dots', 'a.da%@gmail.com', 'ad.a%@googlemail.com'],
+    ])('recognises the same person with %s', async (_, first, second) => {
+      await limit(1)
+      const d = deps()
+      const stamp = String(Date.now()).slice(-8)
+      const as = (e: string) => ({ email: e.replace('%', stamp) })
+      const [a, b] = [as(first), as(second)]
+      await payFor(d, await buy(d, { [early.id]: 1 }, a))
+      expect(await buy(d, { [early.id]: 1 }, b)).toMatchObject({ ok: false, error: expect.stringContaining('already has 1') })
+    })
+
     it('limits only the tier it is set on', async () => {
       await limit(1)
       await payload.update({ collection: 'ticket-tiers', id: tier1.id, data: { sortOrder: 1 } })

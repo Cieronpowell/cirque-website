@@ -2,7 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import type { Event, Order, Ticket, TicketTier, User } from '@/payload-types'
 import { tierAvailability, type TierAvailability } from './availability'
-import { buyerKey, limitError } from './buyer'
+import { buyerKey, buyerSearch, limitError } from './buyer'
 import { compareAndSetStatus, setColumns, setColumnsIf } from './cas'
 import { newAccessToken, newOrderNumber, newTicketCode } from './codes'
 import { ticketEmail } from './email'
@@ -76,10 +76,16 @@ export async function countTakenByBuyer(
   const out: Record<string, number> = Object.fromEntries(input.tierIds.map((id) => [String(id), 0]))
   if (!input.tierIds.length) return out
   const key = buyerKey(input.email)
-  // Emails are compared here, not in the query, so that aliases of one inbox match.
+  // The query narrows by email; the exact comparison is here, so that aliases of one inbox match.
   const { docs } = await payload.find({
     collection: 'orders',
-    where: { and: [{ event: { equals: input.eventId } }, { status: { in: ['pending', 'paid', 'comp'] } }] },
+    where: {
+      and: [
+        { event: { equals: input.eventId } },
+        { status: { in: ['pending', 'paid', 'comp'] } },
+        { or: buyerSearch(input.email).map((text) => ({ buyerEmail: { contains: text } })) },
+      ],
+    },
     select: { buyerEmail: true },
     pagination: false,
     depth: 0,
@@ -309,10 +315,10 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
   // Same check for per-person limits, in case this person has two checkouts going at once.
   // The count now includes the tickets just held.
   const mine = await buyerTaken()
-  const overLimit = limited.find((w) => mine[String(w.tier.id)] > w.tier.maxPerBuyer!)
+  const overLimit = limited.map((w) => limitError(w.tier, mine[String(w.tier.id)], 0)).find(Boolean)
   if (overLimit) {
     await releaseOrder(payload, order.id)
-    return { ok: false, error: `${overLimit.tier.name} is limited to ${overLimit.tier.maxPerBuyer} per person.`, field: 'quantities' }
+    return { ok: false, error: overLimit, field: 'quantities' }
   }
   // Same check for a promo code's last use.
   if (promo && promo.maxUses > 0 && (await promoUses(payload, promo.id, now)) > promo.maxUses) {
