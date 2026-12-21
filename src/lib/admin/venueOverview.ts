@@ -76,31 +76,43 @@ export async function loadVenueOverview(payload: Payload, id: number | string, n
   const ids = events.docs.map((e) => e.id)
   if (!ids.length) return { venue, nights: [], stats: venueStats([]) }
 
+  // D1 allows 100 bound values per query, so ask about the events 40 at a time.
+  const batches = Array.from({ length: Math.ceil(ids.length / 40) }, (_, i) => ids.slice(i * 40, (i + 1) * 40))
+  const each = async <T,>(load: (batch: number[]) => Promise<{ docs: T[] }>) =>
+    (await Promise.all(batches.map(load))).flatMap((r) => r.docs)
   const [tiers, tickets, orders, entries] = await Promise.all([
-    payload.find({
-      collection: 'ticket-tiers',
-      where: { event: { in: ids } },
-      pagination: false,
-      depth: 0,
-      select: { event: true, capacity: true, active: true },
-      overrideAccess: true,
-    }),
-    payload.find({
-      collection: 'tickets',
-      where: { and: [{ event: { in: ids } }, { status: { in: ['valid', 'checked-in'] } }] },
-      pagination: false,
-      depth: 0,
-      select: { event: true },
-      overrideAccess: true,
-    }),
-    payload.find({
-      collection: 'orders',
-      where: { and: [{ event: { in: ids } }, { status: { in: ['paid', 'comp', 'refunded'] } }] },
-      pagination: false,
-      depth: 0,
-      overrideAccess: true,
-    }),
-    payload.find({ collection: 'ledger-entries', where: { event: { in: ids } }, pagination: false, depth: 0, overrideAccess: true }),
+    each((batch) =>
+      payload.find({
+        collection: 'ticket-tiers',
+        where: { event: { in: batch } },
+        pagination: false,
+        depth: 0,
+        select: { event: true, capacity: true, active: true },
+        overrideAccess: true,
+      }),
+    ),
+    each((batch) =>
+      payload.find({
+        collection: 'tickets',
+        where: { and: [{ event: { in: batch } }, { status: { in: ['valid', 'checked-in'] } }] },
+        pagination: false,
+        depth: 0,
+        select: { event: true },
+        overrideAccess: true,
+      }),
+    ),
+    each((batch) =>
+      payload.find({
+        collection: 'orders',
+        where: { and: [{ event: { in: batch } }, { status: { in: ['paid', 'comp', 'refunded'] } }] },
+        pagination: false,
+        depth: 0,
+        overrideAccess: true,
+      }),
+    ),
+    each((batch) =>
+      payload.find({ collection: 'ledger-entries', where: { event: { in: batch } }, pagination: false, depth: 0, overrideAccess: true }),
+    ),
   ])
 
   const tally = <T,>(rows: T[], key: (r: T) => number | null | undefined, amount: (r: T) => number) =>
@@ -109,20 +121,20 @@ export async function loadVenueOverview(payload: Payload, id: number | string, n
       if (k != null) acc[k] = (acc[k] ?? 0) + amount(r)
       return acc
     }, {})
-  const sold = tally(tickets.docs, (t) => idOf(t.event), () => 1)
+  const sold = tally(tickets, (t) => idOf(t.event), () => 1)
   const capacity = tally(
-    tiers.docs.filter((t) => t.active !== false),
+    tiers.filter((t) => t.active !== false),
     (t) => idOf(t.event),
     (t) => t.capacity ?? 0,
   )
-  const onSale = new Set(tiers.docs.filter((t) => t.active !== false).map((t) => idOf(t.event)))
+  const onSale = new Set(tiers.filter((t) => t.active !== false).map((t) => idOf(t.event)))
 
-  const orderRows: OrderRow[] = orders.docs.map((o) => ({
+  const orderRows: OrderRow[] = orders.map((o) => ({
     ...o,
     event: idOf(o.event) ?? null,
     ticketCount: (o.items ?? []).reduce((n, i) => n + (i.quantity ?? 0), 0),
   }))
-  const entryRows: EntryRow[] = entries.docs.map((e) => ({ ...e, event: idOf(e.event) ?? null }))
+  const entryRows: EntryRow[] = entries.map((e) => ({ ...e, event: idOf(e.event) ?? null }))
   const titles = Object.fromEntries(events.docs.map((e) => [String(e.id), { title: e.title, date: e.date }]))
   const profit = new Map(summarize(orderRows, entryRows, titles).rows.map((r) => [r.eventId, r.profit]))
 

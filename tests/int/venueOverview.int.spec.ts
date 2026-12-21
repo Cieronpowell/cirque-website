@@ -73,6 +73,25 @@ describe('Venue Overview tab', () => {
     expect(o!.stats.next?.title).toBe(`Soon ${tag}`)
   })
 
+  it('copes with more events than D1 takes in one query', async () => {
+    const venue = await payload.create({ collection: 'venues', data: { name: `Busy ${tag}` } })
+    let last = 0
+    for (let i = 0; i < 45; i++) {
+      const e = await payload.create({
+        collection: 'events',
+        data: { title: `Busy night ${i} ${tag}`, date: inDays(-100 + i), category: 'club-nights', venue: venue.id, _status: 'published' },
+      })
+      last = e.id
+    }
+    await payload.create({
+      collection: 'ledger-entries',
+      data: { event: last, type: 'income', category: 'bar-merch', description: 'Bar split', amount: 100, date: inDays(-50) },
+    })
+    const o = await loadVenueOverview(payload, venue.id)
+    expect(o!.nights).toHaveLength(45)
+    expect(o!.nights.find((n) => n.id === last)?.profit).toBe(10_000)
+  })
+
   it('works for a venue with no events, and returns nothing for one that does not exist', async () => {
     const empty = await payload.create({ collection: 'venues', data: { name: `Empty ${tag}` } })
     expect((await loadVenueOverview(payload, empty.id))!.nights).toEqual([])
