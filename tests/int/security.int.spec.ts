@@ -74,4 +74,30 @@ describe('what the public and door staff can reach', () => {
     expect(page.ticketTiers?.docs).toHaveLength(1)
   })
 
+  it('locks a receipt to admins as soon as it is on an income or expense entry', async () => {
+    const receipt = await photo('receipt')
+    const file = `/media/file/${receipt.filename}`
+    await payload.create({
+      collection: 'ledger-entries',
+      data: { date: new Date().toISOString(), type: 'expense', category: 'other', description: `Hire ${tag}`, amount: 10, receipt: receipt.id },
+    })
+    expect((await payload.findByID({ collection: 'media', id: receipt.id })).private).toBe(true)
+    expect((await api(file)).status).toBe(403)
+    expect((await api(file, doorToken)).status).toBe(403)
+    expect((await api(file, adminToken)).status).toBe(200)
+  })
+
+  it('serves site photos but does not let visitors browse the photo library', async () => {
+    const poster = await photo('poster')
+    const live = await event('Poster', 'published', poster.id)
+    expect((await api(`/media/file/${poster.filename}`)).status).toBe(200)
+    expect((await api('/media')).status).toBe(403)
+    expect((await api(`/media/${poster.id}`)).status).toBe(403)
+    expect((await api('/media', doorToken)).status).toBe(403)
+    expect((await api('/media', adminToken)).status).toBe(200)
+
+    const shown = (await (await api(`/events/${live.id}?depth=1`)).json()) as { image?: { url?: string } }
+    expect(shown.image?.url).toContain(poster.filename)
+  })
+
 })

@@ -305,6 +305,10 @@ export interface Media {
    * Tagged photos appear in the Photos section of each DJ’s profile.
    */
   djs?: (number | Dj)[] | null;
+  /**
+   * Only admins can open this file. Ticked for you on receipts. Never tick it on a photo used on the site.
+   */
+  private?: boolean | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -486,6 +490,9 @@ export interface LedgerEntry {
    * Leave blank for general costs (e.g. software, insurance).
    */
   event?: (number | null) | Event;
+  /**
+   * Only admins can open receipts.
+   */
   receipt?: (number | null) | Media;
   notes?: string | null;
   updatedAt: string;
@@ -1125,6 +1132,7 @@ export interface MerchSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   djs?: T;
+  private?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;

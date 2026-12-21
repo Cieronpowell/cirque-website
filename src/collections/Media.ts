@@ -1,13 +1,23 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
-import { adminOnly } from '../lib/ticketing/access'
+import { adminOnly, isAdminUser } from '../lib/ticketing/access'
+
+/**
+ * Visitors can open any file used on the site, but not team-only ones such as receipts. They also
+ * can't list the library over the API: that would show posters of events not announced yet.
+ */
+export const readMedia: Access = ({ req, isReadingStaticFile }) => {
+  if (isAdminUser(req.user)) return true
+  const listing = req.payloadAPI === 'REST' && req.routeParams?.collection === 'media' && !isReadingStaticFile
+  return listing ? false : { private: { not_equals: true } }
+}
 
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Photo or file', plural: 'Photos & files' },
   access: {
-    read: () => true,
+    read: readMedia,
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,
@@ -30,6 +40,17 @@ export const Media: CollectionConfig = {
       hasMany: true,
       label: 'DJs in this photo',
       admin: { description: 'Tagged photos appear in the Photos section of each DJ’s profile.' },
+    },
+    {
+      name: 'private',
+      type: 'checkbox',
+      label: 'Team only',
+      defaultValue: false,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Only admins can open this file. Ticked for you on receipts. Never tick it on a photo used on the site.',
+      },
     },
   ],
   upload: true,
