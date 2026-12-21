@@ -61,4 +61,13 @@ jobs:
           esac
           scripts/ci/annotate.sh "Seed dev" pnpm seed:sample $flag
       - name: Summary
-        run: echo "### Sample data: ${{ inputs.action }} done on the dev site" >> "$GITHUB_STEP_SUMMARY"
+        if: always()
+        env:
+          ACTION: ${{ inputs.action }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then
+            echo "### Sample data: $ACTION done on the dev site" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Sample data: $ACTION failed. Run the workflow again with **reset** to clear any half-added samples and start over." >> "$GITHUB_STEP_SUMMARY"
+          fi
