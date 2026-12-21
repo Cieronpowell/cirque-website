@@ -1,7 +1,7 @@
 'use client'
 
 import jsQR from 'jsqr'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 /** 'unknown' means the ticket couldn't be checked, which is not the same as a bad ticket. */
 type Result = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string }
@@ -15,6 +15,11 @@ const STYLES: Record<Result['result'], { box: string; symbol: string; title: str
   unknown: { box: 'bg-white text-black', symbol: '?', title: "Couldn't check" },
 }
 
+function onVisibilityChange(callback: () => void) {
+  document.addEventListener('visibilitychange', callback)
+  return () => document.removeEventListener('visibilitychange', callback)
+}
+
 /**
  * Door scanner for phones. Uses the rear camera and jsQR (iPhone Safari has no built-in
  * barcode reader). Codes can also be typed in by hand.
@@ -24,6 +29,11 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
   const canvas = useRef<HTMLCanvasElement>(null)
   const [eventId, setEventId] = useState(defaultEventId ?? events[0]?.id ?? '')
   const [camera, setCamera] = useState<'off' | 'on' | 'error'>('off')
+  const visible = useSyncExternalStore(
+    onVisibilityChange,
+    () => document.visibilityState === 'visible',
+    () => true,
+  )
   const [result, setResult] = useState<Result | null>(null)
   const [manual, setManual] = useState('')
   const busy = useRef(false)
@@ -60,7 +70,9 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
   )
 
   useEffect(() => {
-    if (camera !== 'on') return
+    // Let go of the camera in the background and open it again on return. An iPhone home screen
+    // app otherwise comes back to a frozen picture.
+    if (camera !== 'on' || !visible) return
     let stream: MediaStream | null = null
     let frame = 0
     let stopped = false
@@ -99,6 +111,11 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
       .then((s) => {
+        // Stopped while the camera was still opening: don't leave it running.
+        if (stopped) {
+          s.getTracks().forEach((t) => t.stop())
+          return
+        }
         stream = s
         if (video.current) {
           video.current.srcObject = s
@@ -106,14 +123,16 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
         }
         frame = requestAnimationFrame(tick)
       })
-      .catch(() => setCamera('error'))
+      .catch(() => {
+        if (!stopped) setCamera('error')
+      })
 
     return () => {
       stopped = true
       cancelAnimationFrame(frame)
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [camera, check])
+  }, [camera, check, visible])
 
   const style = result ? STYLES[result.result] : null
   const bigButton = 'w-full rounded-xl px-6 py-5 text-xl font-bold'

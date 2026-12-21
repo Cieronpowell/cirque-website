@@ -42,6 +42,12 @@ describe('TicketPicker', () => {
     expect(screen.getByLabelText('How many Tier 1 tickets').querySelectorAll('option')).toHaveLength(4)
   })
 
+  it('shows a per-person limit and stops the quantity there', () => {
+    render(<TicketPicker {...base} tiers={[tiers[0], { ...tiers[1], maxPerBuyer: 1 }, tiers[2]]} />)
+    expect(screen.getAllByText('Limit 1 per person')).toHaveLength(1)
+    expect(screen.getByLabelText('How many Tier 1 tickets').querySelectorAll('option')).toHaveLength(2)
+  })
+
   it('totals the order with the booking fee as quantities change', () => {
     render(<TicketPicker {...base} />)
     expect(screen.queryByTestId('total')).toBeNull()

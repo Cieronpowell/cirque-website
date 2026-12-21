@@ -9,13 +9,32 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 | --- | --- |
 | Put an event on sale | **Tickets & sales → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out or its sale has ended. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
+| Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. While a limited tier is still on sale, later tiers stay closed as usual, so give both the same **Sort order** if people should be able to add full-price tickets for friends. |
 | Promo codes | **Tickets & sales → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
 | Booking fee, GST, refund policy | **Tickets & sales → Ticketing settings**. GST is off until Cirque is registered; when on it's added at checkout. |
 | See or fix an order | **Tickets & sales → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
 | Void a ticket | **Tickets & sales → Tickets**, set its status to Void. |
-| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
+| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
 | Costs and other income | **Money → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
 | Profit per event | **Accounts** in the sidebar (`/admin/accounting`). Filter by dates and download a CSV for the accountant. |
+
+### The door app
+
+The scanner can be put on a phone's home screen, where it opens full screen like any app. Nothing
+to download from an app store, and it updates itself with the site.
+
+- **iPhone:** open `cirquewhis.com/door` in Safari, tap Share (it may be behind the ••• button),
+  then **Add to Home Screen**. Open it from the home screen, log in once more (the app doesn't
+  share Safari's login) and allow the camera.
+- **Android:** open it in Chrome and tap **Install app** on the page.
+
+Staff stay logged in for as long as the scanner is open. A phone that hasn't had it open for 2
+hours asks for the login again.
+
+Set phones up before the night, not at the door. The app still needs signal: every ticket is
+checked with the server so the same one can't get in twice. With no signal it opens to a
+"No connection" page and comes back by itself. If the camera ever misbehaves in the app,
+`/door` in Safari works the same way.
 
 Door staff get their own login: **Team logins → Create**, set **Role** to *Door staff*. A door login can
 only use `/door` to check tickets in. It can't open the admin, see orders or accounts, or change
@@ -34,6 +53,14 @@ content. Everyone else is an admin.
    is recorded, the tickets are emailed, and the fan lands on their order page. Square's webhook
    reports the same payment too, as a backup.
 4. At the door each QR code works once.
+
+**Apple Wallet:** on an iPhone, iPad or Mac, each ticket on the order page has an **Add to Apple Wallet**
+link, and the ticket email has one per ticket. The pass shows the same QR code, so the door scanner needs
+no change, and it appears on the Lock Screen around the event. It's only offered once Apple's certificate is
+set up (below). A pass is a copy made when it's added: if the event's time or venue changes later, or the
+ticket is refunded, the pass on the phone doesn't change (a refunded ticket is still refused at the door).
+Adding it again replaces it with the new details. Emails sent before Wallet was set up don't have the link, but the
+order page they link to does. Each pass can be fetched about 10 times a minute.
 
 Overselling: holds are checked again after they are written, and released if a tier went over.
 This works without database transactions, so it's safe on Cloudflare D1.
@@ -61,6 +88,8 @@ Plain settings (`SITE_URL`, `SQUARE_ENVIRONMENT`, `EMAIL_FROM`) are set per site
 | `SQUARE_APPLICATION_ID` | Square Developer dashboard → Credentials → Application ID. The card form needs it; it is public by design. |
 | `SQUARE_WEBHOOK_SIGNATURE_KEY` | Square Developer dashboard → Webhooks → add a subscription for `payment.created`, `payment.updated`, `refund.created` and `refund.updated` with URL `SITE_URL/api/square/webhook`, then copy its signature key. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Ticket emails via [Resend](https://resend.com). `EMAIL_FROM` must be on a domain verified in Resend. Without a key, emails are only written to the server log. |
+| `APPLE_PASS_CERT`, `APPLE_PASS_KEY` | Apple Wallet passes. See [Apple Wallet setup](#apple-wallet-setup). Without both, Wallet isn't offered. |
+| `APPLE_WWDR_CERT` | Optional. Apple's intermediate certificate (PEM, or base64 of the `.cer`), only needed if Apple replaces the G4 one built into the site. The log then says the certificate "was not issued by the Apple certificate in use". |
 
 Test with `SQUARE_ENVIRONMENT=sandbox` and Square's sandbox credentials on the dev site before
 switching production on.
@@ -107,13 +136,48 @@ webhook to `https://cirquewhis.com/api/square/webhook` (no Access bypass needed)
 final check with one real card purchase: add a $1 tier, buy one ticket, refund it from the order
 page, then untick the tier's Active box.
 
+## Apple Wallet setup
+
+Wallet only accepts passes signed with a certificate Apple issued, which needs a paid
+[Apple Developer Program](https://developer.apple.com/programs/enroll/) membership (yearly). On a Mac:
+
+1. **Make a key and a certificate request.** In Terminal:
+
+   ```sh
+   cd ~/Desktop
+   openssl req -new -newkey rsa:2048 -nodes -keyout cirque-wallet.key \
+     -out cirque-wallet.certSigningRequest -subj "/CN=Cirque tickets/C=CA"
+   ```
+
+2. **Get the certificate.** In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list/passTypeId),
+   add an identifier of type **Pass Type IDs**, e.g. `pass.com.cirquewhis.ticket`. Then under **Certificates → +** pick
+   **Pass Type ID Certificate**, choose that identifier, upload `cirque-wallet.certSigningRequest`, and download the
+   `.cer` file (usually `pass.cer`).
+3. **Save both as GitHub secrets**, for the dev site first:
+   - `APPLE_PASS_CERT_DEV`: run `base64 -i ~/Downloads/pass.cer | pbcopy`, then paste.
+   - `APPLE_PASS_KEY_DEV`: run `pbcopy < ~/Desktop/cirque-wallet.key`, then paste.
+
+   For the live site save the same two values as `APPLE_PASS_CERT_PRODUCTION` and `APPLE_PASS_KEY_PRODUCTION`.
+4. **Redeploy**, open an order on an iPhone and add a ticket. If the link isn't there, the Worker's log says why
+   ("Apple Wallet is off: ...").
+
+Keep `cirque-wallet.key` somewhere private, such as a password manager, and never send it to anyone. The team and pass
+type are read from the certificate. **It runs out after about a year:** the link then disappears, passes already on phones
+keep working, and repeating steps 1 to 3 brings it back.
+
+The link is plain text because Apple forbids home-made versions of its badge. To use the official one, accept Apple's
+artwork licence at [Add to Apple Wallet guidelines](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/),
+download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
+
 ## Code map
 
 - `src/collections/ticketing/*`, `src/globals/TicketingSettings.ts`: CMS data.
 - `src/lib/ticketing/service.ts`: checkout, holds, payment completion, check-in, refunds.
+- `src/lib/ticketing/buyer.ts`: who counts as the same buyer, for per-person limits.
 - `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
 - `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`,
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
 - `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, card form, order page, QR images.
 - `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
+- `src/lib/wallet/*`, `src/app/(frontend)/tickets/wallet/[code]`: Apple Wallet passes. `scripts/wallet/images.mjs` redraws their images.
 - `src/components/admin/*`: accounts page, order buttons, sidebar links.

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { GROUPS } from '../../lib/admin/groups'
 
 import { adminOnly, isAdminUser } from '../../lib/ticketing/access'
+import { validateTicketLimit } from '../../lib/validators'
 
 export const TicketTiers: CollectionConfig = {
   slug: 'ticket-tiers',
@@ -50,6 +51,18 @@ export const TicketTiers: CollectionConfig = {
           admin: { width: '33%', description: 'Lower shows first. The next tier opens when one sells out.' },
         },
       ],
+    },
+    {
+      name: 'maxPerBuyer',
+      label: 'Limit per person',
+      type: 'number',
+      min: 1,
+      validate: validateTicketLimit,
+      admin: {
+        step: 1,
+        description:
+          'The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. Blank = no limit.',
+      },
     },
     {
       type: 'row',

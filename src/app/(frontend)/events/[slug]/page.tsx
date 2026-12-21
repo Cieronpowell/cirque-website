@@ -104,6 +104,7 @@ export default async function EventPage({ params }: Props) {
                         description: t.description,
                         price: toCents(t.price),
                         remaining: t.remaining,
+                        maxPerBuyer: t.maxPerBuyer,
                         state: t.state,
                       }))}
                       cardForm={cardFormConfig()}

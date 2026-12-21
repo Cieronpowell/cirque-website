@@ -41,7 +41,8 @@
     "test": {
       "name": "cirque-website-test",
       "routes": [],
-      "secrets": { "required": ["PAYLOAD_SECRET"] },
+      // Local Workers only see secrets listed here. The Wallet ones are throwaway (tests/helpers/writeWalletEnv.ts).
+      "secrets": { "required": ["PAYLOAD_SECRET", "APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT"] },
       "d1_databases": [
         {
           "binding": "D1",

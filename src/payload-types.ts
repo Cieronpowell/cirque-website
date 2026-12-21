@@ -409,6 +409,10 @@ export interface TicketTier {
    */
   sortOrder?: number | null;
   /**
+   * The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. Blank = no limit.
+   */
+  maxPerBuyer?: number | null;
+  /**
    * Blank = on sale now
    */
   salesStart?: string | null;
@@ -968,6 +972,7 @@ export interface TicketTiersSelect<T extends boolean = true> {
   price?: T;
   capacity?: T;
   sortOrder?: T;
+  maxPerBuyer?: T;
   salesStart?: T;
   salesEnd?: T;
   description?: T;

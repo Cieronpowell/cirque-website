@@ -1,4 +1,5 @@
 import { formatEventDateTime } from '../format'
+import { walletPassPath } from '../wallet/device'
 import { formatCents } from './money'
 
 export type TicketEmailInput = {
@@ -12,6 +13,8 @@ export type TicketEmailInput = {
   refundPolicy: string
   supportEmail?: string | null
   gstNumber?: string | null
+  /** Adds an Apple Wallet link under each QR code. */
+  appleWallet?: boolean
 }
 
 const esc = (s: string) =>
@@ -33,7 +36,12 @@ export function ticketEmail(input: TicketEmailInput) {
       <tr><td style="padding:16px;border:2px dashed #b3261e;border-radius:8px;text-align:center">
         <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#6b4f3a">Ticket ${i + 1} of ${input.tickets.length} · ${esc(t.tierName)}</div>
         <img src="${qrImageUrl(input.siteUrl, t.code)}" width="220" height="220" alt="QR code ${t.code}" style="display:block;margin:12px auto" />
-        <div style="font-family:monospace;font-size:14px">${t.code}</div>
+        <div style="font-family:monospace;font-size:14px">${t.code}</div>${
+          input.appleWallet
+            ? `
+        <div style="margin-top:12px;font-size:14px">On an iPhone? <a href="${input.siteUrl}${walletPassPath(t.code)}" style="color:#b3261e">Add this ticket to Apple Wallet</a></div>`
+            : ''
+        }
       </td></tr><tr><td style="height:12px"></td></tr>`,
     )
     .join('')
@@ -64,6 +72,7 @@ export function ticketEmail(input: TicketEmailInput) {
     '',
     `Your tickets: ${link}`,
     ...input.tickets.map((t, i) => `Ticket ${i + 1} (${t.tierName}): ${t.code}`),
+    input.appleWallet ? 'On an iPhone? Open your tickets link to add them to Apple Wallet.' : undefined,
     '',
     input.refundPolicy,
     input.supportEmail ? `Questions? ${input.supportEmail}` : '',

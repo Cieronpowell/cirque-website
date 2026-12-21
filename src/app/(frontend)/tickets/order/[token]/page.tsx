@@ -1,14 +1,18 @@
 import QRCode from 'qrcode'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { PageHero } from '@/components/PageHero'
+import { AddToWallet } from '@/components/tickets/AddToWallet'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
 import { getClient } from '@/lib/data'
 import { formatEventDateTime } from '@/lib/format'
 import { ticketingDeps } from '@/lib/ticketing/deps'
 import { locationOf } from '@/lib/venues'
+import { canUseAppleWallet } from '@/lib/wallet/device'
+import { walletFromEnv } from '@/lib/wallet/signer'
 import { formatCents, toCents } from '@/lib/ticketing/money'
 import { findOrderByToken, getTicketingSettings, orderTickets, syncOrderWithSquare } from '@/lib/ticketing/service'
 
@@ -42,6 +46,7 @@ export default async function OrderPage({ params }: Props) {
   const tickets = paid ? await orderTickets(payload, order.id) : []
   const qrs = await Promise.all(tickets.map((t) => QRCode.toString(t.code, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })))
   const settings = await getTicketingSettings(payload)
+  const wallet = paid && canUseAppleWallet((await headers()).get('user-agent')) && walletFromEnv() !== null
   const expired = order.status === 'pending' && gaveUp(order.expiresAt)
 
   return (
@@ -99,6 +104,7 @@ export default async function OrderPage({ params }: Props) {
                       dangerouslySetInnerHTML={{ __html: qrs[i] }}
                     />
                     <p className="font-mono text-sm">{t.code}</p>
+                    {wallet && t.status === 'valid' && <AddToWallet code={t.code} label={`ticket ${i + 1}`} />}
                     {t.status === 'checked-in' && <p className="stamp mt-2 -rotate-3 text-circus">Checked in</p>}
                   </li>
                 ))}

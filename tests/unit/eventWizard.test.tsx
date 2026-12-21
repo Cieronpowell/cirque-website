@@ -71,8 +71,9 @@ describe('EventWizard', () => {
     click('Next: Tickets')
     type('Price (CAD)', '20')
     type('How many', '50')
+    type('Limit per person (optional)', '1')
     click('Next: Check and publish')
-    expect(screen.getByText('Early bird $20 (50)')).toBeTruthy()
+    expect(screen.getByText('Early bird $20 (50, max 1 each)')).toBeTruthy()
     // The Check step shows the night in Whistler time.
     expect(screen.getByText(/January 10, 2027.*10:00/)).toBeTruthy()
     click('Put it on the website')
@@ -85,7 +86,7 @@ describe('EventWizard', () => {
       venue: { id: 8 },
       category: 'club-nights',
       lineup: [{ id: 3 }],
-      tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }] },
+      tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50, maxPerBuyer: 1 }] },
       publish: true,
     })
     // Sent as the instant of 10 p.m. in Whistler, not in the browser's zone.

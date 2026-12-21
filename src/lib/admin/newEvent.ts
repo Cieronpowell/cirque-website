@@ -1,5 +1,5 @@
 import { EVENT_CATEGORIES } from '@/collections/Events'
-import { validateEndDate, validateUrl } from '@/lib/validators'
+import { validateEndDate, validateTicketLimit, validateUrl } from '@/lib/validators'
 
 /** What the Add-an-event flow sends to the server. */
 export type NewEventInput = {
@@ -23,7 +23,7 @@ export type VenueInput = { id: number } | { newVenue: { name: string; address?: 
 
 export type LineupEntry = { id: number; name?: string } | { newDj: { name: string; link?: string | null } }
 
-export type TierInput = { name: string; price: number; capacity: number }
+export type TierInput = { name: string; price: number; capacity: number; /** Most one person can buy; blank = no limit. */ maxPerBuyer?: number | null }
 
 export type TicketsInput = { mode: 'tiers'; tiers: TierInput[] } | { mode: 'link'; url: string } | { mode: 'none' }
 
@@ -103,6 +103,7 @@ export function validateNewEvent(input: Partial<NewEventInput>): Errors {
       if (!tier.name?.trim()) e[`tiers.${i}.name`] = 'Name this ticket, e.g. Early bird.'
       if (!(Number.isFinite(tier.price) && tier.price >= 0)) e[`tiers.${i}.price`] = 'Enter a price, e.g. 25.'
       if (!(Number.isInteger(tier.capacity) && tier.capacity > 0)) e[`tiers.${i}.capacity`] = 'How many can be sold?'
+      if (validateTicketLimit(tier.maxPerBuyer) !== true) e[`tiers.${i}.maxPerBuyer`] = 'Use a whole number, or leave it blank.'
     })
   } else if (t.mode !== 'none') e.tickets = 'Choose how tickets are sold.'
   return e
@@ -161,5 +162,5 @@ export function ticketSummary(t: TicketsInput): string {
   if (t.mode === 'link') return `Sold on another site: ${t.url}`
   if (t.mode === 'none') return 'Not on sale yet'
   const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`
-  return t.tiers.map((tier) => `${tier.name} ${money(tier.price)} (${tier.capacity})`).join(', ')
+  return t.tiers.map((tier) => `${tier.name} ${money(tier.price)} (${tier.capacity}${tier.maxPerBuyer ? `, max ${tier.maxPerBuyer} each` : ''})`).join(', ')
 }

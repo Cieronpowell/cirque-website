@@ -39,4 +39,13 @@ describe('ticketEmail', () => {
     expect(html).toContain('Ada &lt;script&gt;')
     expect(html).not.toContain('Ada <script>')
   })
+
+  it('offers Apple Wallet for each ticket only when it is set up', () => {
+    expect(ticketEmail(input).html).not.toContain('Apple Wallet')
+    expect(ticketEmail(input).text).not.toContain('Apple Wallet')
+    const { html, text } = ticketEmail({ ...input, appleWallet: true })
+    expect(html).toContain('href="https://cirque.example/tickets/wallet/AAAAAAAAAAAAAAAAAAAA"')
+    expect(html).toContain('href="https://cirque.example/tickets/wallet/BBBBBBBBBBBBBBBBBBBB"')
+    expect(text).toContain('add them to Apple Wallet')
+  })
 })

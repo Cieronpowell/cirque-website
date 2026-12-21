@@ -1457,6 +1457,13 @@
           "autoincrement": false,
           "default": 0
         },
+        "max_per_buyer": {
+          "name": "max_per_buyer",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "sales_start": {
           "name": "sales_start",
           "type": "text",
@@ -4892,6 +4899,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "5780c084-d991-43bf-bada-8cb2283c9e8b",
+  "id": "e28e5144-9821-412c-a18e-f177c7a0bf60",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
