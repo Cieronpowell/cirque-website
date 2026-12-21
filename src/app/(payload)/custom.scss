@@ -640,6 +640,13 @@ button.cirque-button {
     vertical-align: middle;
   }
 
+  /* Date, sold and status stay on one line; the event name wraps instead. */
+  td:first-child,
+  td:nth-child(4),
+  td:last-child {
+    white-space: nowrap;
+  }
+
   @media (max-width: 700px) {
     /* On phones, drop the headliner column so the row still fits. */
     th:nth-child(3),
