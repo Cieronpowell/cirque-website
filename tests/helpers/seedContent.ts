@@ -89,8 +89,30 @@ export async function seedContent() {
   })
 }
 
+/** One published event with a DJ, a ticket tier and a cost, for the admin's linked views. */
+export async function seedLinkedEvent({ dj, title }: { dj: string; title: string }) {
+  const payload = await getPayload({ config })
+  const djDoc = await payload.create({ collection: 'djs', data: { name: dj, slug: `e2e-${slugPart(dj)}` } })
+  const event = await payload.create({
+    collection: 'events',
+    data: { title, slug: `e2e-${slugPart(title)}`, date: inDays(40), category: 'club-nights', djs: [djDoc.id], _status: 'published' },
+  })
+  await payload.create({
+    collection: 'ticket-tiers',
+    data: { event: event.id, name: 'E2E Early bird', price: 20, capacity: 50 },
+  })
+  await payload.create({
+    collection: 'ledger-entries',
+    data: { event: event.id, type: 'expense', category: 'venue', description: 'E2E room hire', amount: 400, date: inDays(1) },
+  })
+}
+
+const slugPart = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
 export async function cleanupContent() {
   const payload = await getPayload({ config })
+  await payload.delete({ collection: 'ticket-tiers', where: { name: { equals: 'E2E Early bird' } } })
+  await payload.delete({ collection: 'ledger-entries', where: { description: { equals: 'E2E room hire' } } })
   await payload.delete({ collection: 'galleries', where: { title: { like: 'E2E' } } })
   await payload.delete({ collection: 'media', where: { alt: { like: 'E2E' } } })
   await payload.delete({ collection: 'events', where: { slug: { like: 'e2e-' } } })

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent } from '../helpers/seedContent'
+import { cleanupContent, seedContent, seedLinkedEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -23,6 +23,44 @@ test.describe('Admin panel', () => {
     for (const name of ['Events', 'DJs', 'Pages', 'Galleries', 'Merch', 'Signups', 'Site settings']) {
       await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible()
     }
+  })
+
+  test('the admin is dark, grouped by job, and leads with Add an event', async () => {
+    await page.goto('/admin')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const shortcuts = page.getByRole('navigation', { name: 'Shortcuts' })
+    await expect(shortcuts.getByRole('link').first()).toHaveText('+ Add an event')
+    for (const section of ['Events & DJs', 'Tickets & sales', 'Money', 'Website', 'People']) {
+      await expect(page.getByText(section, { exact: true }).first()).toBeVisible()
+    }
+    await expect(shortcuts.getByRole('link', { name: '+ Add an event' })).toHaveAttribute(
+      'href',
+      '/admin/collections/events/create',
+    )
+  })
+
+  test("an event's tabs link its lineup, tickets and money, and the DJ shows the event", async () => {
+    const stamp = Date.now()
+    const dj = `E2E Linked DJ ${stamp}`
+    const title = `E2E Linked Night ${stamp}`
+    await seedLinkedEvent({ dj, title })
+
+    await page.goto('/admin/collections/events')
+    await page.getByRole('link', { name: title }).click()
+    for (const tab of ['Event details', 'Lineup', 'Tickets', 'Photos & money']) {
+      await expect(page.getByRole('button', { name: tab, exact: true })).toBeVisible()
+    }
+    await page.getByRole('button', { name: 'Lineup', exact: true }).click()
+    await expect(page.getByText(dj)).toBeVisible()
+    await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+    await expect(page.getByText('E2E Early bird')).toBeVisible()
+    await page.getByRole('button', { name: 'Photos & money', exact: true }).click()
+    await expect(page.getByText('E2E room hire')).toBeVisible()
+
+    await page.goto('/admin/collections/djs')
+    await page.getByRole('link', { name: dj }).click()
+    await expect(page.getByText('Events they play')).toBeVisible()
+    await expect(page.getByText(title)).toBeVisible()
   })
 
   test('an event published in the admin appears on the site', async () => {
