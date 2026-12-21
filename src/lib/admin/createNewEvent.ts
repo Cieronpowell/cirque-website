@@ -14,6 +14,8 @@ export type CreateResult = { ok: true; id: number; newDjIds: number[] } | { ok: 
 export async function createNewEvent(payload: Payload, input: NewEventInput, req?: PayloadRequest): Promise<CreateResult> {
   const errors = validateNewEvent(input)
   if (Object.keys(errors).length) return { ok: false, errors }
+  const missing = await missingRecords(payload, input, req)
+  if (Object.keys(missing).length) return { ok: false, errors: missing }
 
   const made: { djs: number[]; venue?: number; event?: number } = { djs: [] }
   try {
@@ -84,6 +86,34 @@ export async function createNewEvent(payload: Payload, input: NewEventInput, req
     if (made.venue) await payload.delete({ collection: 'venues', id: made.venue, req }).catch(() => {})
     throw err
   }
+}
+
+/** Plain errors for a chosen venue or DJ that no longer exists (deleted in another tab, say). */
+async function missingRecords(payload: Payload, input: NewEventInput, req?: PayloadRequest): Promise<Errors> {
+  const errors: Errors = {}
+  const v = input.venue
+  if (v && 'id' in v) {
+    const found = await payload.count({ collection: 'venues', where: { id: { equals: v.id } }, req })
+    if (!found.totalDocs) errors.venue = 'That venue has been removed. Pick another or add it again.'
+  }
+  const lineup = input.lineup ?? []
+  const ids = lineup.flatMap((e) => ('id' in e ? [e.id] : []))
+  if (ids.length) {
+    const found = await payload.find({
+      collection: 'djs',
+      where: { id: { in: ids } },
+      pagination: false,
+      depth: 0,
+      joins: false,
+      select: {},
+      req,
+    })
+    const there = new Set(found.docs.map((d) => d.id))
+    lineup.forEach((e, i) => {
+      if ('id' in e && !there.has(e.id)) errors[`lineup.${i}`] = 'This DJ has been removed. Take them off or add them again.'
+    })
+  }
+  return errors
 }
 
 export const newEventEndpoints: Endpoint[] = [

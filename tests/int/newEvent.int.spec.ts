@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import { createNewEvent, newEventEndpoints } from '@/lib/admin/createNewEvent'
@@ -80,13 +80,43 @@ describe('Add an event (server side)', () => {
     expect(res).toEqual({ ok: false, errors: { title: 'Give the event a name.', tickets: 'Paste the full ticket link, starting with https://' } })
   })
 
+  it('gives a plain error for a DJ or venue that has since been removed, and creates nothing', async () => {
+    const res = await createNewEvent(
+      payload,
+      base({ title: `Stale ${tag}`, venue: { id: 999_999_998 }, lineup: [{ newDj: { name: `Fresh ${tag}` } }, { id: 999_999_999 }] }),
+    )
+    expect(res).toEqual({
+      ok: false,
+      errors: {
+        venue: 'That venue has been removed. Pick another or add it again.',
+        'lineup.1': 'This DJ has been removed. Take them off or add them again.',
+      },
+    })
+    expect((await payload.find({ collection: 'djs', where: { name: { equals: `Fresh ${tag}` } } })).totalDocs).toBe(0)
+    expect((await payload.find({ collection: 'events', where: { title: { equals: `Stale ${tag}` } }, draft: true })).totalDocs).toBe(0)
+  })
+
   it('removes what it made if a later step fails', async () => {
-    await expect(
-      createNewEvent(
-        payload,
-        base({ title: `Broken ${tag}`, venue: { newVenue: { name: `Ghost room ${tag}` } }, lineup: [{ newDj: { name: `Ghost ${tag}` } }, { id: 999_999_999 }] }),
-      ),
-    ).rejects.toThrow()
+    const realCreate = payload.create.bind(payload)
+    const spy = vi.spyOn(payload, 'create').mockImplementation(((args: Parameters<Payload['create']>[0]) => {
+      if (args.collection === 'ticket-tiers') throw new Error('database went away')
+      return realCreate(args)
+    }) as Payload['create'])
+    try {
+      await expect(
+        createNewEvent(
+          payload,
+          base({
+            title: `Broken ${tag}`,
+            venue: { newVenue: { name: `Ghost room ${tag}` } },
+            lineup: [{ newDj: { name: `Ghost ${tag}` } }],
+            tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }] },
+          }),
+        ),
+      ).rejects.toThrow('database went away')
+    } finally {
+      spy.mockRestore()
+    }
     expect((await payload.find({ collection: 'venues', where: { name: { equals: `Ghost room ${tag}` } } })).totalDocs).toBe(0)
     expect((await payload.find({ collection: 'djs', where: { name: { equals: `Ghost ${tag}` } } })).totalDocs).toBe(0)
     expect((await payload.find({ collection: 'events', where: { title: { equals: `Broken ${tag}` } }, draft: true })).totalDocs).toBe(0)
