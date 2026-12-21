@@ -15,6 +15,8 @@ describe('Atmosphere', () => {
     expect(grain.getAttribute('aria-hidden')).toBe('true')
     expect(grain.className).toContain('pointer-events-none')
     expect(grain.className).toContain('fixed')
+    // Blend modes on a fixed full-screen layer re-composite every scroll frame on phones.
+    expect(grain.className).not.toContain('mix-blend')
   })
 
   it('uses a self-contained SVG tile, so the grain needs no network request', () => {

@@ -13,6 +13,8 @@
   --color-paper: #c7b896;
   --color-sepia: #4a3a30;
   --color-bulb: #f2d38a;
+  /* Dark text printed on cream/paper stubs and cards. */
+  --color-stub-ink: #1c0f0d;
 
   --font-display: var(--font-rye), 'Rye', Georgia, serif;
   --font-sans: var(--font-josefin), 'Josefin Sans', system-ui, sans-serif;
@@ -43,9 +45,11 @@
   background-color: var(--color-paper);
   background-image:
     radial-gradient(ellipse at 20% 10%, #d8ccb2 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 90%, rgb(74 58 48 / 0.3), transparent 60%),
-    radial-gradient(circle at 50% 50%, transparent 60%, rgb(74 58 48 / 0.3));
-  color: #1c0f0d;
+    radial-gradient(ellipse at 85% 90%, rgb(74 58 48 / 0.18), transparent 60%),
+    radial-gradient(circle at 50% 50%, transparent 60%, rgb(74 58 48 / 0.18));
+  color: var(--color-stub-ink);
+  /* Circus red is too light for small text on paper (about 4.1:1); print it in oxblood here. */
+  --color-circus: var(--color-oxblood);
 }
 
 /* Bordered ticket-stub card: outer rule plus a thin inner rule. */
@@ -152,4 +156,11 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase,
   .animate-spin-slow, .animate-ticker { animation: none; }
+}
+
+/* The phone buy bar is fixed to the bottom of event pages: keep it off the last lines of the page. */
+@media (width < 48rem) {
+  body:has([data-buy-bar]) footer {
+    padding-bottom: 6rem;
+  }
 }
