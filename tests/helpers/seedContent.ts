@@ -139,7 +139,7 @@ const slugPart = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 export async function cleanupContent() {
   const payload = await getPayload({ config })
-  await payload.delete({ collection: 'ticket-tiers', where: { name: { equals: 'E2E Early bird' } } })
+  await payload.delete({ collection: 'ticket-tiers', where: { name: { like: 'E2E' } } })
   await payload.delete({ collection: 'ledger-entries', where: { description: { equals: 'E2E room hire' } } })
   await payload.delete({ collection: 'galleries', where: { title: { like: 'E2E' } } })
   await payload.delete({ collection: 'media', where: { alt: { like: 'E2E' } } })
