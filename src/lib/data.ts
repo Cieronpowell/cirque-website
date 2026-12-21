@@ -155,6 +155,31 @@ export async function getEventsForDJ(djId: number) {
   return { upcoming: upcoming.docs, past: past.docs }
 }
 
+export async function getVenueBySlug(slug: string) {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'venues',
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 1,
+    // The join lists events whatever their status; the page loads published ones itself.
+    joins: false,
+    overrideAccess: false,
+  })
+  return res.docs[0] ?? null
+}
+
+/** Published events at a venue, split into upcoming (soonest first) and past (latest first). */
+export async function getEventsAtVenue(venueId: number) {
+  const payload = await getClient()
+  const base: Where[] = [{ _status: { equals: 'published' } }, { venue: { equals: venueId } }]
+  const [upcoming, past] = await Promise.all([
+    payload.find({ collection: 'events', where: { and: [...base, upcomingWhere()] }, sort: 'date', limit: 20, depth: 1, overrideAccess: false }),
+    payload.find({ collection: 'events', where: { and: [...base, pastWhere()] }, sort: '-date', limit: 12, depth: 1, overrideAccess: false }),
+  ])
+  return { upcoming: upcoming.docs, past: past.docs }
+}
+
 /** Photos on each page of a DJ's profile. */
 export const DJ_PHOTOS_PER_PAGE = 24
 
