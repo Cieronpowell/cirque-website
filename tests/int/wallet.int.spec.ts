@@ -81,6 +81,8 @@ describe('Apple Wallet passes for real tickets', () => {
     expect(first.headers.get('content-type')).toBe('application/vnd.apple.pkpass')
     for (let i = 0; i < 9; i++) expect((await get(tickets[0].code)).status).toBe(200)
     expect((await get(tickets[0].code)).status).toBe(429)
+    // Junk is always just not found: it never reaches the limiter.
+    for (let i = 0; i < 12; i++) expect((await get('junk')).status).toBe(404)
     // Other tickets are not held up.
     expect((await get(tickets[1].code)).status).toBe(200)
   })

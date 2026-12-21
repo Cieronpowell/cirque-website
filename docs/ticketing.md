@@ -41,7 +41,7 @@ no change, and it appears on the Lock Screen around the event. It's only offered
 set up (below). A pass is a copy made when it's added: if the event's time or venue changes later, or the
 ticket is refunded, the pass on the phone doesn't change (a refunded ticket is still refused at the door).
 Adding it again replaces it with the new details. Emails sent before Wallet was set up don't have the link, but the
-order page they link to does. Each pass can be fetched 10 times a minute.
+order page they link to does. Each pass can be fetched about 10 times a minute.
 
 Overselling: holds are checked again after they are written, and released if a tier went over.
 This works without database transactions, so it's safe on Cloudflare D1.
