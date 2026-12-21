@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
-import { cleanupTickets, doorUser, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
+import { cleanupTickets, doorUser, limitTier, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
 
 // Runs with SQUARE_ENVIRONMENT=fake, so the card form on the event page is a plain test field.
 test.describe.serial('Buying tickets and scanning them at the door', () => {
@@ -78,6 +78,22 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
 
     const png = await page.request.get(`/tickets/qr/${codes[0]}`)
     expect(png.headers()['content-type']).toBe('image/png')
+  })
+
+  test('a fan who has reached the per-person limit is refused, but can see why', async ({ page }) => {
+    await limitTier('Early bird', 2)
+    await page.goto(`/events/${TICKET_EVENT_SLUG}`)
+    const form = page.getByRole('form', { name: 'Buy tickets' })
+    await expect(form.getByText('Limit 2 per person')).toBeVisible()
+    await expect(form.getByLabel('How many Early bird tickets').locator('option')).toHaveText(['0', '1', '2'])
+    await form.getByLabel('How many Early bird tickets').selectOption('1')
+    await form.getByLabel('Name').fill('E2E Fan')
+    // This email bought two in the test above.
+    await form.getByLabel(/^Email/).fill('e2e-fan@example.com')
+    await form.getByRole('checkbox').check()
+    await form.getByRole('button', { name: /continue to payment/i }).click()
+    await expect(form.getByRole('status')).toHaveText('Early bird is limited to 2 per person, and this email already has 2.')
+    await limitTier('Early bird', null)
   })
 
   test('a bad promo code is refused on the event page', async ({ page }) => {

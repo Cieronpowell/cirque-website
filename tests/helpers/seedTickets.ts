@@ -23,6 +23,17 @@ export async function seedTicketedEvent() {
   return event
 }
 
+/** Sets the per-person limit on one of the seeded tiers. */
+export async function limitTier(name: string, maxPerBuyer: number | null) {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({ collection: 'events', where: { slug: { equals: TICKET_EVENT_SLUG } }, depth: 0 })
+  await payload.update({
+    collection: 'ticket-tiers',
+    where: { and: [{ event: { equals: docs[0].id } }, { name: { equals: name } }] },
+    data: { maxPerBuyer },
+  })
+}
+
 export async function cleanupTickets() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({ collection: 'events', where: { slug: { equals: TICKET_EVENT_SLUG } }, depth: 0 })
