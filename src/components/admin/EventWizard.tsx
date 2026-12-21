@@ -34,10 +34,13 @@ const toIso = (local: string) => wallTimeToIso(local)
 export function EventWizard({
   djs,
   venues,
+  initialVenueId = null,
   onDone,
 }: {
   djs: DjOption[]
   venues: VenueOption[]
+  /** A venue to start with, e.g. from a venue's "Add an event here". */
+  initialVenueId?: number | null
   /** Where to go once saved; defaults to the new event's Overview tab. */
   onDone?: (id: number) => void
 }) {
@@ -48,7 +51,7 @@ export function EventWizard({
   const [date, setDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [category, setCategory] = useState<NewEventInput['category']>('club-nights')
-  const [venueId, setVenueId] = useState<number | null>(null)
+  const [venueId, setVenueId] = useState<number | null>(initialVenueId)
   const [newVenue, setNewVenue] = useState<{ name: string; address: string; capacity: string } | null>(null)
   const [summary, setSummary] = useState('')
   const [image, setImage] = useState<{ id: number; name: string } | null>(null)
