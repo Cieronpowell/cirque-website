@@ -23,3 +23,9 @@ export function validateEndDate(value: unknown, start: unknown): true | string {
     ? true
     : 'The end must be after the start.'
 }
+
+/** An optional per-person ticket limit: blank, or a whole number from 1 up. */
+export function validateTicketLimit(value: unknown): true | string {
+  if (value == null) return true
+  return Number.isInteger(value) && (value as number) >= 1 ? true : 'Use a whole number, 1 or more, or leave it blank.'
+}
