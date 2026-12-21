@@ -127,6 +127,9 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.goto('/admin')
     await expect(page.getByRole('link', { name: 'Accounts' })).toHaveCount(0)
     expect((await page.request.get('/api/accounting/export.csv')).status()).toBe(403)
+    await page.goto('/admin/accounting')
+    await expect(page).toHaveURL(/\/door$/)
+    await expect(page.getByText('Ticket sales')).toHaveCount(0)
   })
 
   test('the accounts page shows the sale', async ({ browser }) => {
