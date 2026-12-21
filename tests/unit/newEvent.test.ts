@@ -9,14 +9,14 @@ import {
   validateNewEvent,
   type NewEventInput,
 } from '@/lib/admin/newEvent'
-import { djMeta, venueSuggestions } from '@/lib/admin/newEventOptions'
+import { djMeta, venueOptions } from '@/lib/admin/newEventOptions'
 
 const good: NewEventInput = {
   title: '  Sawdust Session ',
   date: '2027-01-11T06:00:00.000Z',
   endDate: '2027-01-11T11:00:00.000Z',
   category: 'club-nights',
-  venue: " Garfinkel's ",
+  venue: { id: 8 },
   summary: '',
   image: null,
   lineup: [{ id: 3 }, { newDj: { name: 'Okapi', link: 'https://soundcloud.com/okapi' } }],
@@ -36,6 +36,12 @@ describe('validateNewEvent', () => {
 
   it('refuses a finish before the start', () => {
     expect(validateNewEvent({ ...good, endDate: '2027-01-10T06:00:00.000Z' }).endDate).toBe('It has to finish after it starts.')
+  })
+
+  it('checks a new venue', () => {
+    expect(validateNewEvent({ ...good, venue: { newVenue: { name: ' ' } } }).venue).toBe('Give the new venue a name.')
+    expect(validateNewEvent({ ...good, venue: { newVenue: { name: 'Club', capacity: 2.5 } } }).venue).toMatch(/whole number/)
+    expect(validateNewEvent({ ...good, venue: null })).toEqual({})
   })
 
   it("checks new DJs' names and links", () => {
@@ -80,9 +86,9 @@ describe('linkField', () => {
 
 describe('eventData', () => {
   it('trims text, keeps the running order and publishes when asked', () => {
-    expect(eventData(good, [3, 9])).toMatchObject({
+    expect(eventData(good, [3, 9], 8)).toMatchObject({
       title: 'Sawdust Session',
-      venue: "Garfinkel's",
+      venue: 8,
       summary: null,
       djs: [3, 9],
       ticketUrl: null,
@@ -109,7 +115,13 @@ describe('picker options', () => {
     expect(djMeta({ resident: true, genres: ['House', 'Disco', 'Breaks'], basedIn: 'Whistler, BC' })).toBe('Resident · House, Disco · Whistler, BC')
     expect(djMeta({})).toBe('')
   })
-  it('suggests the most used venues first, ignoring case and blanks', () => {
-    expect(venueSuggestions(['The GLC', "Garfinkel's", 'the glc ', '', null, 'Maxx Fish', 'The GLC'])).toEqual(['The GLC', "Garfinkel's", 'Maxx Fish'])
+  it('lists the most used venues first, then by name', () => {
+    const venues = [
+      { id: 1, name: 'Maxx Fish', city: 'Whistler, BC', capacity: 250 },
+      { id: 2, name: 'The GLC', city: 'Whistler, BC', capacity: 300 },
+      { id: 3, name: "Garfinkel's" },
+    ]
+    expect(venueOptions(venues, [2, 2, 1, null]).map((v) => v.name)).toEqual(['The GLC', 'Maxx Fish', "Garfinkel's"])
+    expect(venueOptions(venues, []).find((v) => v.id === 1)?.meta).toBe('Whistler, BC · holds 250')
   })
 })

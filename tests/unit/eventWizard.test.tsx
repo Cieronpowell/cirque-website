@@ -14,10 +14,12 @@ const djs = [
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 
+const garfs = { id: 8, name: "Garfinkel's", meta: 'Whistler, BC' }
+const glc = { id: 9, name: 'The GLC', meta: 'Whistler, BC · holds 300' }
+
 function fillStepOne() {
   type(/What's it called/, 'Sawdust Session')
   type(/Doors open/, '2027-01-10T22:00')
-  type('Venue', "Garfinkel's")
 }
 
 afterEach(() => {
@@ -27,7 +29,7 @@ afterEach(() => {
 
 describe('EventWizard', () => {
   it("won't move on until the basics are filled in", () => {
-    render(<EventWizard djs={djs} venues={["Garfinkel's", 'The GLC']} />)
+    render(<EventWizard djs={djs} venues={[garfs, glc]} />)
     click('The GLC')
     expect(screen.getByRole('button', { name: 'The GLC' }).getAttribute('aria-pressed')).toBe('true')
     click('Next: Lineup')
@@ -60,8 +62,9 @@ describe('EventWizard', () => {
 
   it('sends the whole event and opens its overview', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 42 }), { status: 201 }))
-    render(<EventWizard djs={djs} venues={["Garfinkel's"]} />)
+    render(<EventWizard djs={djs} venues={[garfs]} />)
     fillStepOne()
+    click("Garfinkel's")
     click('Next: Lineup')
     click('Add Ringmaster Rae')
     click('Next: Tickets')
@@ -76,7 +79,7 @@ describe('EventWizard', () => {
     expect(url).toBe('/api/admin/new-event')
     expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({
       title: 'Sawdust Session',
-      venue: "Garfinkel's",
+      venue: { id: 8 },
       category: 'club-nights',
       lineup: [{ id: 3 }],
       tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }] },
@@ -94,5 +97,21 @@ describe('EventWizard', () => {
     click('Save as draft')
     await waitFor(() => expect(screen.getByText('Give the event a name.')).toBeTruthy())
     expect(screen.getByLabelText(/What's it called/)).toBeTruthy()
+  })
+})
+
+describe('EventWizard venues', () => {
+  it('adds a new venue with its name, address and capacity', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 7 }), { status: 201 }))
+    render(<EventWizard djs={djs} venues={[garfs]} />)
+    fillStepOne()
+    click('+ New venue')
+    type('Venue name', 'Maxx Fish')
+    type(/Capacity/, '250')
+    click('Save as draft')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body)).venue).toEqual({
+      newVenue: { name: 'Maxx Fish', address: null, capacity: 250 },
+    })
   })
 })

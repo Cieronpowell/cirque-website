@@ -15,7 +15,6 @@ const base = (over: Partial<NewEventInput> = {}): NewEventInput => ({
   title: `Night ${tag}`,
   date: soon(20),
   category: 'club-nights',
-  venue: `Room ${tag}`,
   lineup: [],
   tickets: { mode: 'none' },
   publish: false,
@@ -33,6 +32,7 @@ describe('Add an event (server side)', () => {
     if (ids.length) await payload.delete({ collection: 'ticket-tiers', where: { event: { in: ids } } })
     await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
     await payload.delete({ collection: 'djs', where: { name: { contains: tag } } })
+    await payload.delete({ collection: 'venues', where: { name: { contains: tag } } })
   })
 
   it('makes the event, new DJs and tiers in one go, keeping the running order', async () => {
@@ -82,16 +82,28 @@ describe('Add an event (server side)', () => {
 
   it('removes what it made if a later step fails', async () => {
     await expect(
-      createNewEvent(payload, base({ title: `Broken ${tag}`, lineup: [{ newDj: { name: `Ghost ${tag}` } }, { id: 999_999_999 }] })),
+      createNewEvent(
+        payload,
+        base({ title: `Broken ${tag}`, venue: { newVenue: { name: `Ghost room ${tag}` } }, lineup: [{ newDj: { name: `Ghost ${tag}` } }, { id: 999_999_999 }] }),
+      ),
     ).rejects.toThrow()
+    expect((await payload.find({ collection: 'venues', where: { name: { equals: `Ghost room ${tag}` } } })).totalDocs).toBe(0)
     expect((await payload.find({ collection: 'djs', where: { name: { equals: `Ghost ${tag}` } } })).totalDocs).toBe(0)
     expect((await payload.find({ collection: 'events', where: { title: { equals: `Broken ${tag}` } }, draft: true })).totalDocs).toBe(0)
   })
 
-  it('offers DJs and the venues used before', async () => {
-    await createNewEvent(payload, base({ title: `Venue ${tag}` }))
+  it('makes a new venue once and reuses it by name, then offers it next time', async () => {
+    const first = await createNewEvent(payload, base({ title: `Venue A ${tag}`, venue: { newVenue: { name: `Room ${tag}`, capacity: 250 } } }))
+    const second = await createNewEvent(payload, base({ title: `Venue B ${tag}`, venue: { newVenue: { name: `Room ${tag}` } } }))
+    if (!first.ok || !second.ok) throw new Error('expected ok')
+    const rooms = await payload.find({ collection: 'venues', where: { name: { equals: `Room ${tag}` } } })
+    expect(rooms.docs.map((v) => v.capacity)).toEqual([250])
+    const a = await payload.findByID({ collection: 'events', id: first.id, depth: 0, draft: true })
+    const b = await payload.findByID({ collection: 'events', id: second.id, depth: 0, draft: true })
+    expect([a.venue, b.venue]).toEqual([rooms.docs[0].id, rooms.docs[0].id])
+
     const options = await loadNewEventOptions(payload)
-    expect(options.venues).toContain(`Room ${tag}`)
+    expect(options.venues.find((v) => v.name === `Room ${tag}`)?.meta).toContain('holds 250')
     expect(options.djs.some((d) => d.name === `Rae ${tag}`)).toBe(true)
   })
 

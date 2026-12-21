@@ -98,7 +98,7 @@ const event = {
   slug: 'big-top-night',
   date: '2027-02-01T06:00:00Z',
   category: 'club-nights',
-  venue: 'The GLC',
+  venue: { id: 5, name: 'The GLC', updatedAt: '', createdAt: '' },
   djs: [dj],
   lineup: [{ name: 'Guest Clown' }],
   _status: 'published',
@@ -127,6 +127,7 @@ describe('EventOverviewBody', () => {
     expect(screen.getByTestId('event-stage').textContent).toBe('On the website · on sale')
     expect(screen.getByText('40 / 100', { selector: 'strong' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'DJ Ringmaster' }).getAttribute('href')).toBe('/admin/collections/djs/7')
+    expect(screen.getByRole('link', { name: 'The GLC' }).getAttribute('href')).toBe('/admin/collections/venues/5')
     expect(screen.getByText('Guest Clown')).toBeTruthy()
     const row = screen.getByTestId('tier-row')
     expect(within(row).getByRole('link', { name: 'Early bird' }).getAttribute('href')).toBe('/admin/collections/ticket-tiers/2')
