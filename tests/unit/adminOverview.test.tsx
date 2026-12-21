@@ -131,6 +131,7 @@ describe('EventOverviewBody', () => {
     capacity: 100,
     sold: 40,
     checkedIn: 0,
+    guests: { entries: 0, people: 0, arrived: 0 },
     money: { eventId: '1', title: '', date: null, orders: 3, ticketsSold: 40, ticketSales: 100000, discounts: 0, bookingFees: 0, refunds: 0, gstCollected: 0, squareFees: 3000, otherIncome: 0, expenses: 50000, gstPaid: 0, profit: 47000 },
     entries: [{ id: 9, type: 'expense', category: 'venue', description: 'Room hire', amount: 500, date: '', updatedAt: '', createdAt: '' }],
     gallery: null,
@@ -151,6 +152,14 @@ describe('EventOverviewBody', () => {
     expect(screen.getByText('$470.00')).toBeTruthy()
     expect(screen.getByText('1 item')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View on website' }).getAttribute('href')).toBe('/events/big-top-night')
+  })
+
+  it('shows how much of the guest list is in', () => {
+    const { rerender } = render(<EventOverviewBody data={data} />)
+    expect(screen.getByTestId('event-guests').textContent).toContain('No one yet')
+    rerender(<EventOverviewBody data={{ ...data, guests: { entries: 12, people: 20, arrived: 7 } }} />)
+    const link = within(screen.getByTestId('event-guests')).getByRole('link', { name: '7 of 20 in' })
+    expect(link.getAttribute('href')).toBe('/admin/collections/guests?where[event][equals]=1')
   })
 
   it('has no website link for a draft', () => {
