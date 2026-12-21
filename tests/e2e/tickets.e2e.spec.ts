@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
@@ -7,6 +8,7 @@ import { cleanupTickets, doorUser, limitTier, seedTicketedEvent, TICKET_EVENT_SL
 // Runs with SQUARE_ENVIRONMENT=fake, so the card form on the event page is a plain test field.
 test.describe.serial('Buying tickets and scanning them at the door', () => {
   let codes: string[] = []
+  let orderUrl = ''
 
   test.beforeAll(async () => {
     await seedTicketedEvent()
@@ -69,6 +71,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await pay.getByRole('button', { name: 'Pay $42.00' }).click()
 
     await page.waitForURL(/\/tickets\/order\//)
+    orderUrl = page.url()
     await expect(page.getByRole('heading', { level: 1 })).toContainText("You're in")
     const tickets = page.getByTestId('ticket')
     await expect(tickets).toHaveCount(2)
@@ -96,6 +99,28 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await limitTier('Early bird', null)
   })
 
+  test('on an iPhone, each ticket can be added to Apple Wallet; elsewhere it is not offered', async ({ browser, page, baseURL }) => {
+    await page.goto(orderUrl)
+    await expect(page.getByTestId('ticket')).toHaveCount(2)
+    await expect(page.getByRole('link', { name: /Apple Wallet/ })).toHaveCount(0)
+
+    const { userAgent, viewport } = devices['iPhone 15']
+    const phone = await browser.newContext({ userAgent, viewport, baseURL })
+    const mobile = await phone.newPage()
+    await mobile.goto(orderUrl)
+    const links = mobile.getByRole('link', { name: /Add to Apple Wallet: ticket \d/ })
+    await expect(links).toHaveCount(2)
+
+    const res = await mobile.request.get((await links.first().getAttribute('href'))!)
+    expect(res.status()).toBe(200)
+    expect(res.headers()['content-type']).toBe('application/vnd.apple.pkpass')
+    const files = unzipSync(new Uint8Array(await res.body()))
+    expect(files.signature.length).toBeGreaterThan(0)
+    expect(JSON.parse(strFromU8(files['pass.json'])).barcodes[0].message).toBe(codes[0])
+    expect((await mobile.request.get('/tickets/wallet/ZZZZZZZZZZZZZZZZZZZZ')).status()).toBe(404)
+    await phone.close()
+  })
+
   test('a bad promo code is refused on the event page', async ({ page }) => {
     await page.goto(`/events/${TICKET_EVENT_SLUG}`)
     const form = page.getByRole('form', { name: 'Buy tickets' })
@@ -117,8 +142,13 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     const form = page.getByRole('form', { name: 'Door login' })
     await form.getByLabel('Email').fill(doorUser.email)
     await form.getByLabel('Password').fill(doorUser.password)
+    const renewed = page.waitForResponse('**/api/users/refresh-token')
     await form.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByText(`Logged in as ${doorUser.email}`)).toBeVisible()
+    // The scanner renews the login, so staff aren't logged out partway through a night.
+    const renewal = await renewed
+    expect(renewal.status()).toBe(200)
+    expect(await renewal.headerValue('set-cookie')).toContain('payload-token=')
     // Tonight's event is picked already.
     await expect(page.getByLabel('Event').locator('option:checked')).toContainText('E2E Ticketed Night')
 
@@ -143,6 +173,35 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.goto('/admin')
     await expect(page.getByRole('link', { name: 'Accounts' })).toHaveCount(0)
     expect((await page.request.get('/api/accounting/export.csv')).status()).toBe(403)
+  })
+
+  test('the door scanner installs as an app and says so when there is no signal', async ({ page, context }) => {
+    await page.goto('/door')
+    // Everything a phone needs to install it is really served, icons included.
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href')
+    const res = await page.request.get(href!)
+    expect(res.status()).toBe(200)
+    const manifest = await res.json()
+    expect(manifest).toMatchObject({ start_url: '/door', display: 'standalone' })
+    const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')
+    for (const src of [appleIcon!, ...manifest.icons.map((i: { src: string }) => i.src)]) {
+      const icon = await page.request.get(src)
+      expect(icon.status(), src).toBe(200)
+      expect(icon.headers()['content-type'], src).toBe('image/png')
+    }
+
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible()
+    // Back by itself once the signal returns.
+    await context.setOffline(false)
+    await expect(page.getByRole('form', { name: 'Door login' })).toBeVisible()
+
+    // The public site doesn't get the door app or its service worker.
+    await page.goto('/')
+    await expect(page.locator('link[rel="manifest"]')).toHaveCount(0)
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull()
   })
 
   test('the accounts page shows the sale', async ({ browser }) => {

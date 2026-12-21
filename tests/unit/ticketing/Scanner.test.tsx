@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Scanner } from '@/components/tickets/Scanner'
@@ -20,7 +20,24 @@ async function checkCode(code: string) {
   return screen.findByTestId('scan-result')
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'mediaDevices')
+  Reflect.deleteProperty(document, 'visibilityState')
+})
+
+function setVisibility(state: 'visible' | 'hidden') {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+  act(() => void document.dispatchEvent(new Event('visibilitychange')))
+}
+
+function stubCamera(getUserMedia: () => Promise<unknown>) {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  const mock = vi.fn(getUserMedia)
+  Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: mock }, configurable: true })
+  return mock
+}
 
 describe('Scanner', () => {
   it('starts on the given event with no result showing', () => {
@@ -73,5 +90,31 @@ describe('Scanner', () => {
     const box = await checkCode('ABC')
     expect(box.dataset.result).toBe('invalid')
     expect(box.textContent).toContain('No connection. Try again.')
+  })
+
+  it('lets go of the camera in the background and opens it again on return', async () => {
+    const stop = vi.fn()
+    const open = stubCamera(async () => ({ getTracks: () => [{ stop }] }))
+    render(<Scanner events={events} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start camera' }))
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1))
+
+    setVisibility('hidden')
+    expect(stop).toHaveBeenCalledTimes(1)
+    setVisibility('visible')
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2))
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Stop camera' })).toBeTruthy()
+  })
+
+  it('does not leave the camera running when stopped while it was opening', async () => {
+    const stop = vi.fn()
+    let opened: (stream: unknown) => void = () => {}
+    stubCamera(() => new Promise((resolve) => (opened = resolve)))
+    render(<Scanner events={events} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start camera' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop camera' }))
+    await act(async () => opened({ getTracks: () => [{ stop }] }))
+    expect(stop).toHaveBeenCalledTimes(1)
   })
 })
