@@ -42,7 +42,7 @@ describe('QuickNav', () => {
     render(<QuickNav />)
     const links = screen.getAllByRole('link')
     expect(links[0].textContent).toBe('+ Add an event')
-    expect(links[0].getAttribute('href')).toBe('/admin/collections/events/create')
+    expect(links[0].getAttribute('href')).toBe('/admin/new-event')
     for (const { href, label } of QUICK_NAV) {
       expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href)
     }

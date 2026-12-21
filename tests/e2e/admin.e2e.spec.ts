@@ -35,7 +35,7 @@ test.describe('Admin panel', () => {
     }
     await expect(shortcuts.getByRole('link', { name: '+ Add an event' })).toHaveAttribute(
       'href',
-      '/admin/collections/events/create',
+      '/admin/new-event',
     )
   })
 
