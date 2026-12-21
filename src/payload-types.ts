@@ -77,6 +77,7 @@ export interface Config {
     tickets: Ticket;
     'ledger-entries': LedgerEntry;
     pages: Page;
+    'team-members': TeamMember;
     merch: Merch;
     media: Media;
     subscribers: Subscriber;
@@ -110,6 +111,7 @@ export interface Config {
     tickets: TicketsSelect<false> | TicketsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
@@ -628,7 +630,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Simple content pages. The page with slug "about" is the About page.
+ * Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -660,6 +662,32 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * The people shown under "The team" on the About page. Drag the rows to change the order. This is not for admin logins; those are under Team logins.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  _order?: string | null;
+  /**
+   * As it should appear on the site.
+   */
+  name: string;
+  role?: string | null;
+  /**
+   * Shown as a square. Without one, their initials are shown.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * A couple of lines about them.
+   */
+  bio?: string | null;
+  instagram?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Products shown on the Merch page. Link each one to where it can be bought.
@@ -759,6 +787,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'team-members';
+        value: number | TeamMember;
       } | null)
     | ({
         relationTo: 'merch';
@@ -1056,6 +1088,20 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members_select".
+ */
+export interface TeamMembersSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  role?: T;
+  photo?: T;
+  bio?: T;
+  instagram?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -158,6 +158,7 @@ export async function cleanupContent() {
   await payload.delete({ collection: 'events', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'djs', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'venues', where: { slug: { like: 'e2e-' } } })
+  await payload.delete({ collection: 'team-members', where: { name: { like: 'E2E' } } })
   await payload.delete({ collection: 'subscribers', where: { email: { like: 'e2e-' } } })
 }
 

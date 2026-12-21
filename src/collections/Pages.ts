@@ -11,7 +11,7 @@ export const Pages: CollectionConfig = {
     group: GROUPS.website,
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', '_status'],
-    description: 'Simple content pages. The page with slug "about" is the About page.',
+    description: 'Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.',
   },
   access: {
     read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),

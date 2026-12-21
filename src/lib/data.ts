@@ -119,6 +119,19 @@ export async function getEventGallery(eventId: number) {
   return gallery && galleryPhotos(gallery.photos).length ? gallery : null
 }
 
+/** Everyone on the About page, in the order set by dragging rows in the admin. */
+export async function getTeamMembers() {
+  const payload = await getClient()
+  const res = await payload.find({
+    collection: 'team-members',
+    sort: '_order',
+    limit: 100,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return res.docs
+}
+
 export async function getMerch() {
   const payload = await getClient()
   const res = await payload.find({ collection: 'merch', limit: 100, depth: 1, sort: 'name' })

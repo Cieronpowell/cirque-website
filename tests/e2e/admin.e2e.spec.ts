@@ -20,7 +20,7 @@ test.describe('Admin panel', () => {
 
   test('dashboard lists the Cirque collections', async () => {
     await page.goto('/admin')
-    for (const name of ['Events', 'DJs', 'Pages', 'Galleries', 'Merch', 'Signups', 'Site settings']) {
+    for (const name of ['Events', 'DJs', 'Pages', 'Team members', 'Galleries', 'Merch', 'Signups', 'Site settings']) {
       await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible()
     }
   })
@@ -237,6 +237,45 @@ test.describe('Admin panel', () => {
     await expect(page.getByRole('link', { name: `${name} on SoundCloud` })).toBeVisible()
   })
 
+  test('team members added in the admin show on the About page, in the order they are dragged into', async () => {
+    const stamp = Date.now()
+    const first = `E2E Ada ${stamp}`
+    const second = `E2E Bo ${stamp}`
+    for (const [name, role] of [[first, 'Founder'], [second, 'Door']]) {
+      await page.goto('/admin/collections/team-members/create')
+      await page.locator('#field-name').fill(name)
+      await page.locator('#field-role').fill(role)
+      await page.locator('#field-bio').fill('Made in the admin.')
+      await page.locator('#field-instagram').fill('https://www.instagram.com/thecirquewhis/')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await page.waitForURL(/\/admin\/collections\/team-members\/\d+/)
+    }
+
+    const added = page.getByTestId('team-member').filter({ hasText: String(stamp) })
+    await page.goto('/about')
+    await expect(page.getByRole('heading', { name: 'The team' })).toBeVisible()
+    await expect(added.getByRole('heading')).toHaveText([first, second])
+    await expect(added.first()).toContainText('Founder')
+    await expect(page.getByRole('link', { name: `${first} on Instagram` })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/thecirquewhis/',
+    )
+
+    // Drag the second person above the first.
+    await page.goto('/admin/collections/team-members')
+    const handle = (name: string) => page.getByRole('row').filter({ hasText: name }).locator('.sort-row')
+    const from = (await handle(second).boundingBox())!
+    const to = (await handle(first).boundingBox())!
+    const saved = page.waitForResponse((r) => r.url().includes('/api/reorder') && r.ok())
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 - 4, { steps: 12 })
+    await page.mouse.up()
+    await saved
+
+    await page.goto('/about')
+    await expect(added.getByRole('heading')).toHaveText([second, first])
+  })
 })
 
 test.describe('Public API privacy (no login)', () => {
