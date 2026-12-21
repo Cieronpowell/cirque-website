@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { ArrowIcon } from '@/components/Icons'
+import { EventBuyBar } from '@/components/EventBuyBar'
 import { GalleryPhotos } from '@/components/GalleryPhotos'
 import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
@@ -13,7 +14,8 @@ import { getClient, getEventBySlug, getEventGallery } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
-import { formatEventDateTime } from '@/lib/format'
+import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format'
+import { currentTier, isEventOver } from '@/lib/eventDisplay'
 import { mediaOf } from '@/lib/media'
 import { locationOf, venueOf } from '@/lib/venues'
 
@@ -30,71 +32,122 @@ export default async function EventPage({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
   if (!event) notFound()
   const img = mediaOf(event.image)
-  const venue = venueOf(event.venue)
   const payload = await getClient()
   const [tiers, gallery] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id)])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
+  const hasDescription = Boolean(event.description?.root?.children?.length)
+
+  // Keep the bar through the night, not just until doors: tickets can still sell after the start.
+  const over = isEventOver(event.date)
+  // Same source of truth as the page: the on-site picker when the site sells tickets, else the link.
+  const tier = settings ? currentTier(tiers) : null
+  const ticketUrl = settings ? null : event.ticketUrl
+  const venue = venueOf(event.venue)
+  const where = locationOf(event)
+  const { weekday, month, day } = eventDateParts(event.date)
+  const showBar = !over && (tier !== null || !!ticketUrl)
 
   return (
     <>
-      <PageHero title={event.title} intro={`${formatEventDateTime(event.date)} · ${locationOf(event)}`} />
-      <article className="paper px-6 pb-20 pt-16">
-        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1.3fr_1fr]">
-          <div>
-            {event.summary && <p className="mb-6 text-xl">{event.summary}</p>}
-            <RichText data={event.description} />
-            <Lineup djs={event.djs} others={event.lineup} />
-          </div>
-          <aside className="space-y-6">
+      <PageHero
+        title={event.title}
+        kicker={[categoryLabel(event.category), venue?.name || event.city].filter(Boolean).join(' · ')}
+        intro={event.summary ?? undefined}
+      />
+      <article className="relative z-10 bg-ink px-4 pb-16 pt-10 md:px-6 md:pb-24">
+        <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1.3fr_1fr] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12 md:gap-y-10">
+          <dl
+            data-testid="event-info"
+            className="stub grid grid-cols-[78px_minmax(0,1fr)] self-start bg-cream text-stub-ink md:col-start-1 md:row-start-1 md:grid-cols-[96px_minmax(0,1fr)]"
+          >
+            <div className="flex flex-col items-center justify-center border-r-2 border-dashed border-stub-ink/30 bg-circus py-4 text-cream">
+              <dt className="sr-only">Date</dt>
+              <dd className="tracked text-xs">{weekday}</dd>
+              <dd className="font-display text-4xl leading-none">{Number(day)}</dd>
+              <dd className="tracked text-xs">{month}</dd>
+            </div>
+            <div className="space-y-3 px-5 py-4">
+              <div>
+                <dt className="tracked text-xs font-bold text-circus">When</dt>
+                <dd className="font-bold">{formatEventDateTime(event.date)}</dd>
+              </div>
+              {where && (
+                <div>
+                  <dt className="tracked text-xs font-bold text-circus">Where</dt>
+                  <dd className="font-bold">{where}</dd>
+                </div>
+              )}
+            </div>
+          </dl>
+          {/* Phones read top to bottom: date, flyer, tickets, details, lineup. On desktop this
+              column spans every row; the last row is flexible so it never stretches the others. */}
+          <div className="space-y-8 md:col-start-2 md:row-span-4 md:row-start-1">
             {img && (
-              <div className="relative aspect-[4/5] overflow-hidden rounded-lg">
-                <Image src={img.url} alt={img.alt} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
+              <div className="mx-auto w-4/5 rotate-2 bg-cream p-2 pb-8 shadow-2xl md:w-full">
+                <div className="relative aspect-[4/5] overflow-hidden">
+                  <Image src={img.url} alt={img.alt} fill sizes="(min-width: 768px) 40vw, 80vw" className="object-cover" />
+                </div>
+              </div>
+            )}
+            {(settings || event.ticketUrl) && (
+              <div id="tickets" className="scroll-mt-24">
+                {settings ? (
+                  <div className="stub bg-cream text-stub-ink">
+                    <TicketPicker
+                      eventId={String(event.id)}
+                      tiers={tiers.map((t) => ({
+                        id: String(t.id),
+                        name: t.name,
+                        description: t.description,
+                        price: toCents(t.price),
+                        remaining: t.remaining,
+                        state: t.state,
+                      }))}
+                      cardForm={cardFormConfig()}
+                      bookingFeePerTicket={settings.bookingFeePerTicket}
+                      gstEnabled={settings.gstEnabled}
+                      gstRate={settings.gstRate}
+                      maxPerOrder={settings.maxTicketsPerOrder}
+                      refundPolicy={settings.refundPolicy}
+                    />
+                  </div>
+                ) : (
+                  <a
+                    href={event.ticketUrl!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tracked flex items-center justify-center gap-2 bg-circus px-6 py-4 font-bold text-cream hover:bg-ember"
+                  >
+                    Get tickets <ArrowIcon className="h-5 w-5" />
+                  </a>
+                )}
               </div>
             )}
             {venue && <VenueDetails venue={venue} />}
-            {settings ? (
-              <TicketPicker
-                eventId={String(event.id)}
-                tiers={tiers.map((t) => ({
-                  id: String(t.id),
-                  name: t.name,
-                  description: t.description,
-                  price: toCents(t.price),
-                  remaining: t.remaining,
-                  state: t.state,
-                }))}
-                cardForm={cardFormConfig()}
-                bookingFeePerTicket={settings.bookingFeePerTicket}
-                gstEnabled={settings.gstEnabled}
-                gstRate={settings.gstRate}
-                maxPerOrder={settings.maxTicketsPerOrder}
-                refundPolicy={settings.refundPolicy}
-              />
-            ) : event.ticketUrl && (
-              <a
-                href={event.ticketUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tracked flex items-center justify-center gap-2 rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-ember"
-              >
-                Get tickets <ArrowIcon className="h-5 w-5" />
-              </a>
-            )}
-            <Link href="/events" className="tracked block text-center text-xs text-sepia underline">
+            <Link href="/events" className="tracked block text-center text-xs text-dust underline">
               All events
             </Link>
-          </aside>
+          </div>
+          {hasDescription && (
+            <div className="text-cream/85 md:col-start-1 md:row-start-2 [&_a]:text-ember [&_h2]:text-cream [&_h3]:text-cream">
+              <RichText data={event.description} />
+            </div>
+          )}
+          <div className="md:col-start-1 md:row-start-3">
+            <Lineup djs={event.djs} others={event.lineup} />
+          </div>
         </div>
       </article>
+      {showBar && <EventBuyBar tier={tier} ticketUrl={ticketUrl} />}
       {gallery && (
-        <section id="gallery" aria-labelledby="gallery-heading" className="scroll-mt-24 bg-ink px-6 py-16">
+        <section id="gallery" aria-labelledby="gallery-heading" className="relative z-10 scroll-mt-24 border-t-2 border-oxblood bg-night px-4 py-16 md:px-6">
           <div className="mx-auto max-w-6xl">
-            <h2 id="gallery-heading" className="mb-8 text-center font-display text-4xl text-cream">
+            <h2 id="gallery-heading" className="rough mb-8 font-display text-4xl text-cream md:text-5xl">
               Photos
             </h2>
             <GalleryPhotos photos={gallery.photos} title={event.title} />
             {gallery.photographer && (
-              <p className="tracked mt-6 text-center text-xs text-cream/60">Photos by {gallery.photographer}</p>
+              <p className="tracked mt-6 text-xs text-dust/70">Photos by {gallery.photographer}</p>
             )}
           </div>
         </section>

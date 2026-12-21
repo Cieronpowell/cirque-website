@@ -24,6 +24,24 @@ test.describe('Public site', () => {
     await expect(page.getByText('E2E Secret Draft')).toHaveCount(0)
   })
 
+  test('homepage scrolls upcoming shows in the red band and shows the residents', async ({ page }) => {
+    await page.goto('/')
+    const band = page.getByRole('region', { name: 'Cirque news' })
+    await expect(band).toContainText('Sign up for presale')
+    await expect(band).toContainText(e2eEvents[0].title)
+    const residents = page.getByRole('heading', { level: 2, name: 'Residents' }).locator('xpath=ancestor::section[1]')
+    await expect(residents.getByRole('link', { name: /E2E Tightrope/ })).toBeVisible()
+    await expect(residents.getByText('E2E Zz Juggler')).toHaveCount(0)
+  })
+
+  test('homepage on a phone: sign, categories and the next show fit the screen width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+
   test('main navigation reaches every section', async ({ page }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -33,7 +51,7 @@ test.describe('Public site', () => {
       ['DJs', '/djs', 'DJs'],
       ['Gallery', '/gallery', 'Gallery'],
       ['Merch', '/merch', 'Merch'],
-      ['Sign up', '/signup', 'Join the Circus'],
+      ['Sign up', '/signup', 'Sign up'],
     ] as const) {
       await nav.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(path)
@@ -47,6 +65,17 @@ test.describe('Public site', () => {
     await expect(page).toHaveURL(/category=festival/)
     await expect(page.getByText('E2E Festival')).toBeVisible()
     await expect(page.getByText('E2E Club Night')).toHaveCount(0)
+  })
+
+  test('events page lists shows as ticket stubs under month headings, with a sign-up prompt', async ({ page }) => {
+    await page.goto('/events')
+    const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', month: 'long', year: 'numeric' }).format(
+      new Date(e2eEvents[0].date),
+    )
+    const group = page.getByRole('region', { name: month })
+    await expect(group.getByRole('heading', { level: 3 })).toHaveText(month.split(' ')[0])
+    await expect(group.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toBeVisible()
+    await expect(page.getByText('Never miss a show')).toBeVisible()
   })
 
   test('event page shows details, lineup and ticket link', async ({ page }) => {
@@ -159,7 +188,7 @@ test.describe('Public site', () => {
   test('event cards and the event page show the venue, which links to its own page', async ({ page }) => {
     const venue = e2eVenues[0]
     await page.goto('/events')
-    await expect(page.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toContainText(`${venue.name} • ${venue.city}`)
+    await expect(page.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toContainText(`Underground · ${venue.name}`)
 
     await page.goto(`/events/${e2eEvents[0].slug}`)
     const details = page.getByTestId('venue-details')
@@ -232,7 +261,9 @@ test.describe('Public site', () => {
   test('unknown pages show the custom 404', async ({ page }) => {
     const res = await page.goto('/no-such-page')
     expect(res?.status()).toBe(404)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Lost in the Tent/i)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
+    await page.getByRole('link', { name: 'See upcoming shows' }).click()
+    await expect(page).toHaveURL('/events')
   })
 
   test('mobile menu opens and navigates', async ({ page }) => {
@@ -240,10 +271,62 @@ test.describe('Public site', () => {
     await page.goto('/')
     await page.getByText('Menu', { exact: true }).click()
     const menu = page.getByRole('navigation', { name: 'Mobile' })
+    // The open menu covers the whole screen below the top bar, not just the bar itself.
+    const onTop = await page.evaluate(() => !!document.elementFromPoint(195, 700)?.closest('nav[aria-label="Mobile"]'))
+    expect(onTop).toBe(true)
     await menu.getByRole('link', { name: 'Merch' }).click()
     await expect(page).toHaveURL('/merch')
     // The menu closes itself after navigating.
     await expect(menu).toBeHidden()
     await expect(page.getByText('Menu', { exact: true })).toBeVisible()
+  })
+
+  test('phone top bar keeps tickets one tap away while scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/about')
+    await page.mouse.wheel(0, 1500)
+    const tickets = page.getByRole('link', { name: 'Tickets', exact: true })
+    await expect(tickets).toBeInViewport()
+    await tickets.click()
+    await expect(page).toHaveURL('/events')
+  })
+
+  test('event page on a phone: flyer, date stub, external tickets in the bottom bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/events/${e2eEvents[0].slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eEvents[0].title)
+    await expect(page.getByText(`Underground · ${e2eVenues[0].name}`)).toBeVisible()
+    const info = page.getByTestId('event-info')
+    await expect(info).toContainText('When')
+    await expect(info).toContainText(`${e2eVenues[0].name} • ${e2eVenues[0].city}`)
+    const bar = page.getByTestId('buy-bar')
+    await expect(bar).toBeInViewport()
+    await expect(bar.getByRole('link', { name: /Get tickets/ })).toHaveAttribute('href', 'https://example.com/tickets')
+    // The fixed bar never sits over the end of the page.
+    const footerPad = await page.locator('footer').evaluate((f) => parseFloat(getComputedStyle(f).paddingBottom))
+    expect(footerPad).toBeGreaterThanOrEqual(90)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+
+  test('past events have no buy bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/events/${e2ePastEvent.slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2ePastEvent.title)
+    await expect(page.getByTestId('buy-bar')).toHaveCount(0)
+  })
+
+  test('DJ pages fit a phone screen, two prints per row on the list', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/djs')
+    const cards = page.getByTestId('dj-card').filter({ hasText: 'E2E' })
+    const [a, b] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()])
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(20)
+    for (const path of ['/djs', `/djs/${e2eDJs[0].slug}`]) {
+      await page.goto(path)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflow, path).toBeLessThanOrEqual(0)
+    }
+    await expect(page.getByText('Cirque resident')).toBeVisible()
   })
 })

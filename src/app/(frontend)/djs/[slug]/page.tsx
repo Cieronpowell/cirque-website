@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { DJLinks } from '@/components/DJLinks'
 import { DJPhotos } from '@/components/DJPhotos'
-import { EventCard } from '@/components/EventCard'
+import { EventStub } from '@/components/EventStub'
 import { DiscoIcon } from '@/components/Icons'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
@@ -34,34 +34,45 @@ export default async function DJPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <PageHero title={dj.name} intro={intro || null} />
-      <article className="paper px-6 pb-20 pt-16">
-        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1fr_1.3fr]">
-          <div className="space-y-6">
-            <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-night ring-4 ring-circus/80">
-              {img ? (
-                <Image src={img.url} alt={img.alt || dj.name} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" priority />
-              ) : (
-                <DiscoIcon className="h-32 w-32 text-paper/60" />
-              )}
-              {dj.resident && (
-                <span className="tracked absolute left-3 top-3 rounded-sm bg-circus px-2 py-1 text-xs text-cream">Cirque resident</span>
-              )}
+      <PageHero title={dj.name} kicker={dj.resident ? 'Cirque resident' : 'Guest DJ'} intro={intro || null} />
+      <article className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
+        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1fr_1.4fr] md:gap-14">
+          <div className="space-y-8">
+            <div className="mx-auto w-4/5 -rotate-2 bg-cream p-2 pb-8 shadow-2xl md:w-full md:p-3 md:pb-10">
+              <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
+                {img ? (
+                  <Image
+                    src={img.url}
+                    alt={img.alt || dj.name}
+                    fill
+                    sizes="(min-width: 768px) 40vw, 80vw"
+                    className="object-cover grayscale-[30%] contrast-110"
+                    priority
+                  />
+                ) : (
+                  <DiscoIcon className="h-32 w-32 text-paper/60" />
+                )}
+                {dj.resident && <span className="stamp absolute right-3 top-3 -rotate-6 bg-cream/90 text-circus">Resident</span>}
+              </div>
             </div>
-            <DJLinks name={dj.name} links={dj.links} />
+            <div className="flex justify-center md:justify-start">
+              <DJLinks name={dj.name} links={dj.links} />
+            </div>
           </div>
-          <div>
-            {dj.shortBio && <p className="mb-6 text-xl">{dj.shortBio}</p>}
-            <RichText data={dj.bio} />
+          <div className="min-w-0">
+            {dj.shortBio && <p className="mb-6 text-xl text-cream">{dj.shortBio}</p>}
+            <div className="text-cream/85 [&_a]:text-ember [&_h2]:text-cream [&_h3]:text-cream">
+              <RichText data={dj.bio} />
+            </div>
 
             {upcoming.length > 0 && (
-              <section aria-labelledby="upcoming-heading">
-                <h2 id="upcoming-heading" className="mb-5 mt-10 font-display text-3xl text-circus">
+              <section aria-labelledby="upcoming-heading" className="mt-12">
+                <h2 id="upcoming-heading" className="rough mb-5 font-display text-3xl text-cream md:text-4xl">
                   Catch {dj.name} at
                 </h2>
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-3 md:gap-4">
                   {upcoming.map((e) => (
-                    <EventCard key={e.id} event={e} />
+                    <EventStub key={e.id} event={e} />
                   ))}
                 </div>
               </section>
@@ -71,29 +82,31 @@ export default async function DJPage({ params, searchParams }: Props) {
 
         {past.length > 0 && (
           <section aria-labelledby="past-heading" className="mx-auto mt-16 max-w-5xl">
-            <h2 id="past-heading" className="mb-5 font-display text-3xl text-sepia">Previous events</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 id="past-heading" className="rough mb-5 font-display text-3xl text-dust md:text-4xl">
+              Previous events
+            </h2>
+            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
               {past.map((e) => (
-                <EventCard key={e.id} event={e} />
+                <EventStub key={e.id} event={e} past />
               ))}
             </div>
           </section>
         )}
 
         <div className="mx-auto mt-10 max-w-5xl">
-          <Link href="/djs" className="tracked text-xs text-sepia underline">
+          <Link href="/djs" className="tracked text-xs text-dust underline">
             All DJs
           </Link>
         </div>
       </article>
 
       {photos.photos.length > 0 && (
-        <section id="photos" aria-labelledby="photos-heading" className="scroll-mt-8 bg-ink px-6 py-16">
+        <section id="photos" aria-labelledby="photos-heading" className="relative z-10 scroll-mt-8 border-t-2 border-oxblood bg-night px-4 py-16 md:px-6">
           <div className="mx-auto max-w-6xl">
-            <h2 id="photos-heading" className="mb-2 text-center font-display text-3xl text-cream">
+            <h2 id="photos-heading" className="rough mb-2 font-display text-4xl text-cream md:text-5xl">
               Photos
             </h2>
-            <p className="tracked mb-8 text-center text-xs text-cream/60">
+            <p className="tracked mb-8 text-xs text-dust/70">
               {photos.total} {photos.total === 1 ? 'photo' : 'photos'}
             </p>
             <DJPhotos

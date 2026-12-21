@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 
 import { ArrowIcon } from './Icons'
 
@@ -28,7 +28,7 @@ function NavLink({ href, label, pathname }: { href: string; label: string; pathn
       href={href}
       aria-current={active ? 'page' : undefined}
       className={`tracked text-sm py-1 border-b-2 transition-colors ${
-        active ? 'border-circus text-cream' : 'border-transparent text-cream/80 hover:text-cream'
+        active ? 'border-circus text-cream' : 'border-transparent text-cream/85 hover:text-cream'
       }`}
     >
       {label}
@@ -45,6 +45,20 @@ export function SiteHeader() {
   useEffect(() => {
     if (menuRef.current) menuRef.current.open = false
   }, [pathname])
+
+  // Escape closes the menu too.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menuRef.current?.open) menuRef.current.open = false
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Tapping a link closes the menu, even the link for the page you're already on.
+  const closeMenu = (e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a') && menuRef.current) menuRef.current.open = false
+  }
 
   return (
     <header className="absolute inset-x-0 top-0 z-30">
@@ -71,34 +85,67 @@ export function SiteHeader() {
           ))}
           <Link
             href="/signup"
-            className="tracked inline-flex items-center gap-2 rounded-sm border-2 border-circus px-4 py-2 text-sm text-cream outline outline-1 outline-offset-2 outline-circus/60 hover:bg-circus"
+            className="tracked inline-flex items-center gap-2 border border-circus px-5 py-3 text-sm text-cream hover:bg-circus"
           >
             Sign up <ArrowIcon className="h-4 w-4" />
           </Link>
         </div>
       </nav>
 
-      {/* Mobile */}
-      <div className="relative md:hidden">
-        <Link href="/" className="absolute left-5 top-5 font-display text-2xl text-cream">
+      {/* Mobile: slim top bar that stays put, with tickets one tap away and a full-screen menu. */}
+      <div className="fixed inset-x-0 top-0 flex h-16 items-center justify-between border-b border-cream/15 bg-ink/95 px-4 md:hidden">
+        <Link href="/" className="font-display text-2xl text-cream">
           Cirque
         </Link>
-        <details ref={menuRef} className="group">
-          <summary className="ml-auto flex w-max cursor-pointer list-none px-5 pt-5 [&::-webkit-details-marker]:hidden">
-            <span className="tracked rounded-sm border border-cream/60 px-3 py-1 text-xs">
-              <span className="group-open:hidden">Menu</span>
-              <span className="hidden group-open:inline">Close</span>
-            </span>
-          </summary>
-          <nav
-            aria-label="Mobile"
-            className="mx-4 mt-3 flex flex-col gap-4 rounded-md border border-cream/20 bg-ink/95 p-5"
+        <div className="flex items-center gap-1">
+          <Link
+            href="/events"
+            className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-ember"
           >
-            {[...leftLinks, ...rightLinks, { href: '/signup', label: 'Sign up' }].map((l) => (
-              <NavLink key={l.href} {...l} pathname={pathname} />
-            ))}
-          </nav>
-        </details>
+            Tickets
+          </Link>
+          <details ref={menuRef} className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 [&::-webkit-details-marker]:hidden">
+              <svg viewBox="0 0 24 24" aria-hidden className="h-6 w-6 text-cream" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path className="group-open:hidden" d="M4 7h16M4 12h16M4 17h16" />
+                <path className="hidden group-open:block" d="M6 6l12 12M18 6L6 18" />
+              </svg>
+              <span className="tracked text-xs">
+                <span className="group-open:hidden">Menu</span>
+                <span className="hidden group-open:inline">Close</span>
+              </span>
+            </summary>
+            <nav
+              aria-label="Mobile"
+              onClick={closeMenu}
+              className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto bg-[radial-gradient(ellipse_at_50%_0%,#3e0e11_0%,#0d0909_70%)] px-8 pb-10 pt-4"
+            >
+              <ul>
+                {[...leftLinks.slice(1), ...rightLinks].map((l) => (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      aria-current={isActive(pathname, l.href) ? 'page' : undefined}
+                      className="flex items-center justify-between border-b border-dashed border-cream/25 py-4 font-display text-4xl text-cream aria-[current=page]:text-ember"
+                    >
+                      {l.label}
+                      <ArrowIcon className="h-6 w-6 text-ember" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/" className="tracked mt-6 block text-sm text-dust">
+                Home
+              </Link>
+              <Link
+                href="/signup"
+                className="tracked mt-6 block border border-circus py-4 text-center text-sm font-bold text-cream"
+              >
+                Sign up for presale
+              </Link>
+            </nav>
+          </details>
+        </div>
       </div>
     </header>
   )

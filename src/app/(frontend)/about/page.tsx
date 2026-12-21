@@ -9,15 +9,15 @@ export default async function AboutPage() {
   const page = await getPageBySlug('about')
   return (
     <>
-      <PageHero title={page?.title ?? 'About'} intro={page?.intro} />
-      <section className="paper px-6 pb-20 pt-16">
-        <div className="mx-auto max-w-3xl text-lg">
+      <PageHero title={page?.title ?? 'About'} kicker="Cirque Whistler" intro={page?.intro} />
+      <section className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
+        <div className="paper mx-auto max-w-3xl px-6 py-10 text-lg shadow-2xl md:px-12 md:py-14">
           {page ? (
             <RichText data={page.content} />
           ) : (
             <p>
-              Cirque is a Whistler music and events crew throwing club nights, an annual weekend
-              circus festival, promotions and pop-ups.
+              Cirque is a Whistler music and events crew: club nights, guest DJs, a summer series and
+              pop-ups.
             </p>
           )}
         </div>

@@ -117,8 +117,8 @@ function PickerSteps(props: StepProps) {
   }
 
   return (
-    <form action={action} className="space-y-4 rounded-lg border-2 border-circus bg-cream/70 p-5" aria-label="Buy tickets">
-      <h2 className="font-display text-2xl text-circus">Tickets</h2>
+    <form action={action} className="space-y-4 px-7 py-5 md:px-8" aria-label="Buy tickets">
+      <h2 className="rough font-display text-3xl text-circus">Tickets</h2>
       <input type="hidden" name="eventId" value={props.eventId} />
       <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
@@ -143,7 +143,7 @@ function PickerSteps(props: StepProps) {
                 </p>
               </div>
               {t.state === 'sold-out' && (
-                <span className="tracked shrink-0 rounded-sm border-2 border-circus px-2 py-1 text-xs font-bold text-circus">Sold out</span>
+                <span className="stamp shrink-0 -rotate-6 text-circus">Sold out</span>
               )}
               {t.state === 'on-sale' && salesOpen ? (
                 <label>

@@ -19,7 +19,7 @@ export function DJLinks({ name, links }: { name: string; links: Dj['links'] }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${name} on ${label}`}
-              className="tracked inline-flex items-center gap-2 rounded-full border-2 border-circus px-4 py-1.5 text-xs font-bold text-circus hover:bg-circus hover:text-cream"
+              className="tracked inline-flex items-center gap-2 border-2 border-cream/30 px-4 py-2 text-xs font-bold text-cream hover:border-circus hover:bg-circus"
             >
               {Icon && <Icon className="h-4 w-4" />}
               {label}

@@ -4,12 +4,14 @@ import { eventDateParts, eventLocation, formatEventDateTime, formatPrice, wallTi
 
 describe('eventDateParts', () => {
   it('splits a date into weekday, month and day in Whistler time', () => {
-    expect(eventDateParts('2027-02-06T22:00:00-08:00')).toEqual({ weekday: 'SAT', month: 'FEB', day: '06' })
+    expect(eventDateParts('2027-02-06T22:00:00-08:00')).toEqual({ weekday: 'SAT', month: 'FEB', day: '06', year: '2027' })
   })
 
   it('uses Whistler time, not UTC, near midnight', () => {
     // 05:00 UTC on the 18th is still 21:00 on the 17th in Vancouver.
     expect(eventDateParts('2027-01-18T05:00:00Z').day).toBe('17')
+    // New Year's Eve late night in Whistler is still the old year.
+    expect(eventDateParts('2027-01-01T06:30:00Z').year).toBe('2026')
   })
 })
 
