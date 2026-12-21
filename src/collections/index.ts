@@ -8,6 +8,7 @@ import { Merch } from './Merch'
 import { Pages } from './Pages'
 import { Subscribers } from './Subscribers'
 import { Users } from './Users'
+import { Venues } from './Venues'
 import { LedgerEntries } from './ticketing/LedgerEntries'
 import { Orders } from './ticketing/Orders'
 import { PromoCodes } from './ticketing/PromoCodes'
@@ -18,6 +19,7 @@ import { Tickets } from './ticketing/Tickets'
 export const collections: CollectionConfig[] = [
   Events,
   DJs,
+  Venues,
   Galleries,
   TicketTiers,
   PromoCodes,

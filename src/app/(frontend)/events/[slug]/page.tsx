@@ -9,13 +9,15 @@ import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
+import { VenueDetails } from '@/components/VenueDetails'
 import { getClient, getEventBySlug, getEventGallery } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
-import { categoryLabel, eventDateParts, eventLocation, formatEventDateTime } from '@/lib/format'
+import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format'
 import { currentTier, isEventOver } from '@/lib/eventDisplay'
 import { mediaOf } from '@/lib/media'
+import { locationOf, venueOf } from '@/lib/venues'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,8 +42,8 @@ export default async function EventPage({ params }: Props) {
   // Same source of truth as the page: the on-site picker when the site sells tickets, else the link.
   const tier = settings ? currentTier(tiers) : null
   const ticketUrl = settings ? null : event.ticketUrl
-  const venue = typeof event.venue === 'string' ? event.venue : null
-  const where = eventLocation(venue, event.city)
+  const venue = venueOf(event.venue)
+  const where = locationOf(event)
   const { weekday, month, day } = eventDateParts(event.date)
   const showBar = !over && (tier !== null || !!ticketUrl)
 
@@ -49,7 +51,7 @@ export default async function EventPage({ params }: Props) {
     <>
       <PageHero
         title={event.title}
-        kicker={[categoryLabel(event.category), venue || event.city].filter(Boolean).join(' · ')}
+        kicker={[categoryLabel(event.category), venue?.name || event.city].filter(Boolean).join(' · ')}
         intro={event.summary ?? undefined}
       />
       <article className="relative z-10 bg-ink px-4 pb-16 pt-10 md:px-6 md:pb-24">
@@ -121,6 +123,7 @@ export default async function EventPage({ params }: Props) {
                 )}
               </div>
             )}
+            {venue && <VenueDetails venue={venue} />}
             <Link href="/events" className="tracked block text-center text-xs text-dust underline">
               All events
             </Link>

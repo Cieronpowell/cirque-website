@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Event } from '@/payload-types'
 import { populated } from '@/lib/djs'
 import { categoryLabel, eventDateParts } from '@/lib/format'
+import { placeOf } from '@/lib/venues'
 
 /** Names on an event's bill: linked DJs first, then name-only artists. */
 export function lineupNames(event: Pick<Event, 'djs' | 'lineup'>) {
@@ -32,7 +33,8 @@ export function EventStub({
   const d = eventDateParts(event.date)
   const names = lineupNames(event)
   const cta = past ? 'Details' : sellsTickets(event) ? 'Tickets' : 'Details'
-  const where = typeof event.venue === 'string' && event.venue ? event.venue : event.city
+  const { name: venueName, city } = placeOf(event)
+  const where = venueName || city
   return (
     <Link
       href={`/events/${event.slug}`}

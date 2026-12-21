@@ -198,7 +198,16 @@ export const SAMPLE_DJS: SampleDJ[] = [
 ]
 
 const OTHER_ARTISTS = ['MC Calliope', 'Stilt Walkers Crew', 'DJ Popcorn', 'The Sideshow Band', 'Clown Prince', 'Sword Swallower']
-const VENUES = ['The GLC', 'Garfinkel’s', 'Maxx Fish', 'Buffalo Bills', 'Village Square', 'Olympic Plaza']
+/** Sample venues. Events name one of these; anything else (e.g. 'TBA') gets no venue. */
+export const SAMPLE_VENUES = [
+  { name: 'The GLC', address: '4290 Mountain Square', capacity: 300 },
+  { name: 'Garfinkel’s', address: '1-4308 Main Street', capacity: 500 },
+  { name: 'Maxx Fish', address: '4232 Village Stroll', capacity: 350 },
+  { name: 'Buffalo Bills', address: '4122 Village Green', capacity: 400 },
+  { name: 'Village Square', address: 'Village Stroll', capacity: 800 },
+  { name: 'Olympic Plaza', address: '4365 Blackcomb Way', capacity: 2000 },
+]
+const VENUES = SAMPLE_VENUES.map((v) => v.name)
 
 export type SampleEvent = {
   slug: string
