@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Josefin_Sans, Rye } from 'next/font/google'
 import React from 'react'
 
+import { Atmosphere } from '@/components/Atmosphere'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import './globals.css'
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <Atmosphere />
       </body>
     </html>
   )

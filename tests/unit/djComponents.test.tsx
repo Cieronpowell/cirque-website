@@ -109,3 +109,12 @@ describe('DJPhotos', () => {
     expect(container.innerHTML).toBe('')
   })
 })
+
+describe('DJCard tilt', () => {
+  it('tilts prints in a repeating pattern so a grid looks pinned up by hand', () => {
+    const { rerender } = render(<DJCard dj={dj} tilt={0} />)
+    expect(screen.getByTestId('dj-card').className).toContain('-rotate-1')
+    rerender(<DJCard dj={dj} tilt={5} />)
+    expect(screen.getByTestId('dj-card').className).toContain(' rotate-1')
+  })
+})

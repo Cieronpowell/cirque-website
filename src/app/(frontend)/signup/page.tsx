@@ -11,13 +11,19 @@ export default async function SignupPage() {
   const settings = await getSiteSettings()
   return (
     <>
-      <PageHero title="Join the Circus" intro="Be first to hear about lineups, presales, promos and secret shows." />
-      <section className="paper px-6 pb-20 pt-16">
-        <div className="mx-auto flex max-w-md flex-col items-center text-center">
-          <StarIcon aria-hidden className="h-10 w-10 text-circus" />
-          <h2 className="tracked mb-6 mt-4 text-xl font-bold">{settings.newsletter.heading}</h2>
+      <PageHero title="Sign up" kicker="Mailing list" intro="Presale links, lineups and secret shows, before anyone else." />
+      <section className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
+        <div className="stub mx-auto max-w-md bg-cream px-8 pb-8 pt-6 text-stub-ink shadow-2xl md:px-10">
+          <p className="tracked flex items-center justify-between border-b-2 border-dashed border-stub-ink/30 pb-3 text-xs font-bold text-circus">
+            <span>Admit one</span>
+            <StarIcon aria-hidden className="h-5 w-5" />
+          </p>
+          <h2 className="mb-6 mt-5 font-display text-3xl leading-tight">{settings.newsletter.heading}</h2>
           <NewsletterForm source="signup-page" withName />
-          <Socials links={settings.socials} className="mt-6" />
+        </div>
+        <div className="mt-10 flex flex-col items-center gap-3">
+          <p className="tracked text-xs text-dust">Follow along</p>
+          <Socials links={settings.socials} className="[&_a]:text-cream" />
         </div>
       </section>
     </>

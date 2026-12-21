@@ -135,8 +135,8 @@ export function CardPayment(props: Props) {
   }
 
   return (
-    <section className="space-y-4 rounded-lg border-2 border-circus bg-cream/70 p-5" aria-label="Pay for tickets">
-      <h2 className="font-display text-2xl text-circus">Payment</h2>
+    <section className="space-y-4 px-7 py-5 md:px-8" aria-label="Pay for tickets">
+      <h2 className="rough font-display text-3xl text-circus">Payment</h2>
       <div className="flex justify-between text-sm">
         <span>Order {props.orderNumber}</span>
         <span className="font-bold" data-testid="pay-total">

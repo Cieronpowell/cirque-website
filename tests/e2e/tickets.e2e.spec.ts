@@ -17,6 +17,16 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await cleanupTestUser()
   })
 
+  test('on a phone, the bottom bar shows the price on sale and jumps to the tickets', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/events/${TICKET_EVENT_SLUG}`)
+    const bar = page.getByTestId('buy-bar')
+    await expect(bar).toContainText('Early bird · $20.00')
+    await bar.getByRole('link', { name: /Buy tickets/ }).click()
+    await expect(page).toHaveURL(/#tickets$/)
+    await expect(page.getByRole('form', { name: 'Buy tickets' }).getByRole('heading', { name: 'Tickets' })).toBeInViewport()
+  })
+
   test('a fan picks tickets, changes their mind, and the hold is given back', async ({ page }) => {
     await page.goto(`/events/${TICKET_EVENT_SLUG}`)
     const form = page.getByRole('form', { name: 'Buy tickets' })

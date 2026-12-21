@@ -41,7 +41,7 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
                 />
               </a>
               {p.event && (
-                <figcaption className="tracked mt-1 truncate text-[0.65rem] text-cream/70">
+                <figcaption className="tracked mt-1 truncate text-xs text-cream/70">
                   <Link href={`/events/${p.event.slug}`} className="hover:text-cream hover:underline">
                     {p.event.title}
                   </Link>
