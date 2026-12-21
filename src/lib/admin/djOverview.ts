@@ -1,8 +1,11 @@
 import type { Payload } from 'payload'
 
 import type { Dj, Event } from '@/payload-types'
+import { venueOf } from '@/lib/venues'
 
-export type DjGig = Pick<Event, 'id' | 'title' | 'date' | 'venue' | '_status'> & {
+export type DjGig = Pick<Event, 'id' | 'title' | 'date' | '_status'> & {
+  /** Venue name, or empty. */
+  venue: string
   /** 1-based place in the running order, or null when listed under Other artists. */
   slot: number
   ofSlots: number
@@ -39,7 +42,8 @@ export async function loadDjOverview(payload: Payload, id: number | string, now 
       where: { djs: { contains: dj.id } },
       draft: true,
       pagination: false,
-      depth: 0,
+      // 1 so the venue's name comes along; the DJs are only compared by id.
+      depth: 1,
       joins: false,
       select: { title: true, date: true, venue: true, djs: true, _status: true },
       overrideAccess: true,
@@ -52,7 +56,7 @@ export async function loadDjOverview(payload: Payload, id: number | string, now 
       id: e.id,
       title: e.title,
       date: e.date,
-      venue: e.venue,
+      venue: venueOf(e.venue)?.name ?? '',
       _status: e._status,
       slot: ids.indexOf(dj.id) + 1,
       ofSlots: ids.length,
