@@ -126,8 +126,13 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     const form = page.getByRole('form', { name: 'Door login' })
     await form.getByLabel('Email').fill(doorUser.email)
     await form.getByLabel('Password').fill(doorUser.password)
+    const renewed = page.waitForResponse('**/api/users/refresh-token')
     await form.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByText(`Logged in as ${doorUser.email}`)).toBeVisible()
+    // The scanner renews the login, so staff aren't logged out partway through a night.
+    const renewal = await renewed
+    expect(renewal.status()).toBe(200)
+    expect(await renewal.headerValue('set-cookie')).toContain('payload-token=')
     // Tonight's event is picked already.
     await expect(page.getByLabel('Event').locator('option:checked')).toContainText('E2E Ticketed Night')
 
@@ -152,6 +157,35 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.goto('/admin')
     await expect(page.getByRole('link', { name: 'Accounts' })).toHaveCount(0)
     expect((await page.request.get('/api/accounting/export.csv')).status()).toBe(403)
+  })
+
+  test('the door scanner installs as an app and says so when there is no signal', async ({ page, context }) => {
+    await page.goto('/door')
+    // Everything a phone needs to install it is really served, icons included.
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href')
+    const res = await page.request.get(href!)
+    expect(res.status()).toBe(200)
+    const manifest = await res.json()
+    expect(manifest).toMatchObject({ start_url: '/door', display: 'standalone' })
+    const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')
+    for (const src of [appleIcon!, ...manifest.icons.map((i: { src: string }) => i.src)]) {
+      const icon = await page.request.get(src)
+      expect(icon.status(), src).toBe(200)
+      expect(icon.headers()['content-type'], src).toBe('image/png')
+    }
+
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible()
+    // Back by itself once the signal returns.
+    await context.setOffline(false)
+    await expect(page.getByRole('form', { name: 'Door login' })).toBeVisible()
+
+    // The public site doesn't get the door app or its service worker.
+    await page.goto('/')
+    await expect(page.locator('link[rel="manifest"]')).toHaveCount(0)
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull()
   })
 
   test('the accounts page shows the sale', async ({ browser }) => {

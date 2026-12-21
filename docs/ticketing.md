@@ -17,6 +17,24 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 | Costs and other income | **Accounting → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
 | Profit per event | **Accounts** in the sidebar (`/admin/accounting`). Filter by dates and download a CSV for the accountant. |
 
+### The door app
+
+The scanner can be put on a phone's home screen, where it opens full screen like any app. Nothing
+to download from an app store, and it updates itself with the site.
+
+- **iPhone:** open `cirquewhis.com/door` in Safari, tap Share (it may be behind the ••• button),
+  then **Add to Home Screen**. Open it from the home screen, log in once more (the app doesn't
+  share Safari's login) and allow the camera.
+- **Android:** open it in Chrome and tap **Install app** on the page.
+
+Staff stay logged in for as long as the scanner is open. A phone that hasn't had it open for 2
+hours asks for the login again.
+
+Set phones up before the night, not at the door. The app still needs signal: every ticket is
+checked with the server so the same one can't get in twice. With no signal it opens to a
+"No connection" page and comes back by itself. If the camera ever misbehaves in the app,
+`/door` in Safari works the same way.
+
 Door staff get their own login: **Users → Create**, set **Role** to *Door staff*. A door login can
 only use `/door` to check tickets in. It can't open the admin, see orders or accounts, or change
 content. Everyone else is an admin.
