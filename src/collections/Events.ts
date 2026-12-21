@@ -172,6 +172,27 @@ export const Events: CollectionConfig = {
           ],
         },
         {
+          label: 'Guest list',
+          description: 'People who get in free. Door staff find them by name on the door page.',
+          fields: [
+            {
+              name: 'addGuests',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/AddGuests#AddGuests' } },
+            },
+            {
+              name: 'guests',
+              type: 'join',
+              collection: 'guests',
+              on: 'event',
+              label: 'Guest list',
+              defaultLimit: 50,
+              defaultSort: 'name',
+              admin: { defaultColumns: ['name', 'plusOnes', 'arrived', 'note'] },
+            },
+          ],
+        },
+        {
           label: 'Photos & money',
           fields: [
             {

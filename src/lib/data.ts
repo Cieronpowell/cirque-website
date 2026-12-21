@@ -11,12 +11,12 @@ import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
 
 export const getClient = cache(async () => getPayload({ config }))
 
-// Reads pass `joins` to skip the admin's join fields (an event's gallery and money, a DJ's events), which
+// Reads pass `joins` to skip the admin's join fields (an event's gallery, money and guest list, a DJ's events), which
 // would otherwise cost extra queries per document for data the site never shows. Lists of events keep one
 // ticket tier, which is how a stub knows to say "Tickets".
 // A new object every time: Payload adds its access filter to the one it's given, so sharing one made the
 // query grow with every page view until the database refused it.
-const stubJoins = () => ({ ticketTiers: { limit: 1 }, gallery: false, money: false }) as const
+const stubJoins = () => ({ ticketTiers: { limit: 1 }, gallery: false, money: false, guests: false }) as const
 
 export const getSiteSettings = cache(async () => {
   const payload = await getClient()

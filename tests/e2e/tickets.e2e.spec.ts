@@ -230,7 +230,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
   })
 
   test('orders, tickets and accounts are private', async ({ request }) => {
-    for (const path of ['/api/orders', '/api/tickets', '/api/promo-codes', '/api/ledger-entries']) {
+    for (const path of ['/api/orders', '/api/tickets', '/api/guests', '/api/promo-codes', '/api/ledger-entries']) {
       expect((await request.get(path)).status(), path).toBe(403)
     }
     expect((await request.get('/api/accounting/export.csv')).status()).toBe(401)

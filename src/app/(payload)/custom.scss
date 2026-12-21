@@ -395,7 +395,8 @@ html[data-theme='dark'] {
     margin-bottom: 8px;
   }
 
-  input {
+  input,
+  textarea {
     min-height: 46px;
     padding: 10px 14px;
     border-radius: 10px;
@@ -434,6 +435,21 @@ html[data-theme='dark'] {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.cirque-add-guests {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin-bottom: 24px;
+
+  textarea {
+    resize: vertical;
+  }
+
+  p {
+    margin: 0;
+  }
 }
 
 .cirque-pills {
