@@ -42,6 +42,12 @@ describe('EventStub', () => {
     expect(screen.getAllByText('Tickets →')).toHaveLength(2)
   })
 
+  it('prints past shows with a muted stub and no ticket call to action', () => {
+    render(<EventStub event={{ ...event, ticketUrl: 'https://example.com' }} past />)
+    expect(screen.queryByText('Tickets →')).toBeNull()
+    expect(screen.getByText('06').parentElement?.className).toContain('bg-sepia')
+  })
+
   it('falls back to the city when there is no venue', () => {
     render(<EventStub event={{ ...event, venue: null }} />)
     expect(screen.getByText('Underground · Whistler, BC')).toBeTruthy()

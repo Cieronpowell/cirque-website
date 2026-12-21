@@ -67,6 +67,17 @@ test.describe('Public site', () => {
     await expect(page.getByText('E2E Club Night')).toHaveCount(0)
   })
 
+  test('events page lists shows as ticket stubs under month headings, with a sign-up prompt', async ({ page }) => {
+    await page.goto('/events')
+    const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', month: 'long', year: 'numeric' }).format(
+      new Date(e2eEvents[0].date),
+    )
+    const group = page.getByRole('region', { name: month })
+    await expect(group.getByRole('heading', { level: 3 })).toHaveText(month.split(' ')[0])
+    await expect(group.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toBeVisible()
+    await expect(page.getByText('Never miss a show')).toBeVisible()
+  })
+
   test('event page shows details, lineup and ticket link', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('event-card').filter({ hasText: e2eEvents[0].title }).click()

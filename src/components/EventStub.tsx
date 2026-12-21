@@ -18,10 +18,10 @@ export function sellsTickets(event: Pick<Event, 'ticketUrl' | 'ticketTiers'>) {
  * An event printed as a ticket stub (design 1b): a red date stub on the left, the details in
  * the middle and the call to action on the right (under the details on phones).
  */
-export function EventStub({ event }: { event: Event }) {
+export function EventStub({ event, past = false }: { event: Event; past?: boolean }) {
   const d = eventDateParts(event.date)
   const names = lineupNames(event)
-  const cta = sellsTickets(event) ? 'Tickets' : 'Details'
+  const cta = past ? 'Details' : sellsTickets(event) ? 'Tickets' : 'Details'
   const where = typeof event.venue === 'string' && event.venue ? event.venue : event.city
   return (
     <Link
@@ -29,7 +29,7 @@ export function EventStub({ event }: { event: Event }) {
       data-testid="event-card"
       className="stub group grid grid-cols-[78px_minmax(0,1fr)] bg-cream text-[#1c0f0d] transition-transform duration-200 hover:-translate-y-1 hover:-rotate-[0.5deg] md:grid-cols-[110px_minmax(0,1fr)_170px]"
     >
-      <span className="flex flex-col items-center justify-center border-r-2 border-dashed border-cream bg-circus py-4 text-cream">
+      <span className={`flex flex-col items-center justify-center border-r-2 border-dashed border-cream py-4 text-cream ${past ? 'bg-sepia' : 'bg-circus'}`}>
         <span className="text-[10px] tracking-[0.3em] md:text-xs">{d.weekday}</span>
         <span className="font-display text-3xl leading-none md:text-4xl">{d.day}</span>
         <span className="text-[10px] tracking-[0.3em] md:text-xs">{d.month}</span>
