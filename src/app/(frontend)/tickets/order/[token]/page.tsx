@@ -46,16 +46,16 @@ export default async function OrderPage({ params }: Props) {
   return (
     <>
       <PageHero title={paid ? "You're in!" : 'Your order'} intro={`${event.title} · ${formatEventDateTime(event.date)}`} />
-      <section className="paper px-6 pb-20 pt-12">
+      <section className="relative z-10 bg-ink px-4 pb-20 pt-10 text-cream/90 md:px-6">
         <div className="mx-auto max-w-xl space-y-6">
-          <p className="tracked text-sm">
-            Order <strong>{order.orderNumber}</strong> · {eventLocation(event.venue, event.city)}
+          <p className="tracked text-xs text-dust">
+            Order <strong className="text-cream">{order.orderNumber}</strong> · {eventLocation(event.venue, event.city)}
           </p>
 
           {order.status === 'pending' && !expired && (
-            <div role="status" className="rounded-lg border-2 border-circus bg-cream/70 p-5">
+            <div role="status" className="border-l-4 border-circus bg-cream p-5 text-[#1c0f0d]">
               <p className="font-bold">Confirming your payment…</p>
-              <p className="text-sm text-sepia">This page updates by itself. Your tickets will also arrive by email.</p>
+              <p className="text-sm text-[#1c0f0d]/75">This page updates by itself. Your tickets will also arrive by email.</p>
               {order.square?.paymentLinkUrl && !holdOver(order.expiresAt) && (
                 <p className="mt-2 text-sm">
                   Didn&apos;t finish paying?{' '}
@@ -69,7 +69,7 @@ export default async function OrderPage({ params }: Props) {
             </div>
           )}
           {(order.status === 'expired' || expired) && (
-            <div role="status" className="rounded-lg border-2 border-circus bg-cream/70 p-5">
+            <div role="status" className="border-l-4 border-circus bg-cream p-5 text-[#1c0f0d]">
               <p className="font-bold">This order wasn&apos;t paid in time, so the tickets were released.</p>
               <Link href={`/events/${event.slug}`} className="underline">
                 Try again
@@ -77,7 +77,7 @@ export default async function OrderPage({ params }: Props) {
             </div>
           )}
           {order.status === 'refunded' && (
-            <p role="status" className="rounded-lg border-2 border-circus bg-cream/70 p-5 font-bold">
+            <p role="status" className="border-l-4 border-circus bg-cream p-5 font-bold text-[#1c0f0d]">
               This order was refunded. Its tickets no longer work.
             </p>
           )}
@@ -89,22 +89,22 @@ export default async function OrderPage({ params }: Props) {
               </p>
               <ol className="grid gap-6 sm:grid-cols-2">
                 {tickets.map((t, i) => (
-                  <li key={t.id} className="rounded-lg border-2 border-dashed border-circus bg-white p-4 text-center" data-testid="ticket">
-                    <p className="tracked text-xs text-sepia">
+                  <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-[#1c0f0d] shadow-xl" data-testid="ticket">
+                    <p className="tracked border-b-2 border-dashed border-[#1c0f0d]/30 pb-3 text-xs font-bold text-circus">
                       Ticket {i + 1} of {tickets.length} · {(t.tier as TicketTier)?.name}
                     </p>
-                    <div className="mx-auto my-3 w-48" dangerouslySetInnerHTML={{ __html: qrs[i] }} />
+                    <div className="mx-auto my-4 w-48 bg-white p-2" dangerouslySetInnerHTML={{ __html: qrs[i] }} />
                     <p className="font-mono text-sm">{t.code}</p>
-                    {t.status === 'checked-in' && <p className="tracked mt-1 text-xs text-circus">Checked in</p>}
+                    {t.status === 'checked-in' && <p className="stamp mt-2 -rotate-3 text-circus">Checked in</p>}
                   </li>
                 ))}
               </ol>
-              <p className="text-sm">Total paid: {formatCents(toCents(order.total))}</p>
+              <p className="tracked text-xs text-dust">Total paid: {formatCents(toCents(order.total))}</p>
             </>
           )}
-          <p className="text-xs text-sepia">{settings.refundPolicy}</p>
+          <p className="text-xs text-dust/80">{settings.refundPolicy}</p>
           {settings.supportEmail && (
-            <p className="text-xs text-sepia">
+            <p className="text-xs text-dust/80">
               Questions? <a href={`mailto:${settings.supportEmail}`} className="underline">{settings.supportEmail}</a>
             </p>
           )}
