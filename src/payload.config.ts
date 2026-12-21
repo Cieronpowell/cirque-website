@@ -58,7 +58,7 @@ export default buildConfig({
         Logo: '/components/admin/Brand#AdminLogo',
         Icon: '/components/admin/Brand#AdminIcon',
       },
-      beforeNavLinks: ['/components/admin/QuickNav#QuickNav'],
+      beforeNavLinks: ['/components/admin/AdminFonts#AdminFonts', '/components/admin/QuickNav#QuickNav'],
       // Home screen above Payload's own cards, which stay below as "Everything else".
       beforeDashboard: ['/components/admin/AdminHome#AdminHome'],
       views: {

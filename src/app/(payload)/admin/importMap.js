@@ -25,6 +25,7 @@ import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '.
 import { AdminIcon as AdminIcon_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminLogo as AdminLogo_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminHome as AdminHome_c8ff13fb3ed15fa560b19524fa05fa91 } from '../../../components/admin/AdminHome'
+import { AdminFonts as AdminFonts_1a7dbd9a670a2dd0dc56d863acf43b09 } from '../../../components/admin/AdminFonts'
 import { QuickNav as QuickNav_9409113ca63845bff8832931c5cb3a77 } from '../../../components/admin/QuickNav'
 import { AccountingView as AccountingView_8382e755722ad7c2ea42e83c414afef2 } from '../../../components/admin/AccountingView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -59,6 +60,7 @@ export const importMap = {
   "/components/admin/Brand#AdminIcon": AdminIcon_81fda60f3e3709e861f40982a767707d,
   "/components/admin/Brand#AdminLogo": AdminLogo_81fda60f3e3709e861f40982a767707d,
   "/components/admin/AdminHome#AdminHome": AdminHome_c8ff13fb3ed15fa560b19524fa05fa91,
+  "/components/admin/AdminFonts#AdminFonts": AdminFonts_1a7dbd9a670a2dd0dc56d863acf43b09,
   "/components/admin/QuickNav#QuickNav": QuickNav_9409113ca63845bff8832931c5cb3a77,
   "/components/admin/AccountingView#AccountingView": AccountingView_8382e755722ad7c2ea42e83c414afef2,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
