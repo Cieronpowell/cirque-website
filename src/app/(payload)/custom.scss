@@ -618,3 +618,293 @@ button.cirque-button {
   color: var(--theme-text);
   font: inherit;
 }
+
+// Admin Home (beforeDashboard): greeting, quick actions, Needs you, Coming up, this month.
+.cirque-home {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  max-width: 1100px;
+  padding: 12px 0 56px;
+  font-family: var(--font-body);
+  color: var(--theme-text);
+
+  a {
+    color: var(--cirque-cream);
+  }
+
+  &__eyebrow,
+  &__label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--theme-elevation-700);
+  }
+
+  &__hello {
+    margin: 6px 0 0;
+    font-family: Rye, Georgia, serif;
+    font-weight: 400;
+    font-size: 40px;
+    line-height: 1.1;
+    color: var(--cirque-cream);
+  }
+
+  &__next {
+    margin: 8px 0 0;
+    font-size: 16px;
+    color: var(--theme-elevation-700);
+  }
+
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+
+    a {
+      font-size: 14px;
+      color: var(--theme-elevation-700);
+    }
+  }
+
+  &__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+  }
+
+  &__action {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 112px;
+    padding: 20px;
+    border-radius: 14px;
+    background: var(--theme-elevation-50);
+    border: 1px solid var(--theme-elevation-200);
+    text-decoration: none;
+
+    strong {
+      font-size: 18px;
+    }
+
+    span {
+      font-size: 14px;
+      color: var(--theme-elevation-700);
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--cirque-red);
+      background: var(--theme-elevation-100);
+    }
+
+    &--primary {
+      background: var(--cirque-red);
+      border-color: var(--cirque-red);
+
+      &,
+      span {
+        color: #fff !important;
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: var(--cirque-ember);
+        border-color: var(--cirque-ember);
+      }
+    }
+  }
+
+  &__needs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--theme-elevation-50);
+      border: 1px solid var(--theme-elevation-200);
+      font-size: 15px;
+    }
+
+    b {
+      color: #f0b45a;
+    }
+
+    a {
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--theme-elevation-700);
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--theme-elevation-200);
+    background: #221011;
+  }
+
+  &__table {
+    width: 100%;
+    min-width: 860px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14px;
+
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--theme-elevation-700);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-top: 1px solid var(--theme-elevation-150);
+      vertical-align: middle;
+    }
+  }
+
+  &__day {
+    display: block;
+    font-size: 20px;
+  }
+
+  &__dim {
+    display: block;
+    font-size: 12px;
+    color: var(--theme-elevation-700);
+  }
+
+  // Table cells keep display: table-cell, so muted cells only change colour.
+  &__muted {
+    color: var(--theme-elevation-700);
+  }
+
+  &__warn {
+    color: #f0b45a;
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  &__bar {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin-bottom: 4px;
+    border-radius: 3px;
+    background: var(--theme-elevation-150);
+
+    span {
+      display: block;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--cirque-red);
+    }
+  }
+
+  &__status {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+
+    &--ok {
+      color: #8fd19e;
+    }
+
+    &--warn {
+      color: #f0b45a;
+    }
+
+    &--muted {
+      color: var(--theme-elevation-700);
+    }
+  }
+
+  &__table td:last-child {
+    white-space: nowrap;
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  &__stat {
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid var(--theme-elevation-200);
+    text-decoration: none;
+
+    p {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--theme-elevation-700);
+    }
+
+    p + p {
+      margin-top: 6px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--theme-text);
+    }
+  }
+
+  a.cirque-home__stat:hover,
+  a.cirque-home__stat:focus-visible {
+    border-color: var(--cirque-red);
+  }
+
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+// The mockup's Home is the whole dashboard; the menu already lists every collection, so
+// Payload's own dashboard cards are hidden under it.
+.gutter.dashboard .modular-dashboard {
+  // Payload sets display: flex inline on this element.
+  display: none !important;
+}

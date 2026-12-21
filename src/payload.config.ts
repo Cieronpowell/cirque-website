@@ -60,6 +60,8 @@ export default buildConfig({
         Icon: '/components/admin/Brand#AdminIcon',
       },
       beforeNavLinks: ['/components/admin/QuickNav#QuickNav'],
+      // Home screen above Payload's own cards, which stay below as "Everything else".
+      beforeDashboard: ['/components/admin/AdminHome#AdminHome'],
       views: {
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
         newEvent: { Component: '/components/admin/NewEventView#NewEventView', path: '/new-event' },

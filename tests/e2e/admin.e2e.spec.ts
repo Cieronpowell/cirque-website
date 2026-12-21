@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent, seedLinkedEvent, seedVenueEvent } from '../helpers/seedContent'
+import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent, seedVenueEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -37,6 +37,40 @@ test.describe('Admin panel', () => {
       'href',
       '/admin/new-event',
     )
+  })
+
+  test('Home leads with the greeting, actions, what needs doing and what is coming up', async () => {
+    const title = `E2E Home Draft ${Date.now()}`
+    const id = await seedDraftTonight(title)
+
+    await page.goto('/admin')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Morning|Afternoon|Evening)/)
+    await expect(page.getByText(/^Next up:/)).toBeVisible()
+
+    const actions = page.getByRole('region', { name: 'What do you want to do?' })
+    await expect(actions.getByRole('link').first()).toContainText('Add an event')
+    await expect(actions.getByRole('link', { name: /Open the door scanner/ })).toHaveAttribute('href', '/door')
+
+    const needs = page.getByRole('region', { name: /Needs you/ })
+    await expect(needs.getByText(`${title}`, { exact: false })).toBeVisible()
+
+    const upcoming = page.getByRole('region', { name: 'Coming up' })
+    const row = upcoming.getByRole('row', { name: new RegExp(title) })
+    await expect(row).toContainText('E2E Hall')
+    await expect(row).toContainText('No lineup yet')
+    await expect(row).toContainText('Draft')
+
+    await expect(page.getByTestId('home-month')).toContainText('Tickets sold')
+    await expect(page.getByTestId('home-month')).toContainText('New newsletter signups')
+    // As in the mockup, Payload's own dashboard cards don't repeat the menu under Home.
+    await expect(page.locator('.modular-dashboard')).toBeHidden()
+    // The site's fonts are loaded in the admin.
+    await expect
+      .poll(() => page.evaluate(() => document.fonts.check('40px "Rye"') || [...document.fonts].some((f) => /Rye/.test(f.family) && f.status === 'loaded')))
+      .toBe(true)
+
+    await row.getByRole('link', { name: title }).click()
+    await page.waitForURL(new RegExp(`/admin/collections/events/${id}$`))
   })
 
   test("an event's tabs link its lineup, tickets and money, and the DJ shows the event", async () => {
