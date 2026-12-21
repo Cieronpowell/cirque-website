@@ -181,7 +181,7 @@ export function CardPayment(props: Props) {
       </p>
 
       {timeUp ? (
-        <button type="button" onClick={() => props.onStartAgain()} className="tracked w-full rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-ember">
+        <button type="button" onClick={() => props.onStartAgain()} className="tracked w-full rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-flare">
           Pick tickets again
         </button>
       ) : (
@@ -189,7 +189,7 @@ export function CardPayment(props: Props) {
           type="button"
           onClick={pay}
           disabled={busy || !ready}
-          className="tracked w-full rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-ember disabled:opacity-60"
+          className="tracked w-full rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-flare disabled:opacity-60"
         >
           {busy ? 'Paying…' : `Pay ${formatCents(props.total)}`}
         </button>

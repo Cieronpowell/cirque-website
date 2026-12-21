@@ -250,7 +250,7 @@ function PickerSteps(props: StepProps) {
           <button
             type="submit"
             disabled={pending || totals.ticketCount === 0}
-            className="tracked flex w-full items-center justify-center gap-2 rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-ember disabled:opacity-70"
+            className="tracked flex w-full items-center justify-center gap-2 rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-flare disabled:opacity-70"
           >
             {pending ? 'Holding your tickets…' : 'Continue to payment'} <ArrowIcon className="h-5 w-5" />
           </button>

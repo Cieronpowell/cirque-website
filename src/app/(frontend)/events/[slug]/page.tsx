@@ -26,7 +26,7 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
-  return event ? { title: event.title, description: event.summary ?? undefined } : {}
+  return event ? { title: event.title, description: event.summary ?? undefined } : { title: 'Page not found' }
 }
 
 export default async function EventPage({ params }: Props) {
@@ -119,7 +119,7 @@ export default async function EventPage({ params }: Props) {
                     href={event.ticketUrl!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="tracked flex items-center justify-center gap-2 bg-circus px-6 py-4 font-bold text-cream hover:bg-ember"
+                    className="tracked flex items-center justify-center gap-2 bg-circus px-6 py-4 font-bold text-cream hover:bg-flare"
                   >
                     Get tickets <ArrowIcon className="h-5 w-5" />
                   </a>

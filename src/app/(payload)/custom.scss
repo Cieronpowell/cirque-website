@@ -28,6 +28,8 @@
   --color-base-1000: #0b0405;
 
   --cirque-red: #c1121f;
+  // Hovered red buttons: white text on ember is too faint (4.2:1).
+  --cirque-red-dark: #a30f1a;
   --cirque-ember: #e5383b;
   --cirque-cream: #f3e6cf;
   --font-body: 'Josefin Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -42,7 +44,7 @@ html[data-theme='dark'] {
   .btn--style-primary {
     --bg-color: var(--cirque-red);
     --color: #fff;
-    --hover-bg: var(--cirque-ember);
+    --hover-bg: var(--cirque-red-dark);
     --hover-color: #fff;
   }
 }
@@ -104,7 +106,7 @@ html[data-theme='dark'] {
 
     &:hover,
     &:focus-visible {
-      background: var(--cirque-ember);
+      background: var(--cirque-red-dark);
     }
   }
 }
@@ -189,7 +191,7 @@ html[data-theme='dark'] {
 
   &:hover,
   &:focus-visible {
-    background: var(--cirque-ember);
+    background: var(--cirque-red-dark);
     color: #fff;
   }
 
@@ -779,7 +781,7 @@ button.cirque-button {
 
       &:hover,
       &:focus-visible {
-        background: var(--cirque-ember);
+        background: var(--cirque-red-dark);
         border-color: var(--cirque-ember);
       }
     }

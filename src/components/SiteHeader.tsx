@@ -121,7 +121,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-1">
           <Link
             href="/events"
-            className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-ember"
+            className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-flare"
           >
             Tickets
           </Link>

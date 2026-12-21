@@ -59,7 +59,7 @@ export function NewsletterForm({
           type="submit"
           disabled={pending}
           aria-label="Subscribe"
-          className="rounded-r-sm bg-circus px-5 text-cream hover:bg-ember disabled:opacity-60"
+          className="rounded-r-sm bg-circus px-5 text-cream hover:bg-flare disabled:opacity-60"
         >
           <ArrowIcon className="h-5 w-5" />
         </button>
