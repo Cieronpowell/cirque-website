@@ -37,25 +37,26 @@ export function EventStub({
     <Link
       href={`/events/${event.slug}`}
       data-testid="event-card"
-      className="stub group grid grid-cols-[78px_minmax(0,1fr)] bg-cream text-[#1c0f0d] transition-transform duration-200 hover:-translate-y-1 hover:-rotate-[0.5deg] md:grid-cols-[110px_minmax(0,1fr)_170px]"
+      data-past={past || undefined}
+      className={`stub group grid grid-cols-[78px_minmax(0,1fr)] ${past ? 'bg-dust' : 'bg-cream'} text-stub-ink transition-transform duration-200 hover:-translate-y-1 hover:-rotate-[0.5deg] md:grid-cols-[110px_minmax(0,1fr)_170px]`}
     >
       <span className={`flex flex-col items-center justify-center border-r-2 border-dashed border-cream py-4 text-cream ${past ? 'bg-sepia' : 'bg-circus'}`}>
-        <span className="text-[10px] tracking-[0.3em] md:text-xs">{d.weekday}</span>
+        <span className="text-xs tracking-[0.3em]">{d.weekday}</span>
         <span className="font-display text-3xl leading-none md:text-4xl">{d.day}</span>
-        <span className="text-[10px] tracking-[0.3em] md:text-xs">{d.month}</span>
+        <span className="text-xs tracking-[0.3em]">{d.month}</span>
       </span>
       <span className="min-w-0 px-4 py-4 md:px-7 md:py-5">
-        <span className="tracked block text-[10px] font-bold text-circus md:text-xs">
+        <span className={`tracked block text-xs font-bold ${past ? 'text-sepia' : 'text-circus'}`}>
           {categoryLabel(event.category)}
           {where ? ` · ${where}` : ''}
         </span>
         <Heading className="mt-1 font-display text-2xl leading-tight md:text-3xl">{event.title}</Heading>
         {names.length > 0 && <span className="mt-1 block text-sm leading-snug">{names.join(' · ')}</span>}
-        <span className="tracked mt-3 flex justify-end border-t border-dashed border-[#1c0f0d]/35 pt-2 text-[11px] font-bold md:hidden">
+        <span className="tracked mt-3 flex justify-end border-t border-dashed border-stub-ink/35 pt-2 text-xs font-bold md:hidden">
           {cta} →
         </span>
       </span>
-      <span className="tracked hidden items-center justify-center border-l border-dashed border-[#1c0f0d]/35 text-sm font-bold md:flex">
+      <span className="tracked hidden items-center justify-center border-l border-dashed border-stub-ink/35 text-sm font-bold md:flex">
         {cta} →
       </span>
     </Link>

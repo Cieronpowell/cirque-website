@@ -10,7 +10,7 @@ export function MerchItem({ item }: { item: Merch }) {
   const img = mediaOf(item.image)
   const price = formatPrice(item.price)
   return (
-    <article data-testid="merch-item" className="flex h-full flex-col bg-cream p-2 text-[#1c0f0d] shadow-xl">
+    <article data-testid="merch-item" className="flex h-full flex-col bg-cream p-2 text-stub-ink shadow-xl">
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
         {img ? (
           <Image src={img.url} alt={img.alt} fill sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover" />
@@ -20,7 +20,7 @@ export function MerchItem({ item }: { item: Merch }) {
         {price && (
           <span
             data-testid="price-tag"
-            className="absolute left-2 top-2 -rotate-6 bg-bulb px-2 py-1 font-display text-lg leading-none text-[#1c0f0d] shadow md:text-xl"
+            className="absolute left-2 top-2 -rotate-6 bg-bulb px-2 py-1 font-display text-lg leading-none text-stub-ink shadow md:text-xl"
           >
             {price}
           </span>
@@ -29,8 +29,8 @@ export function MerchItem({ item }: { item: Merch }) {
       </div>
       <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
         <h2 className="tracked text-sm font-bold md:text-base">{item.name}</h2>
-        {item.description && <p className="mt-1 hidden text-sm text-[#1c0f0d]/80 sm:block">{item.description}</p>}
-        {item.sizes && item.sizes.length > 0 && <p className="tracked mt-2 text-[0.65rem] text-sepia md:text-xs">{item.sizes.join(' · ')}</p>}
+        {item.description && <p className="mt-1 line-clamp-2 text-sm text-stub-ink/80 sm:line-clamp-none">{item.description}</p>}
+        {item.sizes && item.sizes.length > 0 && <p className="tracked mt-2 text-xs text-sepia">{item.sizes.join(' · ')}</p>}
         {item.buyUrl && item.available && (
           <a
             href={item.buyUrl}

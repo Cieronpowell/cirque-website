@@ -19,7 +19,7 @@ export function GalleryPhotos({ photos, title }: { photos: Gallery['photos']; ti
               sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
               className="h-auto w-full"
             />
-            {p.caption && <figcaption className="tracked px-1 pb-1 pt-2 text-xs text-[#1c0f0d]/80">{p.caption}</figcaption>}
+            {p.caption && <figcaption className="tracked px-1 pb-1 pt-2 text-xs text-stub-ink/80">{p.caption}</figcaption>}
           </figure>
         </li>
       ))}

@@ -53,9 +53,9 @@ export default async function OrderPage({ params }: Props) {
           </p>
 
           {order.status === 'pending' && !expired && (
-            <div role="status" className="border-l-4 border-circus bg-cream p-5 text-[#1c0f0d]">
+            <div role="status" className="border-l-4 border-circus bg-cream p-5 text-stub-ink">
               <p className="font-bold">Confirming your payment…</p>
-              <p className="text-sm text-[#1c0f0d]/75">This page updates by itself. Your tickets will also arrive by email.</p>
+              <p className="text-sm text-stub-ink/75">This page updates by itself. Your tickets will also arrive by email.</p>
               {order.square?.paymentLinkUrl && !holdOver(order.expiresAt) && (
                 <p className="mt-2 text-sm">
                   Didn&apos;t finish paying?{' '}
@@ -69,7 +69,7 @@ export default async function OrderPage({ params }: Props) {
             </div>
           )}
           {(order.status === 'expired' || expired) && (
-            <div role="status" className="border-l-4 border-circus bg-cream p-5 text-[#1c0f0d]">
+            <div role="status" className="border-l-4 border-circus bg-cream p-5 text-stub-ink">
               <p className="font-bold">This order wasn&apos;t paid in time, so the tickets were released.</p>
               <Link href={`/events/${event.slug}`} className="underline">
                 Try again
@@ -77,7 +77,7 @@ export default async function OrderPage({ params }: Props) {
             </div>
           )}
           {order.status === 'refunded' && (
-            <p role="status" className="border-l-4 border-circus bg-cream p-5 font-bold text-[#1c0f0d]">
+            <p className="border-l-4 border-circus bg-cream p-5 font-bold text-stub-ink">
               This order was refunded. Its tickets no longer work.
             </p>
           )}
@@ -89,8 +89,8 @@ export default async function OrderPage({ params }: Props) {
               </p>
               <ol className="grid gap-6 sm:grid-cols-2">
                 {tickets.map((t, i) => (
-                  <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-[#1c0f0d] shadow-xl" data-testid="ticket">
-                    <p className="tracked border-b-2 border-dashed border-[#1c0f0d]/30 pb-3 text-xs font-bold text-circus">
+                  <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-stub-ink shadow-xl" data-testid="ticket">
+                    <p className="tracked border-b-2 border-dashed border-stub-ink/30 pb-3 text-xs font-bold text-circus">
                       Ticket {i + 1} of {tickets.length} · {(t.tier as TicketTier)?.name}
                     </p>
                     <div className="mx-auto my-4 w-48 bg-white p-2" dangerouslySetInnerHTML={{ __html: qrs[i] }} />

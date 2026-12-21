@@ -85,7 +85,7 @@ export default async function DJPage({ params, searchParams }: Props) {
             <h2 id="past-heading" className="rough mb-5 font-display text-3xl text-dust md:text-4xl">
               Previous events
             </h2>
-            <div className="grid gap-3 opacity-70 md:grid-cols-2 md:gap-4">
+            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
               {past.map((e) => (
                 <EventStub key={e.id} event={e} past />
               ))}

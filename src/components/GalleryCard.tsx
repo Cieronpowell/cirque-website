@@ -42,7 +42,7 @@ export function GalleryCard({ gallery }: { gallery: Gallery }) {
       </div>
     </>
   )
-  const className = 'group block bg-cream p-2 text-[#1c0f0d] shadow-xl transition hover:-rotate-1'
+  const className = 'group block bg-cream p-2 text-stub-ink shadow-xl transition motion-safe:hover:-rotate-1'
   return event?.slug ? (
     <Link href={`/events/${event.slug}#gallery`} data-testid="gallery-card" className={className}>
       {body}

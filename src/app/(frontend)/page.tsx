@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { EventStub } from '@/components/EventStub'
-import { ArrowIcon, StarIcon } from '@/components/Icons'
+import { ArrowIcon, DiscoIcon, StarIcon } from '@/components/Icons'
 import { MarqueeSign } from '@/components/MarqueeSign'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
@@ -42,13 +42,13 @@ export default async function HomePage() {
 
         <div className="relative z-10 mx-auto max-w-6xl px-8 md:px-6">
           <MarqueeSign className="mx-auto max-w-3xl px-4 pb-5 pt-6 md:px-10 md:pb-7 md:pt-8">
-            <p className="tracked text-[10px] text-dust md:text-sm">Whistler, BC</p>
+            <p className="tracked text-xs text-dust md:text-sm">Whistler, BC</p>
             <h1 className="mt-1 md:mt-2">
               <span className="rough block font-display text-6xl leading-none text-cream [text-shadow:0_5px_0_#4a1013] sm:text-8xl md:text-[150px]">
                 Cirque
               </span>
             </h1>
-            <p className="tracked mt-3 text-[10px] text-dust md:mt-8 md:text-sm">Club nights · Guest DJs · Summer series</p>
+            <p className="tracked mt-3 text-xs text-dust md:mt-8 md:text-sm">Club nights · Guest DJs · Summer series</p>
           </MarqueeSign>
 
           <ul className="mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 lg:grid-cols-4">
@@ -58,7 +58,7 @@ export default async function HomePage() {
                   href={c.link || '/events'}
                   className="stub group flex h-full flex-col items-center border border-cream/50 bg-ink/80 px-3 py-5 text-center text-cream transition-transform duration-200 hover:-translate-y-1.5 hover:-rotate-2 hover:bg-oxblood/60 md:min-h-72 md:px-5 md:py-9"
                 >
-                  <span className="tracked text-[9px] font-bold text-ember md:text-[11px]">Admit one</span>
+                  <span className="tracked text-xs font-bold text-ember">Admit one</span>
                   <h2 className="tracked mt-2 text-sm font-bold md:mt-5 md:text-xl">{c.title}</h2>
                   {c.subtitle && <p className="mt-1 text-xs text-dust md:tracked md:mt-3">{c.subtitle}</p>}
                   <span className="mt-auto hidden w-full border-t border-dashed border-cream/40 pt-4 md:block">
@@ -129,14 +129,18 @@ export default async function HomePage() {
                   <li key={dj.id} className="w-52 shrink-0 snap-start md:w-auto">
                     <Link
                       href={`/djs/${dj.slug}`}
-                      className={`block bg-cream p-2.5 text-[#1c0f0d] shadow-xl transition-transform hover:rotate-0 ${['-rotate-[1.5deg]', 'rotate-1', '-rotate-[0.6deg]'][i % 3]}`}
+                      className={`block bg-cream p-2.5 text-stub-ink shadow-xl transition-transform hover:rotate-0 ${['-rotate-[1.5deg]', 'rotate-1', '-rotate-[0.6deg]'][i % 3]}`}
                     >
-                      <span className="halftone relative block aspect-square">
-                        {img && <Image src={img.url} alt={img.alt || dj.name} fill sizes="(min-width: 768px) 33vw, 208px" className="object-cover" />}
+                      <span className="halftone relative flex aspect-square items-center justify-center">
+                        {img ? (
+                          <Image src={img.url} alt={img.alt || dj.name} fill sizes="(min-width: 768px) 33vw, 208px" className="object-cover" />
+                        ) : (
+                          <DiscoIcon className="h-16 w-16 text-stub-ink/50" />
+                        )}
                       </span>
                       <span className="mt-3 block text-center font-display text-xl md:text-2xl">{dj.name}</span>
                       {dj.genres && dj.genres.length > 0 && (
-                        <span className="tracked mb-1 mt-1 block text-center text-[10px] font-bold text-circus md:text-xs">
+                        <span className="tracked mb-1 mt-1 block text-center text-xs font-bold text-circus">
                           {dj.genres.join(' · ')}
                         </span>
                       )}

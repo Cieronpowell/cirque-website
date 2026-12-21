@@ -16,7 +16,7 @@ export function DJCard({ dj, tilt = 0 }: { dj: Dj; tilt?: number }) {
     <Link
       href={`/djs/${dj.slug}`}
       data-testid="dj-card"
-      className={`group block bg-cream p-2 pb-4 text-[#1c0f0d] shadow-xl transition hover:rotate-0 hover:scale-[1.02] md:p-3 md:pb-5 ${rotate}`}
+      className={`group block bg-cream p-2 pb-4 text-stub-ink shadow-xl transition hover:rotate-0 hover:scale-[1.02] md:p-3 md:pb-5 ${rotate}`}
     >
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
         {img ? (
@@ -37,9 +37,9 @@ export function DJCard({ dj, tilt = 0 }: { dj: Dj; tilt?: number }) {
       <div className="px-1 pt-3">
         <h2 className="font-display text-xl leading-tight group-hover:text-circus md:text-2xl">{dj.name}</h2>
         {dj.genres && dj.genres.length > 0 && (
-          <p className="tracked mt-1 text-[0.65rem] text-sepia md:text-xs">{dj.genres.join(' · ')}</p>
+          <p className="tracked mt-1 text-xs text-sepia">{dj.genres.join(' · ')}</p>
         )}
-        {dj.shortBio && <p className="mt-2 hidden text-sm text-[#1c0f0d]/80 sm:block">{dj.shortBio}</p>}
+        {dj.shortBio && <p className="mt-2 hidden text-sm text-stub-ink/80 sm:block">{dj.shortBio}</p>}
       </div>
     </Link>
   )

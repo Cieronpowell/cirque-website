@@ -13,8 +13,8 @@ export default async function SignupPage() {
     <>
       <PageHero title="Sign up" kicker="Mailing list" intro="Presale links, lineups and secret shows, before anyone else." />
       <section className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
-        <div className="stub mx-auto max-w-md bg-cream px-8 pb-8 pt-6 text-[#1c0f0d] shadow-2xl md:px-10">
-          <p className="tracked flex items-center justify-between border-b-2 border-dashed border-[#1c0f0d]/30 pb-3 text-xs font-bold text-circus">
+        <div className="stub mx-auto max-w-md bg-cream px-8 pb-8 pt-6 text-stub-ink shadow-2xl md:px-10">
+          <p className="tracked flex items-center justify-between border-b-2 border-dashed border-stub-ink/30 pb-3 text-xs font-bold text-circus">
             <span>Admit one</span>
             <StarIcon aria-hidden className="h-5 w-5" />
           </p>

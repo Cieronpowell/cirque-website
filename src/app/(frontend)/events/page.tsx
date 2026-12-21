@@ -45,7 +45,7 @@ export default async function EventsPage({
                 <div className="flex items-baseline gap-4">
                   <h3 className="rough font-display text-3xl text-ember md:text-4xl">{g.label.split(' ')[0]}</h3>
                   <span aria-hidden className="flex-1 border-t border-dashed border-cream/30" />
-                  <span className="tracked text-[10px] text-dust md:text-xs">
+                  <span className="tracked text-xs text-dust">
                     {g.events.length} {g.events.length === 1 ? 'show' : 'shows'}
                   </span>
                 </div>
@@ -71,7 +71,7 @@ export default async function EventsPage({
           {past.length > 0 && !category && (
             <section aria-labelledby="past-heading" className="mt-16 md:mt-20">
               <h2 id="past-heading" className="rough font-display text-3xl text-dust md:text-4xl">Past shows</h2>
-              <div className="mt-5 grid gap-3 opacity-60 md:gap-4">
+              <div className="mt-5 grid gap-3 md:gap-4">
                 {past.map((e) => (
                   <EventStub key={e.id} event={e} past />
                 ))}
