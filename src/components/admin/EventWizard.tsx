@@ -95,11 +95,11 @@ export function EventWizard({
     newDj?.name.trim()
       ? [{ key: 'new', name: newDj.name.trim(), meta: 'New profile, finish later', link: newDj.link.trim() }]
       : []
-  const added = useRef(0)
+  const [added, setAdded] = useState(0)
   const addNewDj = () => {
     if (!newDj?.name.trim()) return
-    added.current += 1
-    setLineup([...lineup, ...pendingAct().map((a) => ({ ...a, key: `new-${added.current}` }))])
+    setAdded(added + 1)
+    setLineup([...lineup, ...pendingAct().map((a) => ({ ...a, key: `new-${added}` }))])
     setNewDj(null)
   }
 
