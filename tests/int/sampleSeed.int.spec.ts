@@ -3,8 +3,8 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import { djSlug, hasSampleData, removeSampleData, seedSampleData } from '@/seed/sample'
-import { SAMPLE_PREFIX, buildSampleData } from '@/seed/sample/data'
+import { djSlug, venueSlug, hasSampleData, removeSampleData, seedSampleData } from '@/seed/sample'
+import { SAMPLE_PREFIX, SAMPLE_VENUES, buildSampleData } from '@/seed/sample/data'
 
 let payload: Payload
 const tag = `int-sample-${Date.now()}`
@@ -20,7 +20,7 @@ let bookingFeeBefore: number | null | undefined
 let heroBefore: unknown
 
 // The real content in this test contains "sample-" too (in the tag), but never starts with it.
-const startingWith = async (collection: 'events' | 'djs' | 'media' | 'orders' | 'subscribers', field: string) => {
+const startingWith = async (collection: 'events' | 'djs' | 'venues' | 'media' | 'orders' | 'subscribers', field: string) => {
   const { docs } = await payload.find({
     collection,
     where: { [field]: { like: SAMPLE_PREFIX } },
@@ -34,6 +34,7 @@ const startingWith = async (collection: 'events' | 'djs' | 'media' | 'orders' | 
 const countSample = async () => ({
   events: await startingWith('events', 'slug'),
   djs: await startingWith('djs', 'slug'),
+  venues: await startingWith('venues', 'slug'),
   media: await startingWith('media', 'filename'),
   orders: await startingWith('orders', 'buyerEmail'),
   subscribers: await startingWith('subscribers', 'email'),
@@ -75,6 +76,7 @@ describe('Sample data seed', () => {
     expect(counts).toEqual({
       events: expected.events.length,
       djs: expected.djs.length,
+      venues: SAMPLE_VENUES.length,
       media: expected.images.length,
       orders: expected.orders.length,
       subscribers: expected.subscribers.length,
@@ -96,6 +98,12 @@ describe('Sample data seed', () => {
     expect(tagged.totalDocs).toBeGreaterThan(1)
   })
 
+  it('links events to their sample venue', async () => {
+    const sample = expected.events.find((e) => SAMPLE_VENUES.some((v) => v.name === e.venue))!
+    const event = (await payload.find({ collection: 'events', where: { slug: { equals: sample.slug } }, depth: 1, draft: true })).docs[0]
+    expect(event.venue).toMatchObject({ name: sample.venue, slug: venueSlug(sample.venue) })
+  })
+
   it('keeps the draft event off the public site', async () => {
     const hidden = await payload.find({ collection: 'events', where: { slug: { equals: 'sample-secret-draft' } }, overrideAccess: false })
     expect(hidden.totalDocs).toBe(0)
@@ -110,7 +118,7 @@ describe('Sample data seed', () => {
   it('removes every sample and keeps real content', async () => {
     await removeSampleData(payload, { log: quiet })
     // Only the real SAMPLEGUEST code is left.
-    expect(await countSample()).toEqual({ events: 0, djs: 0, media: 0, orders: 0, subscribers: 0, promos: 1 })
+    expect(await countSample()).toEqual({ events: 0, djs: 0, venues: 0, media: 0, orders: 0, subscribers: 0, promos: 1 })
     expect((await payload.count({ collection: 'events', where: { slug: { equals: real.eventSlug } } })).totalDocs).toBe(1)
     expect((await payload.count({ collection: 'djs', where: { slug: { equals: real.djSlug } } })).totalDocs).toBe(1)
     expect((await payload.count({ collection: 'merch', where: { name: { equals: real.merch } } })).totalDocs).toBe(1)

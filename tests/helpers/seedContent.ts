@@ -6,9 +6,22 @@ export const E2E_TAG = 'e2e'
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString()
 
 export const e2eEvents = [
-  { title: 'E2E Club Night', slug: 'e2e-club-night', date: inDays(10), category: 'club-nights' as const, venue: 'The GLC' },
-  { title: 'E2E Festival', slug: 'e2e-festival', date: inDays(20), category: 'festival' as const, venue: '' },
-  { title: 'E2E Pop Up', slug: 'e2e-pop-up', date: inDays(30), category: 'events' as const, venue: 'Village Square' },
+  { title: 'E2E Club Night', slug: 'e2e-club-night', date: inDays(10), category: 'club-nights' as const, venue: 'e2e-glc' },
+  { title: 'E2E Festival', slug: 'e2e-festival', date: inDays(20), category: 'festival' as const, venue: null },
+  { title: 'E2E Pop Up', slug: 'e2e-pop-up', date: inDays(30), category: 'events' as const, venue: 'e2e-village-square' },
+]
+
+/** Venues the events above use, by slug. Team notes are there to check they never reach the site. */
+export const e2eVenues = [
+  {
+    name: 'E2E The GLC',
+    slug: 'e2e-glc',
+    address: '4290 Mountain Square',
+    city: 'Whistler, BC',
+    capacity: 300,
+    teamNotes: { contact: 'E2E secret contact', curfew: '2am' },
+  },
+  { name: 'E2E Village Square', slug: 'e2e-village-square', city: 'Whistler, BC' },
 ]
 
 export const e2ePastEvent = { title: 'E2E Past Show', slug: 'e2e-past-show' }
@@ -41,6 +54,10 @@ export const e2eDJs = [
 export async function seedContent() {
   const payload = await getPayload({ config })
   await cleanupContent()
+  const venueIds = new Map<string, number>()
+  for (const v of e2eVenues) {
+    venueIds.set(v.slug, (await payload.create({ collection: 'venues', data: v })).id)
+  }
   const djIds: number[] = []
   for (const dj of e2eDJs) {
     djIds.push((await payload.create({ collection: 'djs', data: dj })).id)
@@ -50,6 +67,7 @@ export async function seedContent() {
       collection: 'events',
       data: {
         ...e,
+        venue: e.venue ? venueIds.get(e.venue) : null,
         city: 'Whistler, BC',
         summary: `${E2E_TAG} summary`,
         ticketUrl: 'https://example.com/tickets',
@@ -61,7 +79,7 @@ export async function seedContent() {
   }
   const past = await payload.create({
     collection: 'events',
-    data: { ...e2ePastEvent, date: inDays(-30), category: 'club-nights', venue: 'The GLC', djs: [djIds[0]], _status: 'published' },
+    data: { ...e2ePastEvent, date: inDays(-30), category: 'club-nights', venue: venueIds.get('e2e-glc'), djs: [djIds[0]], _status: 'published' },
   })
   // Older filler photos, so the profile has two pages of photos and the gallery one is newest.
   for (let n = 0; n < e2eExtraPhotos; n++) {
@@ -107,6 +125,16 @@ export async function seedLinkedEvent({ dj, title }: { dj: string; title: string
   })
 }
 
+/** A venue with one published event at it, for the venue's Events here list. */
+export async function seedVenueEvent({ venue, title }: { venue: string; title: string }) {
+  const payload = await getPayload({ config })
+  const v = await payload.create({ collection: 'venues', data: { name: venue, slug: `e2e-${slugPart(venue)}` } })
+  await payload.create({
+    collection: 'events',
+    data: { title, slug: `e2e-${slugPart(title)}`, date: inDays(45), category: 'club-nights', venue: v.id, _status: 'published' },
+  })
+}
+
 const slugPart = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 export async function cleanupContent() {
@@ -117,6 +145,7 @@ export async function cleanupContent() {
   await payload.delete({ collection: 'media', where: { alt: { like: 'E2E' } } })
   await payload.delete({ collection: 'events', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'djs', where: { slug: { like: 'e2e-' } } })
+  await payload.delete({ collection: 'venues', where: { slug: { like: 'e2e-' } } })
   await payload.delete({ collection: 'subscribers', where: { email: { like: 'e2e-' } } })
 }
 

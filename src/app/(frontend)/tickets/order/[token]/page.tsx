@@ -6,8 +6,9 @@ import { PageHero } from '@/components/PageHero'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
 import { getClient } from '@/lib/data'
-import { eventLocation, formatEventDateTime } from '@/lib/format'
+import { formatEventDateTime } from '@/lib/format'
 import { ticketingDeps } from '@/lib/ticketing/deps'
+import { locationOf } from '@/lib/venues'
 import { formatCents, toCents } from '@/lib/ticketing/money'
 import { findOrderByToken, getTicketingSettings, orderTickets, syncOrderWithSquare } from '@/lib/ticketing/service'
 
@@ -49,7 +50,7 @@ export default async function OrderPage({ params }: Props) {
       <section className="paper px-6 pb-20 pt-12">
         <div className="mx-auto max-w-xl space-y-6">
           <p className="tracked text-sm">
-            Order <strong>{order.orderNumber}</strong> · {eventLocation(event.venue, event.city)}
+            Order <strong>{order.orderNumber}</strong> · {locationOf(event)}
           </p>
 
           {order.status === 'pending' && !expired && (

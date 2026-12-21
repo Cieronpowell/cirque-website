@@ -8,12 +8,14 @@ import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
+import { VenueDetails } from '@/components/VenueDetails'
 import { getClient, getEventBySlug, getEventGallery } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
-import { eventLocation, formatEventDateTime } from '@/lib/format'
+import { formatEventDateTime } from '@/lib/format'
 import { mediaOf } from '@/lib/media'
+import { locationOf, venueOf } from '@/lib/venues'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,13 +30,14 @@ export default async function EventPage({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
   if (!event) notFound()
   const img = mediaOf(event.image)
+  const venue = venueOf(event.venue)
   const payload = await getClient()
   const [tiers, gallery] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id)])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
 
   return (
     <>
-      <PageHero title={event.title} intro={`${formatEventDateTime(event.date)} · ${eventLocation(event.venue, event.city)}`} />
+      <PageHero title={event.title} intro={`${formatEventDateTime(event.date)} · ${locationOf(event)}`} />
       <article className="paper px-6 pb-20 pt-16">
         <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1.3fr_1fr]">
           <div>
@@ -48,6 +51,7 @@ export default async function EventPage({ params }: Props) {
                 <Image src={img.url} alt={img.alt} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
               </div>
             )}
+            {venue && <VenueDetails venue={venue} />}
             {settings ? (
               <TicketPicker
                 eventId={String(event.id)}

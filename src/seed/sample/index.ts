@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import type { CollectionSlug, Payload, Where } from 'payload'
 
 import { newAccessToken, newOrderNumber, newTicketCode } from '../../lib/ticketing/codes'
+import { slugify } from '../../lib/slugField'
 import { rich } from '../rich'
 import {
   SAMPLE_BOOKING_FEE,
@@ -22,6 +23,7 @@ import {
   SAMPLE_NOTE,
   SAMPLE_PREFIX,
   SAMPLE_PROMO_CODES,
+  SAMPLE_VENUES,
   buildSampleData,
 } from './data'
 
@@ -29,6 +31,7 @@ const imagesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'image
 
 /** DJ slugs in data.ts are short keys; in the database they carry the sample prefix. */
 export const djSlug = (key: string) => `${SAMPLE_PREFIX}${key}`
+export const venueSlug = (name: string) => `${SAMPLE_PREFIX}${slugify(name)}`
 
 type Log = (msg: string) => void
 type Id = number
@@ -97,6 +100,17 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
     await payload.update({ collection: 'media', id: media.get(img.file)!, data: { djs: img.djs.map((k) => djs.get(k)!) }, ...opts })
   }
 
+  log(`Creating ${SAMPLE_VENUES.length} venues`)
+  const venues = new Map<string, Id>()
+  for (const v of SAMPLE_VENUES) {
+    const doc = await payload.create({
+      collection: 'venues',
+      data: { ...v, slug: venueSlug(v.name), city: 'Whistler, BC', teamNotes: { notes: SAMPLE_NOTE } },
+      ...opts,
+    })
+    venues.set(v.name, doc.id)
+  }
+
   log(`Creating ${data.events.length} events`)
   const events = new Map<string, Id>()
   const tiers = new Map<string, Id>()
@@ -109,7 +123,7 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
         category: e.category,
         date: e.date,
         endDate: e.endDate,
-        venue: e.venue,
+        venue: venues.get(e.venue) ?? null,
         city: 'Whistler, BC',
         summary: e.summary,
         description: rich(...e.description),
@@ -283,6 +297,10 @@ export async function removeSampleData(payload: Payload, { log = (m: string) => 
     and: [{ code: { in: SAMPLE_PROMO_CODES.map((p) => p.code) } }, { notes: { like: 'Sample:' } }],
   })
   for (const ids of chunks(eventIds)) await deleteAll(payload, 'events', { id: { in: ids } })
+
+  const { docs: venues } = await payload.find({ collection: 'venues', where: { slug: { like: SAMPLE_PREFIX } }, pagination: false, depth: 0, ...opts })
+  const venueIds = venues.filter((v) => v.slug?.startsWith(SAMPLE_PREFIX)).map((v) => v.id)
+  for (const ids of chunks(venueIds)) await deleteAll(payload, 'venues', { id: { in: ids } })
 
   const { docs: djs } = await payload.find({ collection: 'djs', where: { slug: { like: SAMPLE_PREFIX } }, pagination: false, depth: 0, ...opts })
   const djIds = djs.filter((d) => d.slug?.startsWith(SAMPLE_PREFIX)).map((d) => d.id)

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent, seedLinkedEvent } from '../helpers/seedContent'
+import { cleanupContent, seedContent, seedLinkedEvent, seedVenueEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -61,6 +61,23 @@ test.describe('Admin panel', () => {
     await page.getByRole('link', { name: dj }).click()
     await expect(page.getByText('Events they play')).toBeVisible()
     await expect(page.getByText(title)).toBeVisible()
+  })
+
+  test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {
+    const stamp = Date.now()
+    const venue = `E2E Admin Venue ${stamp}`
+    const title = `E2E Venue Night ${stamp}`
+    await seedVenueEvent({ venue, title })
+
+    await page.goto('/admin/collections/venues')
+    await page.getByRole('link', { name: venue }).click()
+    await expect(page.getByText('Team notes', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('Events here', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(title)).toBeVisible()
+
+    await page.goto('/admin/collections/events')
+    await page.getByRole('link', { name: title }).click()
+    await expect(page.locator('#field-venue')).toContainText(venue)
   })
 
   test('the event and DJ Overview tabs bring everything together', async () => {

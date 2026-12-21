@@ -38,11 +38,16 @@ export async function seed() {
     payload.logger.info(`Created admin ${adminEmail}`)
   }
 
+  const glc = await payload.create({
+    collection: 'venues',
+    data: { name: 'The GLC', address: '4290 Mountain Square', city: 'Whistler, BC' },
+  })
+
   const events = [
     {
       title: 'Cirque Club Night',
       date: '2027-01-17T22:00:00-08:00',
-      venue: '',
+      venue: null,
       category: 'club-nights' as const,
       summary: 'An intimate night of house and techno under the disco ball.',
       featured: true,
@@ -50,7 +55,7 @@ export async function seed() {
     {
       title: 'Cirque Takeover',
       date: '2027-02-06T22:00:00-08:00',
-      venue: 'The GLC',
+      venue: glc.id,
       category: 'club-nights' as const,
       summary: 'Cirque takes over The GLC for one night only.',
       featured: true,
@@ -58,7 +63,7 @@ export async function seed() {
     {
       title: 'Cirque Festival',
       date: '2027-03-13T16:00:00-07:00',
-      venue: '',
+      venue: null,
       category: 'festival' as const,
       summary: 'Our annual weekend circus gathering.',
       featured: true,

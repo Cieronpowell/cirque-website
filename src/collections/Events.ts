@@ -97,8 +97,18 @@ export const Events: CollectionConfig = {
             {
               type: 'row',
               fields: [
-                { name: 'venue', type: 'text', admin: { width: '50%' } },
-                { name: 'city', type: 'text', defaultValue: 'Whistler, BC', admin: { width: '50%' } },
+                {
+                  name: 'venue',
+                  type: 'relationship',
+                  relationTo: 'venues',
+                  admin: { width: '50%', description: 'Pick a venue, or press + to add a new one.' },
+                },
+                {
+                  name: 'city',
+                  type: 'text',
+                  defaultValue: 'Whistler, BC',
+                  admin: { width: '50%', description: "Shown when the venue has no city, or there's no venue." },
+                },
               ],
             },
             {
