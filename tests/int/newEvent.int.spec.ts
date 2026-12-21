@@ -1,0 +1,106 @@
+// @vitest-environment node
+import { getPayload, type Payload, type PayloadRequest } from 'payload'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import config from '@/payload.config'
+import { createNewEvent, newEventEndpoints } from '@/lib/admin/createNewEvent'
+import type { NewEventInput } from '@/lib/admin/newEvent'
+import { loadNewEventOptions } from '@/lib/admin/newEventOptions'
+
+let payload: Payload
+const tag = `int-new-${Date.now()}`
+const soon = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+
+const base = (over: Partial<NewEventInput> = {}): NewEventInput => ({
+  title: `Night ${tag}`,
+  date: soon(20),
+  category: 'club-nights',
+  venue: `Room ${tag}`,
+  lineup: [],
+  tickets: { mode: 'none' },
+  publish: false,
+  ...over,
+})
+
+describe('Add an event (server side)', () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+  })
+
+  afterAll(async () => {
+    const events = await payload.find({ collection: 'events', where: { title: { contains: tag } }, draft: true, limit: 50 })
+    const ids = events.docs.map((e) => e.id)
+    if (ids.length) await payload.delete({ collection: 'ticket-tiers', where: { event: { in: ids } } })
+    await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
+    await payload.delete({ collection: 'djs', where: { name: { contains: tag } } })
+  })
+
+  it('makes the event, new DJs and tiers in one go, keeping the running order', async () => {
+    const rae = await payload.create({ collection: 'djs', data: { name: `Rae ${tag}` } })
+    const res = await createNewEvent(
+      payload,
+      base({
+        title: `Published ${tag}`,
+        lineup: [{ newDj: { name: `Okapi ${tag}`, link: 'https://soundcloud.com/okapi' } }, { id: rae.id }],
+        tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }, { name: 'Tier 1', price: 28, capacity: 150 }] },
+        publish: true,
+      }),
+    )
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    const event = await payload.findByID({ collection: 'events', id: res.id, depth: 1 })
+    expect(event._status).toBe('published')
+    expect((event.djs ?? []).map((d) => (typeof d === 'object' ? d.name : d))).toEqual([`Okapi ${tag}`, `Rae ${tag}`])
+    const okapi = event.djs?.[0]
+    expect(typeof okapi === 'object' && okapi?.links?.soundcloud).toBe('https://soundcloud.com/okapi')
+    const tiers = await payload.find({ collection: 'ticket-tiers', where: { event: { equals: res.id } }, sort: 'sortOrder' })
+    expect(tiers.docs.map((t) => [t.name, t.price, t.capacity, t.sortOrder])).toEqual([
+      ['Early bird', 20, 50, 1],
+      ['Tier 1', 28, 150, 2],
+    ])
+  })
+
+  it('reuses a DJ who already has a profile with the same name', async () => {
+    const existing = await payload.create({ collection: 'djs', data: { name: `Twin ${tag}` } })
+    const res = await createNewEvent(payload, base({ lineup: [{ newDj: { name: `Twin ${tag}` } }] }))
+    expect(res.ok && res.newDjIds).toEqual([])
+    const all = await payload.find({ collection: 'djs', where: { name: { equals: `Twin ${tag}` } } })
+    expect(all.docs.map((d) => d.id)).toEqual([existing.id])
+  })
+
+  it('keeps a draft off the website', async () => {
+    const res = await createNewEvent(payload, base({ title: `Draft ${tag}` }))
+    if (!res.ok) throw new Error('expected ok')
+    const publicRead = await payload.find({ collection: 'events', where: { id: { equals: res.id } }, overrideAccess: false })
+    expect(publicRead.totalDocs).toBe(0)
+  })
+
+  it('returns plain errors and creates nothing when something is missing', async () => {
+    const res = await createNewEvent(payload, base({ title: '', tickets: { mode: 'link', url: 'nope' } }))
+    expect(res).toEqual({ ok: false, errors: { title: 'Give the event a name.', tickets: 'Paste the full ticket link, starting with https://' } })
+  })
+
+  it('removes what it made if a later step fails', async () => {
+    await expect(
+      createNewEvent(payload, base({ title: `Broken ${tag}`, lineup: [{ newDj: { name: `Ghost ${tag}` } }, { id: 999_999_999 }] })),
+    ).rejects.toThrow()
+    expect((await payload.find({ collection: 'djs', where: { name: { equals: `Ghost ${tag}` } } })).totalDocs).toBe(0)
+    expect((await payload.find({ collection: 'events', where: { title: { equals: `Broken ${tag}` } }, draft: true })).totalDocs).toBe(0)
+  })
+
+  it('offers DJs and the venues used before', async () => {
+    await createNewEvent(payload, base({ title: `Venue ${tag}` }))
+    const options = await loadNewEventOptions(payload)
+    expect(options.venues).toContain(`Room ${tag}`)
+    expect(options.djs.some((d) => d.name === `Rae ${tag}`)).toBe(true)
+  })
+
+  it('only lets admins use the endpoint', async () => {
+    const handler = newEventEndpoints[0].handler
+    const req = (user: unknown) => ({ user, payload, json: async () => base() }) as unknown as PayloadRequest
+    expect((await handler(req(null))).status).toBe(401)
+    expect((await handler(req({ id: 1, role: 'door' }))).status).toBe(403)
+    const ok = await handler(req({ id: 1, role: 'admin' }))
+    expect(ok.status).toBe(201)
+  })
+})
