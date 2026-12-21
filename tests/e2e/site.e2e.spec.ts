@@ -33,7 +33,7 @@ test.describe('Public site', () => {
       ['DJs', '/djs', 'DJs'],
       ['Gallery', '/gallery', 'Gallery'],
       ['Merch', '/merch', 'Merch'],
-      ['Sign up', '/signup', 'Join the Circus'],
+      ['Sign up', '/signup', 'Sign up'],
     ] as const) {
       await nav.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(path)

@@ -11,7 +11,7 @@ export default async function SignupPage() {
   const settings = await getSiteSettings()
   return (
     <>
-      <PageHero title="Join the Circus" intro="Be first to hear about lineups, presales, promos and secret shows." />
+      <PageHero title="Sign up" kicker="Mailing list" intro="Presale links, lineups and secret shows, before anyone else." />
       <section className="paper px-6 pb-20 pt-16">
         <div className="mx-auto flex max-w-md flex-col items-center text-center">
           <StarIcon aria-hidden className="h-10 w-10 text-circus" />

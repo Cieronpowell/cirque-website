@@ -9,7 +9,7 @@ export default async function GalleryPage() {
   const galleries = await getGalleries()
   return (
     <>
-      <PageHero title="Gallery" intro="Moments from under the big top." />
+      <PageHero title="Gallery" kicker="Photos from our shows" />
       <section className="bg-ink px-6 py-16">
         <div className="mx-auto max-w-6xl">
           {galleries.length ? (

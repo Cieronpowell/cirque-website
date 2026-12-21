@@ -24,7 +24,7 @@ export default async function EventsPage({
 
   return (
     <>
-      <PageHero title="Events" intro="Club nights, the festival, promotions and pop-ups around Whistler." />
+      <PageHero title="Events" kicker="Whistler, BC" intro="Club nights, the summer series, guest DJs and pop-ups." />
       <section className="paper px-6 pb-20 pt-16">
         <div className="mx-auto max-w-6xl">
           <nav aria-label="Filter events" className="mb-8 flex flex-wrap gap-3">
