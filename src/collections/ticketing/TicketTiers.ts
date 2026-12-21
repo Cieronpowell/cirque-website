@@ -33,7 +33,12 @@ export const TicketTiers: CollectionConfig = {
           type: 'number',
           required: true,
           min: 0,
-          admin: { width: '33%', step: 0.01, description: 'CAD, per ticket' },
+          admin: {
+            width: '33%',
+            step: 0.01,
+            description: 'CAD, per ticket',
+            components: { Cell: '/components/admin/TierCells#TierPriceCell' },
+          },
         },
         {
           name: 'capacity',
@@ -58,6 +63,7 @@ export const TicketTiers: CollectionConfig = {
       validate: validateTicketLimit,
       admin: {
         step: 1,
+        components: { Cell: '/components/admin/TierCells#TierLimitCell' },
         description:
           'The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. Blank = no limit.',
       },
@@ -82,7 +88,11 @@ export const TicketTiers: CollectionConfig = {
       name: 'active',
       type: 'checkbox',
       defaultValue: true,
-      admin: { position: 'sidebar', description: 'Untick to hide this tier from the site.' },
+      admin: {
+        position: 'sidebar',
+        description: 'Untick to hide this tier from the site.',
+        components: { Cell: '/components/admin/TierCells#TierActiveCell' },
+      },
     },
   ],
 }
