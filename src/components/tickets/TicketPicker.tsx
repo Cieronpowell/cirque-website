@@ -6,6 +6,7 @@ import { buyTicketsAction, cancelCheckoutAction, type BuyState } from '@/lib/tic
 import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
 import { computeTotals } from '@/lib/ticketing/pricing'
+import { submitKeepingFields } from '@/lib/keepForm'
 import { ArrowIcon } from '../Icons'
 import { CardPayment } from './CardPayment'
 
@@ -83,7 +84,9 @@ function PickerSteps(props: StepProps) {
   const [state, action, pending] = useActionState<BuyState, FormData>(buyTicketsAction, { status: 'idle' })
   const { qty, setQty, buyer, setBuyer } = props
   const salesOpen = props.cardForm !== null
-  const err = (field: string) => state.status === 'error' && state.field === field
+  // Ties the message under the form to the field it's about.
+  const err = (field: string) =>
+    state.status === 'error' && state.field === field ? { 'aria-invalid': true, 'aria-describedby': 'ticket-message' } : {}
 
   const totals = useMemo(
     () =>
@@ -117,7 +120,7 @@ function PickerSteps(props: StepProps) {
   }
 
   return (
-    <form action={action} className="space-y-4 px-7 py-5 md:px-8" aria-label="Buy tickets">
+    <form action={action} onSubmit={submitKeepingFields(action)} className="space-y-4 px-7 py-5 md:px-8" aria-label="Buy tickets">
       <h2 className="rough font-display text-3xl text-circus">Tickets</h2>
       <input type="hidden" name="eventId" value={props.eventId} />
       <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
@@ -129,14 +132,14 @@ function PickerSteps(props: StepProps) {
             <li
               key={t.id}
               className={`flex items-center justify-between gap-3 border-b border-sepia/30 pb-3 ${
-                t.state === 'on-sale' ? '' : t.state === 'sold-out' ? 'text-ink/60' : 'opacity-60'
+                t.state === 'on-sale' ? '' : 'text-ink/75'
               }`}
               data-testid="tier"
               data-state={t.state}
             >
               <div>
                 <p className="font-bold">{t.name}</p>
-                {t.description && <p className="text-sm text-sepia">{t.description}</p>}
+                {t.description && <p className={`text-sm ${t.state === 'on-sale' ? 'text-sepia' : ''}`}>{t.description}</p>}
                 <p className={`text-sm ${t.state === 'sold-out' ? 'line-through' : ''}`}>
                   {formatCents(t.price)}
                   {UNAVAILABLE_LABEL[t.state] && <span className="sr-only"> · {UNAVAILABLE_LABEL[t.state]}</span>}
@@ -182,7 +185,7 @@ function PickerSteps(props: StepProps) {
                 autoComplete="name"
                 value={buyer.name}
                 onChange={(e) => setBuyer({ ...buyer, name: e.target.value })}
-                aria-invalid={err('name')}
+                {...err('name')}
                 className={inputClass}
               />
             </label>
@@ -195,18 +198,18 @@ function PickerSteps(props: StepProps) {
                 autoComplete="email"
                 value={buyer.email}
                 onChange={(e) => setBuyer({ ...buyer, email: e.target.value })}
-                aria-invalid={err('email')}
+                {...err('email')}
                 className={inputClass}
               />
             </label>
             <label className="block text-sm">
               Promo code (optional)
-              <input name="promoCode" autoCapitalize="characters" aria-invalid={err('promoCode')} className={inputClass} />
+              <input name="promoCode" autoCapitalize="characters" {...err('promoCode')} className={inputClass} />
             </label>
           </div>
 
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="acceptPolicy" required className="mt-1" aria-invalid={err('acceptPolicy')} />
+            <input type="checkbox" name="acceptPolicy" required className="mt-1" {...err('acceptPolicy')} />
             <span>
               I agree: <em>{props.refundPolicy}</em>
             </span>
@@ -234,18 +237,20 @@ function PickerSteps(props: StepProps) {
                 <dt>Total</dt>
                 <dd data-testid="total">{formatCents(totals.total)}</dd>
               </div>
-              <p className="text-xs text-sepia">Promo codes are applied on the next step, before you pay.</p>
             </dl>
           )}
+          {totals.ticketCount > 0 && (
+            <p className="text-xs text-sepia">Promo codes are applied on the next step, before you pay.</p>
+          )}
 
-          <p role="status" aria-live="polite" className="min-h-5 text-sm text-circus">
+          <p id="ticket-message" role="status" aria-live="polite" className="min-h-5 text-sm text-circus">
             {state.status === 'error' ? state.message : props.notice}
           </p>
 
           <button
             type="submit"
             disabled={pending || totals.ticketCount === 0}
-            className="tracked flex w-full items-center justify-center gap-2 rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-ember disabled:opacity-60"
+            className="tracked flex w-full items-center justify-center gap-2 rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-ember disabled:opacity-70"
           >
             {pending ? 'Holding your tickets…' : 'Continue to payment'} <ArrowIcon className="h-5 w-5" />
           </button>

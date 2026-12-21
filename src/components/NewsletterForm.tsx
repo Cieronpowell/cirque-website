@@ -1,9 +1,10 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useId, useRef } from 'react'
 
 import { subscribeAction } from '@/lib/actions'
 import type { SubscribeState } from '@/lib/subscribe'
+import { submitKeepingFields } from '@/lib/keepForm'
 import { ArrowIcon } from './Icons'
 
 export function NewsletterForm({
@@ -16,9 +17,17 @@ export function NewsletterForm({
   const [state, action, pending] = useActionState<SubscribeState, FormData>(subscribeAction, {
     status: 'idle',
   })
+  const messageId = useId()
+  const form = useRef<HTMLFormElement>(null)
+  const failed = state.status === 'error'
+
+  // Keep what was typed after an error; clear it once they're signed up.
+  useEffect(() => {
+    if (state.status === 'success') form.current?.reset()
+  }, [state])
 
   return (
-    <form action={action} className="w-full" aria-label="Newsletter signup">
+    <form ref={form} action={action} onSubmit={submitKeepingFields(action)} className="w-full" aria-label="Newsletter signup">
       <input type="hidden" name="source" value={source} />
       <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       {withName && (
@@ -26,6 +35,7 @@ export function NewsletterForm({
           <span className="sr-only">Your name</span>
           <input
             name="name"
+            autoComplete="name"
             placeholder="YOUR NAME"
             className="tracked w-full rounded-sm border-2 border-circus bg-cream/60 px-4 py-3 text-sm text-ink placeholder:text-ink/60"
           />
@@ -38,6 +48,9 @@ export function NewsletterForm({
             type="email"
             name="email"
             required
+            autoComplete="email"
+            aria-invalid={failed || undefined}
+            aria-describedby={failed ? messageId : undefined}
             placeholder="YOUR EMAIL"
             className="tracked w-full rounded-l-sm border-2 border-r-0 border-circus bg-cream/60 px-4 py-3 text-sm text-ink placeholder:text-ink/60"
           />
@@ -52,6 +65,7 @@ export function NewsletterForm({
         </button>
       </div>
       <p
+        id={messageId}
         role="status"
         aria-live="polite"
         className={`mt-3 min-h-5 text-sm ${state.status === 'error' ? 'text-circus' : 'text-sepia'}`}

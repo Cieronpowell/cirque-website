@@ -35,6 +35,9 @@ function loadSquare(environment: 'sandbox' | 'production'): Promise<SquareGlobal
   })
 }
 
+/** The connection dropped mid-payment, so we can't say whether the charge went through. */
+const UNSURE = "We lost the connection and can't tell if the payment went through. Press Pay again: you won't be charged twice."
+
 type Props = {
   config: Exclude<CardFormConfig, null>
   token: string
@@ -65,6 +68,10 @@ export function CardPayment(props: Props) {
   const [fakeNumber, setFakeNumber] = useState('')
   const [left, setLeft] = useState<number | null>(null)
   const started = useRef(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  // The button that was pressed is gone, so move keyboard and screen reader users to this step.
+  useEffect(() => heading.current?.focus(), [])
 
   useEffect(() => {
     const tick = () => setLeft(secondsLeft(props.expiresAt))
@@ -128,7 +135,7 @@ export function CardPayment(props: Props) {
       if (res.status === 'error' && res.startAgain) props.onStartAgain(res.message)
       else if (res.status === 'error') setMessage(res.message)
     } catch {
-      setMessage('No connection. Your card was not charged. Please try again.')
+      setMessage(UNSURE)
     } finally {
       setBusy(false)
     }
@@ -136,7 +143,7 @@ export function CardPayment(props: Props) {
 
   return (
     <section className="space-y-4 px-7 py-5 md:px-8" aria-label="Pay for tickets">
-      <h2 className="rough font-display text-3xl text-circus">Payment</h2>
+      <h2 ref={heading} tabIndex={-1} className="rough font-display text-3xl text-circus">Payment</h2>
       <div className="flex justify-between text-sm">
         <span>Order {props.orderNumber}</span>
         <span className="font-bold" data-testid="pay-total">
