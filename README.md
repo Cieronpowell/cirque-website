@@ -15,6 +15,7 @@ festival, promotions and pop-ups.
 | Events | Dates, venue, category, image, lineup, ticket link. Draft or published. |
 | Venues | Name, address, capacity, map link and photo. Each gets a page at `/venues/<slug>` listing its events. Team notes (contact, load-in, curfew) are for logged-in staff only. |
 | Pages | Simple pages. The page with slug `about` is the About page. |
+| Team members | The people under "The team" on the About page: name, what they do, photo, short bio, Instagram. Drag rows to reorder. |
 | Galleries | One photo gallery per event, created automatically once the event has ended (hourly Worker cron, `custom-worker.ts`). Add photos after the night; it shows at the bottom of the event page and on the Gallery page. |
 | Merch | Products with price, sizes, stock and a buy link. |
 | Signups | Emails collected from the newsletter forms. Private. |

@@ -612,7 +612,14 @@ export async function sendTicketsEmail(
     gstNumber: settings.gstEnabled ? settings.gstNumber : null,
   })
   try {
-    await payload.sendEmail({ to: order.buyerEmail, subject: mail.subject, html: mail.html, text: mail.text })
+    await payload.sendEmail({
+      to: order.buyerEmail,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      // Replies reach a real inbox, which mail providers also count in the sender's favour.
+      ...(settings.supportEmail ? { replyTo: settings.supportEmail } : {}),
+    })
     await setColumns(payload, 'orders', orderId, { emailSentAt: nowOf(deps).toISOString() })
     return { ok: true }
   } catch (err) {
