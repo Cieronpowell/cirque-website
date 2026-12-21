@@ -71,7 +71,14 @@ export async function createNewEvent(payload: Payload, input: NewEventInput, req
       for (const [i, tier] of input.tickets.tiers.entries()) {
         await payload.create({
           collection: 'ticket-tiers',
-          data: { event: event.id, name: tier.name.trim(), price: tier.price, capacity: tier.capacity, sortOrder: i + 1 },
+          data: {
+            event: event.id,
+            name: tier.name.trim(),
+            price: tier.price,
+            capacity: tier.capacity,
+            maxPerBuyer: tier.maxPerBuyer ?? null,
+            sortOrder: i + 1,
+          },
           req,
         })
       }
