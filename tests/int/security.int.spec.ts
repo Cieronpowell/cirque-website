@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { getPayload, handleEndpoints, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 
@@ -98,6 +98,15 @@ describe('what the public and door staff can reach', () => {
 
     const shown = (await (await api(`/events/${live.id}?depth=1`)).json()) as { image?: { url?: string } }
     expect(shown.image?.url).toContain(poster.filename)
+  })
+
+  it('answers badly shaped new-event requests with a plain 400', async () => {
+    const quiet = vi.spyOn(payload.logger, 'error')
+    for (const body of ['null', '[]', '"x"', '{"title":5}', '{"lineup":"x"}', '{"lineup":[null]}', '{"tickets":{"mode":"tiers","tiers":[null]}}', '{"venue":{"newVenue":null}}', '{oops']) {
+      const res = await api('/admin/new-event', adminToken, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } })
+      expect(res.status, body).toBe(400)
+    }
+    expect(quiet).not.toHaveBeenCalled()
   })
 
 })
