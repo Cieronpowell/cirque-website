@@ -18,6 +18,8 @@ export type TicketingDeps = {
   square: SquareClient | null
   mode: PaymentMode
   siteUrl: string
+  /** Apple Wallet is set up, so ticket emails link to each ticket's pass. */
+  appleWallet?: boolean
   now?: () => Date
 }
 
@@ -556,6 +558,7 @@ export async function sendTicketsEmail(
     refundPolicy: settings.refundPolicy,
     supportEmail: settings.supportEmail,
     gstNumber: settings.gstEnabled ? settings.gstNumber : null,
+    appleWallet: deps.appleWallet,
   })
   try {
     await payload.sendEmail({
