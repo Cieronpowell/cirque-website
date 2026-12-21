@@ -11,7 +11,7 @@ const events = [
 ]
 
 function answer(status: number, body: unknown) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: status < 400, json: async () => body }))
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: status < 400, status, json: async () => body }))
 }
 
 async function checkCode(code: string) {
@@ -76,20 +76,26 @@ describe('Scanner', () => {
     expect(JSON.parse(init!.body as string)).toEqual({ code: 'XYZ', eventId: '1' })
   })
 
-  it('shows the error as not valid when the server refuses', async () => {
-    answer(401, { error: 'Log in again.' })
+  it.each([
+    ['logged out', () => answer(401, { error: 'Log in again.' }), 'log in again'],
+    ['a server problem', () => answer(500, { error: 'x' }), 'Something went wrong'],
+    ['no connection', () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))), 'No connection'],
+  ])("never calls a good ticket invalid when it couldn't be checked: %s", async (_, setUp, message) => {
+    setUp()
     render(<Scanner events={events} />)
     const box = await checkCode('ABC')
-    expect(box.dataset.result).toBe('invalid')
-    expect(box.textContent).toContain('Log in again.')
+    expect(box.dataset.result).toBe('unknown')
+    expect(box.textContent).toContain("Couldn't check")
+    expect(box.textContent).toContain(message)
+    expect(box.className).not.toMatch(/red|green|amber/)
   })
 
-  it('says so when there is no connection', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+  it('announces results from a region that is there before the first scan', async () => {
+    answer(200, { result: 'ok', message: 'Sam Fan' })
     render(<Scanner events={events} />)
+    const region = screen.getByRole('status')
     const box = await checkCode('ABC')
-    expect(box.dataset.result).toBe('invalid')
-    expect(box.textContent).toContain('No connection. Try again.')
+    expect(region.contains(box)).toBe(true)
   })
 
   it('lets go of the camera in the background and opens it again on return', async () => {

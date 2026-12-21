@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 
 import { EVENT_CATEGORIES } from '@/collections/Events'
 import type { DjOption, VenueOption } from '@/lib/admin/newEventOptions'
@@ -84,11 +84,24 @@ export function EventWizard({
         : null,
     summary,
     image: image?.id ?? null,
-    lineup: lineup.map((a) => (a.id ? { id: a.id } : { newDj: { name: a.name, link: a.link || null } })),
+    lineup: [...lineup, ...pendingAct()].map((a) => (a.id ? { id: a.id } : { newDj: { name: a.name, link: a.link || null } })),
     // A draft can be saved before prices are known: untouched ticket rows just mean "not yet".
     tickets: !publish && mode === 'tiers' && tiers.every((t) => t.price === '' && t.capacity === '' && t.limit === '') ? { mode: 'none' } : tickets,
     publish,
   })
+
+  /** The lineup, plus a new DJ typed in but not added yet, so moving on never loses them. */
+  const pendingAct = (): Act[] =>
+    newDj?.name.trim()
+      ? [{ key: 'new', name: newDj.name.trim(), meta: 'New profile, finish later', link: newDj.link.trim() }]
+      : []
+  const [added, setAdded] = useState(0)
+  const addNewDj = () => {
+    if (!newDj?.name.trim()) return
+    setAdded(added + 1)
+    setLineup([...lineup, ...pendingAct().map((a) => ({ ...a, key: `new-${added}` }))])
+    setNewDj(null)
+  }
 
   const inLineup = new Set(lineup.map((a) => a.id).filter(Boolean))
   const results = useMemo(() => {
@@ -104,8 +117,31 @@ export function EventWizard({
       </span>
     ) : null
 
+  const invalid = (k: string) => (shown[k] ? { 'aria-invalid': true, 'aria-describedby': `err-${k}` } : {})
+
+  // Each step replaces the last, so move focus to it (or to the first field with a problem);
+  // otherwise keyboard and screen reader users are left at the bottom of a page that changed.
+  const form = useRef<HTMLFormElement>(null)
+  const started = useRef(false)
+  useEffect(() => {
+    if (!started.current) {
+      started.current = true
+      return
+    }
+    const target = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? form.current?.querySelector<HTMLElement>('.cirque-wizard__step')
+    target?.focus()
+  }, [step, errors])
+
+  /** Enter in the lineup step's fields would otherwise jump to the next step. */
+  const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    action?.()
+  }
+
   const next = () => {
     const found = errorsForStep(validateNewEvent(input(true)), step)
+    addNewDj()
     setErrors(found)
     if (Object.keys(found).length === 0) setStep((s) => Math.min(STEPS.length - 1, s + 1))
   }
@@ -138,6 +174,7 @@ export function EventWizard({
 
   async function save(publish: boolean) {
     const all = validateNewEvent(input(publish))
+    addNewDj()
     setErrors(all)
     const bad = firstStepWithError(all)
     if (bad !== null) {
@@ -172,7 +209,7 @@ export function EventWizard({
   }
 
   return (
-    <form className="cirque-wizard" onSubmit={onSubmit} noValidate aria-label="Add an event">
+    <form ref={form} className="cirque-wizard" onSubmit={onSubmit} noValidate aria-label="Add an event">
       <ol className="cirque-steps">
         {STEPS.map((label, i) => (
           <li key={label}>
@@ -191,21 +228,21 @@ export function EventWizard({
       </ol>
 
       {step === 0 && (
-        <section className="cirque-wizard__step" aria-label={STEPS[0]}>
+        <section tabIndex={-1} className="cirque-wizard__step" aria-label={STEPS[0]}>
           <label className="cirque-field">
             What&apos;s it called?
-            <input value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!shown.title} aria-describedby={shown.title ? 'err-title' : undefined} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} {...invalid('title')} />
             {err('title')}
           </label>
           <div className="cirque-row">
             <label className="cirque-field">
               Doors open
-              <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={!!shown.date} />
+              <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} {...invalid('date')} />
               {err('date')}
             </label>
             <label className="cirque-field">
               Finishes (optional)
-              <input type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-invalid={!!shown.endDate} />
+              <input type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} {...invalid('endDate')} />
               {err('endDate')}
             </label>
           </div>
@@ -268,7 +305,7 @@ export function EventWizard({
               <div className="cirque-row cirque-card">
                 <label className="cirque-field">
                   Venue name
-                  <input value={newVenue.name} onChange={(e) => setNewVenue({ ...newVenue, name: e.target.value })} aria-invalid={!!shown.venue} />
+                  <input value={newVenue.name} onChange={(e) => setNewVenue({ ...newVenue, name: e.target.value })} {...invalid('venue')} />
                 </label>
                 <label className="cirque-field">
                   Address (optional)
@@ -298,11 +335,11 @@ export function EventWizard({
       )}
 
       {step === 1 && (
-        <section className="cirque-wizard__step cirque-row cirque-row--top" aria-label={STEPS[1]}>
+        <section tabIndex={-1} className="cirque-wizard__step cirque-row cirque-row--top" aria-label={STEPS[1]}>
           <div className="cirque-col">
             <label className="cirque-field">
               Find a DJ
-              <input placeholder="Start typing a name" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input placeholder="Start typing a name" onKeyDown={onEnter()} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             <ul className="cirque-picker" aria-label="DJs">
               {results.map((d) => (
@@ -329,21 +366,18 @@ export function EventWizard({
                 <p className="cirque-muted">Just the basics now. You can finish their profile later.</p>
                 <label className="cirque-field">
                   DJ name
-                  <input value={newDj.name} onChange={(e) => setNewDj({ ...newDj, name: e.target.value })} />
+                  <input value={newDj.name} onKeyDown={onEnter(addNewDj)} onChange={(e) => setNewDj({ ...newDj, name: e.target.value })} />
                 </label>
                 <label className="cirque-field">
                   Instagram or SoundCloud link (optional)
-                  <input placeholder="https://" value={newDj.link} onChange={(e) => setNewDj({ ...newDj, link: e.target.value })} />
+                  <input placeholder="https://" value={newDj.link} onKeyDown={onEnter(addNewDj)} onChange={(e) => setNewDj({ ...newDj, link: e.target.value })} />
                 </label>
                 <div className="cirque-pills">
                   <button
                     type="button"
                     className="cirque-button"
                     disabled={!newDj.name.trim()}
-                    onClick={() => {
-                      setLineup((l) => [...l, { key: `new-${Date.now()}`, name: newDj.name.trim(), meta: 'New profile, finish later', link: newDj.link.trim() }])
-                      setNewDj(null)
-                    }}
+                    onClick={addNewDj}
                   >
                     Add to lineup
                   </button>
@@ -392,7 +426,7 @@ export function EventWizard({
       )}
 
       {step === 2 && (
-        <section className="cirque-wizard__step" aria-label={STEPS[2]}>
+        <section tabIndex={-1} className="cirque-wizard__step" aria-label={STEPS[2]}>
           <div className="cirque-choices" role="radiogroup" aria-label="How are tickets sold?">
             {(
               [
@@ -400,8 +434,25 @@ export function EventWizard({
                 ['link', 'Sold somewhere else', 'Paste the link.'],
                 ['none', 'Not on sale yet', 'Add tickets later.'],
               ] as const
-            ).map(([value, label, help]) => (
-              <button key={value} type="button" role="radio" aria-checked={mode === value} className="cirque-choice" onClick={() => setMode(value)}>
+            ).map(([value, label, help], i, all) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={mode === value}
+                // One stop for Tab, arrow keys between the choices, like any radio buttons.
+                tabIndex={mode === value ? 0 : -1}
+                className="cirque-choice"
+                onClick={() => setMode(value)}
+                onKeyDown={(e) => {
+                  const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
+                  if (!by) return
+                  e.preventDefault()
+                  const to = (i + by + all.length) % all.length
+                  setMode(all[to][0])
+                  ;(e.currentTarget.parentElement?.children[to] as HTMLElement | undefined)?.focus()
+                }}
+              >
                 <strong>{label}</strong>
                 <span className="cirque-muted">{help}</span>
               </button>
@@ -414,22 +465,22 @@ export function EventWizard({
                 <div key={i} className="cirque-tier-editor__row">
                   <label className="cirque-field">
                     Ticket
-                    <input value={t.name} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                    <input {...invalid(`tiers.${i}.name`)} value={t.name} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
                     {err(`tiers.${i}.name`)}
                   </label>
                   <label className="cirque-field">
                     Price (CAD)
-                    <input inputMode="decimal" value={t.price} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
+                    <input {...invalid(`tiers.${i}.price`)} inputMode="decimal" value={t.price} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
                     {err(`tiers.${i}.price`)}
                   </label>
                   <label className="cirque-field">
                     How many
-                    <input inputMode="numeric" value={t.capacity} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, capacity: e.target.value } : x)))} />
+                    <input {...invalid(`tiers.${i}.capacity`)} inputMode="numeric" value={t.capacity} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, capacity: e.target.value } : x)))} />
                     {err(`tiers.${i}.capacity`)}
                   </label>
                   <label className="cirque-field">
                     Limit per person (optional)
-                    <input inputMode="numeric" placeholder="No limit" value={t.limit} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, limit: e.target.value } : x)))} />
+                    <input {...invalid(`tiers.${i}.maxPerBuyer`)} inputMode="numeric" placeholder="No limit" value={t.limit} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, limit: e.target.value } : x)))} />
                     {err(`tiers.${i}.maxPerBuyer`)}
                   </label>
                   <button type="button" className="cirque-icon-button" aria-label={`Remove ${t.name || 'this ticket'}`} disabled={tiers.length === 1} onClick={() => setTiers((ts) => ts.filter((_, j) => j !== i))}>
@@ -446,14 +497,14 @@ export function EventWizard({
           {mode === 'link' && (
             <label className="cirque-field">
               Ticket link
-              <input placeholder="https://" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} />
+              <input {...invalid('tickets')} placeholder="https://" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} />
             </label>
           )}
         </section>
       )}
 
       {step === 3 && (
-        <section className="cirque-wizard__step" aria-label={STEPS[3]}>
+        <section tabIndex={-1} className="cirque-wizard__step" aria-label={STEPS[3]}>
           <dl className="cirque-review">
             <dt>Event</dt>
             <dd>{title}</dd>
@@ -484,7 +535,7 @@ export function EventWizard({
       )}
 
       <footer className="cirque-wizard__footer">
-        <button type="button" className="cirque-pill" onClick={() => (step === 0 ? window.history.back() : setStep(step - 1))}>
+        <button type="button" className="cirque-pill" onClick={() => (step === 0 ? router.push('/admin') : setStep(step - 1))}>
           {step === 0 ? 'Cancel' : 'Back'}
         </button>
         <span className="cirque-pills">

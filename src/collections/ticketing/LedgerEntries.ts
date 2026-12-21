@@ -29,6 +29,16 @@ export const LedgerEntries: CollectionConfig = {
   access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
   defaultSort: '-date',
   timestamps: true,
+  hooks: {
+    // Receipts share the Photos & files library with the site's photos, so lock them to admins.
+    afterChange: [
+      async ({ doc, req }) => {
+        const receipt = typeof doc.receipt === 'object' ? doc.receipt?.id : doc.receipt
+        if (receipt) await req.payload.update({ collection: 'media', id: receipt, data: { private: true }, depth: 0, req })
+        return doc
+      },
+    ],
+  },
   fields: [
     {
       type: 'row',
@@ -77,7 +87,7 @@ export const LedgerEntries: CollectionConfig = {
       index: true,
       admin: { description: 'Leave blank for general costs (e.g. software, insurance).' },
     },
-    { name: 'receipt', type: 'upload', relationTo: 'media' },
+    { name: 'receipt', type: 'upload', relationTo: 'media', admin: { description: 'Only admins can open receipts.' } },
     { name: 'notes', type: 'textarea' },
   ],
 }

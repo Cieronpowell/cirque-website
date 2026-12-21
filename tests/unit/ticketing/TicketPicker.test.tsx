@@ -29,8 +29,10 @@ describe('TicketPicker', () => {
     const [soldOut, onSale, later] = screen.getAllByTestId('tier')
     expect(soldOut.textContent).toContain('Sold out')
     expect(soldOut.querySelector('select')).toBeNull()
-    expect(onSale.className).not.toContain('opacity-60')
-    expect(later.className).toContain('opacity-60')
+    expect(onSale.className).not.toContain('text-ink/75')
+    // Greyed by colour, not opacity, so the text keeps enough contrast to read.
+    expect(later.className).toContain('text-ink/75')
+    expect(later.className).not.toContain('opacity')
     expect(later.querySelector('select')).toBeNull()
     // Screen readers still hear why it can't be picked.
     expect(later.textContent).toContain('Not on sale yet')

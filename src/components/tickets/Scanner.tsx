@@ -3,7 +3,8 @@
 import jsQR from 'jsqr'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-type Result = { result: 'ok' | 'already' | 'invalid'; message: string }
+/** 'unknown' means the ticket couldn't be checked, which is not the same as a bad ticket. */
+type Result = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string }
 type EventOption = { id: string; label: string }
 
 /** Solid, high-contrast colours with a symbol too, so the state reads at a glance in the dark. */
@@ -11,6 +12,7 @@ const STYLES: Record<Result['result'], { box: string; symbol: string; title: str
   ok: { box: 'bg-green-600 text-white', symbol: '✓', title: 'Let in' },
   already: { box: 'bg-amber-400 text-black', symbol: '!', title: 'Already scanned' },
   invalid: { box: 'bg-red-600 text-white', symbol: '✕', title: 'Not valid' },
+  unknown: { box: 'bg-white text-black', symbol: '?', title: "Couldn't check" },
 }
 
 function onVisibilityChange(callback: () => void) {
@@ -41,6 +43,11 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
     async (code: string) => {
       if (busy.current) return
       busy.current = true
+      const couldNotCheck = (message: string) => {
+        setResult({ result: 'unknown', message })
+        // Let the same ticket be scanned again straight away.
+        lastCode.current = null
+      }
       try {
         const res = await fetch('/api/door/check-in', {
           method: 'POST',
@@ -48,11 +55,13 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ code, eventId }),
         })
-        const data = (await res.json()) as Result & { error?: string }
-        setResult(res.ok ? data : { result: 'invalid', message: data.error ?? 'Could not check ticket.' })
+        if (res.status === 401) return couldNotCheck('You have been logged out. Refresh this page and log in again.')
+        if (!res.ok) return couldNotCheck('Something went wrong. Scan the ticket again.')
+        const data = (await res.json()) as Result
+        setResult(data)
         if ('vibrate' in navigator) navigator.vibrate(data.result === 'ok' ? 80 : [80, 60, 80])
       } catch {
-        setResult({ result: 'invalid', message: 'No connection. Try again.' })
+        couldNotCheck('No connection. Scan the ticket again.')
       } finally {
         busy.current = false
       }
@@ -145,21 +154,22 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
         </select>
       </label>
 
-      {result && style && (
-        <div
-          role="status"
-          aria-live="assertive"
-          data-testid="scan-result"
-          data-result={result.result}
-          className={`grid min-h-[40vh] place-content-center gap-2 rounded-2xl p-6 text-center ${style.box}`}
-        >
-          <div aria-hidden="true" className="text-8xl font-black leading-none">
-            {style.symbol}
+      {/* Always on the page, so screen readers announce each result as it lands. */}
+      <div role="status" aria-live="assertive">
+        {result && style && (
+          <div
+            data-testid="scan-result"
+            data-result={result.result}
+            className={`grid min-h-[40vh] place-content-center gap-2 rounded-2xl p-6 text-center ${style.box}`}
+          >
+            <div aria-hidden="true" className="text-8xl font-black leading-none">
+              {style.symbol}
+            </div>
+            <div className="text-4xl font-extrabold">{style.title}</div>
+            <div className="text-xl font-medium">{result.message}</div>
           </div>
-          <div className="text-4xl font-extrabold">{style.title}</div>
-          <div className="text-xl font-medium">{result.message}</div>
-        </div>
-      )}
+        )}
+      </div>
 
       {camera === 'on' ? (
         <>
@@ -202,7 +212,7 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
         </button>
       </form>
       <p className="text-sm text-neutral-400">
-        Lost their email? Find them under Ticketing → Tickets by name, then type their code here.
+        Lost their email? Find them in the admin under Tickets &amp; sales → Tickets by name, then type their code here.
       </p>
     </div>
   )

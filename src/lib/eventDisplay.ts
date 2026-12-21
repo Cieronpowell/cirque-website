@@ -29,11 +29,3 @@ export function currentTier(tiers: TierLike[]): { name: string; price: number } 
   if (tiers.length && done && tiers.some((t) => t.state === 'sold-out')) return 'sold-out'
   return null
 }
-
-/** Hours after the start that a night is treated as still on (nights run late). */
-export const NIGHT_LENGTH_HOURS = 6
-
-/** True once the night is over: its start time plus NIGHT_LENGTH_HOURS has passed. */
-export function isEventOver(date: string, now = new Date()) {
-  return new Date(date).getTime() + NIGHT_LENGTH_HOURS * 3_600_000 < now.getTime()
-}

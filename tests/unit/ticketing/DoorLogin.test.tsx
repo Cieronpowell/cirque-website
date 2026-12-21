@@ -31,10 +31,20 @@ describe('DoorLogin', () => {
   })
 
   it('shows an error for a wrong password', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ errors: [{ name: 'AuthenticationError' }] }) }))
     render(<DoorLogin />)
     fillAndSubmit()
     expect(await screen.findByText('Wrong email or password.')).toBeTruthy()
+  })
+})
+
+describe('DoorLogin after too many tries', () => {
+  it('says the login is locked rather than that the password is wrong', async () => {
+    const body = { errors: [{ name: 'LockedAuth', message: 'This user is locked due to having too many failed login attempts.' }] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => body }))
+    render(<DoorLogin />)
+    fillAndSubmit()
+    expect(await screen.findByText(/Too many wrong tries/)).toBeTruthy()
   })
 })
 

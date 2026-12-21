@@ -18,7 +18,7 @@ export function EventOverviewBody({ data }: { data: Data }) {
   const venue = venueOf(event.venue)
 
   return (
-    <div className="cirque-overview" data-testid="event-overview">
+    <main className="cirque-overview" data-testid="event-overview">
       <div className="cirque-overview__chips">
         <span className={`cirque-chip cirque-chip--${stage}`} data-testid="event-stage">
           {STAGE_LABEL[stage]}
@@ -171,7 +171,7 @@ export function EventOverviewBody({ data }: { data: Data }) {
           </section>
         </aside>
       </div>
-    </div>
+    </main>
   )
 }
 

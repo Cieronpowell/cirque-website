@@ -131,6 +131,16 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await form.getByRole('checkbox').check()
     await form.getByRole('button', { name: /continue to payment/i }).click()
     await expect(form.getByRole('status')).toHaveText("That promo code doesn't exist.")
+
+    // Everything else is still filled in, so fixing the code is enough to carry on.
+    await expect(form.getByLabel('How many Early bird tickets')).toHaveValue('1')
+    await expect(form.getByRole('checkbox')).toBeChecked()
+    await form.getByLabel(/promo code/i).fill('')
+    await form.getByRole('button', { name: /continue to payment/i }).click()
+    const pay = page.getByRole('region', { name: 'Pay for tickets' })
+    await expect(pay.getByRole('heading', { name: 'Payment' })).toBeFocused()
+    await pay.getByRole('button', { name: 'Change tickets' }).click()
+    await expect(form.getByLabel('Name')).toHaveValue('E2E Fan')
   })
 
   test('door staff log in on /door and scan a ticket once', async ({ page }) => {
@@ -173,6 +183,9 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.goto('/admin')
     await expect(page.getByRole('link', { name: 'Accounts' })).toHaveCount(0)
     expect((await page.request.get('/api/accounting/export.csv')).status()).toBe(403)
+    await page.goto('/admin/accounting')
+    await expect(page).toHaveURL(/\/door$/)
+    await expect(page.getByText('Ticket sales')).toHaveCount(0)
   })
 
   test('the door scanner installs as an app and says so when there is no signal', async ({ page, context }) => {

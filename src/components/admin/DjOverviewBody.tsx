@@ -10,7 +10,7 @@ export function DjOverviewBody({ data }: { data: Data }) {
   const links = djLinks(dj.links)
   const next = upcoming[0]
   return (
-    <div className="cirque-overview" data-testid="dj-overview">
+    <main className="cirque-overview" data-testid="dj-overview">
       <div className="cirque-overview__chips">
         {dj.resident && <span className="cirque-chip cirque-chip--listed">Resident DJ</span>}
         {(dj.genres ?? []).map((g) => (
@@ -65,7 +65,7 @@ export function DjOverviewBody({ data }: { data: Data }) {
           </section>
         </aside>
       </div>
-    </div>
+    </main>
   )
 }
 

@@ -21,7 +21,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props) {
   const dj = await getDJBySlug((await params).slug)
-  return dj ? { title: dj.name, description: dj.shortBio ?? undefined } : {}
+  return dj ? { title: dj.name, description: dj.shortBio ?? undefined } : { title: 'Page not found' }
 }
 
 export default async function DJPage({ params, searchParams }: Props) {

@@ -1,7 +1,7 @@
 import type { Endpoint, Payload, PayloadRequest } from 'payload'
 
 import { isAdminUser } from '@/lib/ticketing/access'
-import { eventData, linkField, validateNewEvent, type Errors, type NewEventInput } from './newEvent'
+import { eventData, isNewEventShape, linkField, validateNewEvent, type Errors, type NewEventInput } from './newEvent'
 
 export const NEW_EVENT_PATH = '/admin/new-event'
 
@@ -130,14 +130,17 @@ export const newEventEndpoints: Endpoint[] = [
     handler: async (req) => {
       if (!req.user) return Response.json({ error: 'Please log in.' }, { status: 401 })
       if (!isAdminUser(req.user)) return Response.json({ error: 'Admins only.' }, { status: 403 })
-      let input: NewEventInput
+      let input: unknown
       try {
-        input = (await req.json?.()) as NewEventInput
+        input = await req.json?.()
       } catch {
         return Response.json({ errors: { form: 'Something went wrong sending the form. Try again.' } }, { status: 400 })
       }
+      if (!isNewEventShape(input)) {
+        return Response.json({ errors: { form: 'Something went wrong sending the form. Try again.' } }, { status: 400 })
+      }
       try {
-        const res = await createNewEvent(req.payload, input, req)
+        const res = await createNewEvent(req.payload, input as NewEventInput, req)
         return res.ok ? Response.json(res, { status: 201 }) : Response.json(res, { status: 400 })
       } catch (err) {
         req.payload.logger.error({ err }, 'Add an event failed')

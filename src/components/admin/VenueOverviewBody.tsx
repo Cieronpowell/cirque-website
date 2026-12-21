@@ -28,7 +28,7 @@ export function VenueOverviewBody({ data }: { data: Data }) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <div className="cirque-overview" data-testid="venue-overview">
+    <main className="cirque-overview" data-testid="venue-overview">
       {line && <p className="cirque-overview__when">{line}</p>}
       <div className="cirque-overview__actions">
         <Link className="cirque-button" href={`/admin/new-event?venue=${venue.id}`}>
@@ -142,7 +142,7 @@ export function VenueOverviewBody({ data }: { data: Data }) {
           </section>
         </aside>
       </div>
-    </div>
+    </main>
   )
 }
 

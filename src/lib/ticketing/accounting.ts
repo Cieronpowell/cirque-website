@@ -126,9 +126,19 @@ export function summarize(orders: OrderRow[], entries: EntryRow[], titles: Recor
 
 export type AccountingReport = ReturnType<typeof summarize> & { from: string | null; to: string | null }
 
-const isoDay = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+/** A real calendar day (2000 to 2099) from the address bar, or null, so bad input can't break the report. */
+export function isoDay(v: string | null | undefined) {
+  if (!v || !/^20\d{2}-\d{2}-\d{2}$/.test(v)) return null
+  const at = new Date(`${v}T12:00:00Z`)
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v) ? v : null
+}
 
 const TZ = 'America/Vancouver'
+
+/** The calendar day of an instant in Whistler, as YYYY-MM-DD. */
+export function dayIn(at: Date, timeZone = TZ) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+}
 
 /** How far a time zone's wall clock is ahead of UTC at an instant, in ms (negative for BC). */
 function tzOffset(at: number, timeZone: string) {
@@ -246,6 +256,8 @@ const CSV_COLUMNS: Array<[keyof EventSummary, string]> = [
 const MONEY = new Set<keyof EventSummary>(['ticketSales', 'discounts', 'bookingFees', 'refunds', 'squareFees', 'otherIncome', 'expenses', 'gstCollected', 'gstPaid', 'profit'])
 
 export const ACCOUNTING_COLUMNS = CSV_COLUMNS
+/** The event's date as a Whistler day: a 10pm show is already the next day in UTC. */
+export const eventDay = (r: Pick<EventSummary, 'date'>) => (r.date ? dayIn(new Date(r.date)) : '')
 export const isMoneyColumn = (k: keyof EventSummary) => MONEY.has(k)
 
 function cell(v: unknown): string {
@@ -257,7 +269,7 @@ function cell(v: unknown): string {
 
 export function accountingCsv(report: Pick<AccountingReport, 'rows' | 'totals'>): string {
   const fmt = (r: EventSummary, k: keyof EventSummary) =>
-    MONEY.has(k) ? ((r[k] as number) / 100).toFixed(2) : k === 'date' ? (r.date ?? '').slice(0, 10) : r[k]
+    MONEY.has(k) ? ((r[k] as number) / 100).toFixed(2) : k === 'date' ? eventDay(r) : r[k]
   const lines = [CSV_COLUMNS.map(([, label]) => label).join(',')]
   for (const r of [...report.rows, report.totals]) lines.push(CSV_COLUMNS.map(([k]) => cell(fmt(r, k))).join(','))
   return lines.join('\n') + '\n'
