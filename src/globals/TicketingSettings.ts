@@ -20,7 +20,7 @@ export const TicketingSettings: GlobalConfig = {
           type: 'number',
           min: 0,
           defaultValue: 0,
-          admin: { width: '50%', step: 0.01, description: 'CAD added per ticket. 0 = Cirque covers card fees.' },
+          admin: { width: '50%', step: 0.01, description: 'CAD added per ticket. 0 = the Cirque covers card fees.' },
         },
         {
           name: 'maxTicketsPerOrder',

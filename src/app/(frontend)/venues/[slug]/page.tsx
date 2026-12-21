@@ -14,7 +14,7 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props) {
   const venue = await getVenueBySlug((await params).slug)
-  return venue ? { title: venue.name, description: `Cirque events at ${venue.name}.` } : {}
+  return venue ? { title: venue.name, description: `Events by the Cirque at ${venue.name}.` } : {}
 }
 
 export default async function VenuePage({ params }: Props) {

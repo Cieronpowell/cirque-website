@@ -26,7 +26,7 @@ export const Venues: CollectionConfig = {
         },
       },
     },
-    description: 'Places Cirque puts on events. Each one gets its own page listing what is on there.',
+    description: 'Places the Cirque puts on events. Each one gets its own page listing what is on there.',
   },
   access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
   defaultSort: 'name',

@@ -74,6 +74,11 @@ describe('InstallTip', () => {
 describe('door.webmanifest', () => {
   const manifest = JSON.parse(readFileSync('public/door.webmanifest', 'utf8'))
 
+  it('uses the brand name, short enough to fit under the home screen icon', () => {
+    expect(manifest.name).toBe('The Cirque Door')
+    expect(manifest.short_name).toBe('The Cirque')
+  })
+
   it('opens the scanner full screen and stays inside /door', () => {
     expect(manifest).toMatchObject({ start_url: '/door', scope: '/door', display: 'standalone' })
   })

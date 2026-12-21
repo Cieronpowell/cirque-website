@@ -10,7 +10,7 @@ const OFFLINE_PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>No connection · Cirque Door</title>
+<title>No connection · The Cirque Door</title>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 16px; padding: 24px;
     box-sizing: border-box; background: #000; color: #fff; text-align: center;

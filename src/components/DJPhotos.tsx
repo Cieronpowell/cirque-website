@@ -34,7 +34,7 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
               >
                 <Image
                   src={p.url}
-                  alt={p.alt || `${name} at Cirque`}
+                  alt={p.alt || `${name} at the Cirque`}
                   fill
                   sizes="(min-width: 768px) 16vw, (min-width: 640px) 25vw, 33vw"
                   className="object-cover transition-transform duration-300 hover:scale-105"
