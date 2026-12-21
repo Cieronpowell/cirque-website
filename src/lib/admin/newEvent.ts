@@ -8,8 +8,8 @@ export type NewEventInput = {
   date: string
   endDate?: string | null
   category: (typeof EVENT_CATEGORIES)[number]['value']
-  venue?: string | null
-  city?: string | null
+  /** A venue the team has used before, or a new one made here. */
+  venue?: VenueInput | null
   summary?: string | null
   /** A media id, uploaded first. */
   image?: number | null
@@ -18,6 +18,8 @@ export type NewEventInput = {
   tickets: TicketsInput
   publish: boolean
 }
+
+export type VenueInput = { id: number } | { newVenue: { name: string; address?: string | null; capacity?: number | null } }
 
 export type LineupEntry = { id: number; name?: string } | { newDj: { name: string; link?: string | null } }
 
@@ -45,6 +47,12 @@ export function validateNewEvent(input: Partial<NewEventInput>): Errors {
     else if (validateEndDate(input.endDate, input.date) !== true) e.endDate = 'It has to finish after it starts.'
   }
   if (!isCategory(input.category)) e.category = 'Pick what kind of night it is.'
+  const v = input.venue
+  if (v && 'newVenue' in v) {
+    if (!v.newVenue.name?.trim()) e.venue = 'Give the new venue a name.'
+    else if (v.newVenue.capacity != null && !(Number.isInteger(v.newVenue.capacity) && v.newVenue.capacity > 0))
+      e.venue = 'Capacity should be a whole number, e.g. 300.'
+  } else if (v && !Number.isInteger(v.id)) e.venue = 'That venue could not be found.'
 
   ;(input.lineup ?? []).forEach((entry, i) => {
     if ('newDj' in entry) {
@@ -102,15 +110,14 @@ export function linkField(link?: string | null): Record<string, string> {
   return { website: url }
 }
 
-/** Event fields for Payload, given the DJ ids in running order. */
-export function eventData(input: NewEventInput, djIds: number[]) {
+/** Event fields for Payload, given the venue id and the DJ ids in running order. */
+export function eventData(input: NewEventInput, djIds: number[], venueId: number | null = null) {
   return {
     title: input.title.trim(),
     date: new Date(input.date).toISOString(),
     endDate: input.endDate ? new Date(input.endDate).toISOString() : null,
     category: input.category,
-    venue: input.venue?.trim() || null,
-    ...(input.city?.trim() ? { city: input.city.trim() } : {}),
+    venue: venueId,
     summary: input.summary?.trim() || null,
     image: input.image ?? null,
     djs: djIds,

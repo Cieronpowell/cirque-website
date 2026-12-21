@@ -9,25 +9,26 @@ export function djMeta(dj: { resident?: boolean | null; genres?: string[] | null
     .join(' · ')
 }
 
-/** Venues used before, most used first, so the usual rooms are one tap away. */
-export function venueSuggestions(venues: Array<string | null | undefined>, max = 8): string[] {
-  const counts = new Map<string, { name: string; n: number }>()
-  for (const v of venues) {
-    const name = v?.trim()
-    if (!name) continue
-    const key = name.toLowerCase()
-    const hit = counts.get(key)
-    if (hit) hit.n++
-    else counts.set(key, { name, n: 1 })
-  }
-  return [...counts.values()]
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
-    .slice(0, max)
-    .map((v) => v.name)
+export type VenueOption = { id: number; name: string; meta: string }
+
+/** Venues, most used first (then by name), so the usual rooms are one tap away. */
+export function venueOptions(
+  venues: Array<{ id: number; name: string; city?: string | null; capacity?: number | null }>,
+  usedVenueIds: Array<number | null | undefined>,
+): VenueOption[] {
+  const uses = new Map<number, number>()
+  for (const id of usedVenueIds) if (id != null) uses.set(id, (uses.get(id) ?? 0) + 1)
+  return [...venues]
+    .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0) || a.name.localeCompare(b.name))
+    .map((v) => ({
+      id: v.id,
+      name: v.name,
+      meta: [v.city, v.capacity ? `holds ${v.capacity}` : null].filter(Boolean).join(' · '),
+    }))
 }
 
 export async function loadNewEventOptions(payload: Payload) {
-  const [djs, events] = await Promise.all([
+  const [djs, venues, events] = await Promise.all([
     payload.find({
       collection: 'djs',
       pagination: false,
@@ -35,6 +36,14 @@ export async function loadNewEventOptions(payload: Payload) {
       joins: false,
       sort: 'name',
       select: { name: true, resident: true, genres: true, basedIn: true },
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: 'venues',
+      pagination: false,
+      depth: 0,
+      joins: false,
+      select: { name: true, city: true, capacity: true },
       overrideAccess: true,
     }),
     payload.find({
@@ -50,6 +59,9 @@ export async function loadNewEventOptions(payload: Payload) {
   ])
   return {
     djs: djs.docs.map((d): DjOption => ({ id: d.id, name: d.name, meta: djMeta(d) })),
-    venues: venueSuggestions(events.docs.map((e) => e.venue)),
+    venues: venueOptions(
+      venues.docs,
+      events.docs.map((e) => (typeof e.venue === 'object' ? e.venue?.id : e.venue)),
+    ),
   }
 }

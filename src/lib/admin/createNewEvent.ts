@@ -8,15 +8,31 @@ export const NEW_EVENT_PATH = '/admin/new-event'
 export type CreateResult = { ok: true; id: number; newDjIds: number[] } | { ok: false; errors: Errors }
 
 /**
- * Makes the event, any new DJs (reusing a profile that already has the same name) and its ticket
- * tiers. If a step fails, what was made so far is removed so nothing half-finished is left behind.
+ * Makes the event, a new venue and any new DJs (reusing a record that already has the same name)
+ * and its ticket tiers. If a step fails, what was made so far is removed so nothing half-finished is left behind.
  */
 export async function createNewEvent(payload: Payload, input: NewEventInput, req?: PayloadRequest): Promise<CreateResult> {
   const errors = validateNewEvent(input)
   if (Object.keys(errors).length) return { ok: false, errors }
 
-  const made: { djs: number[]; event?: number } = { djs: [] }
+  const made: { djs: number[]; venue?: number; event?: number } = { djs: [] }
   try {
+    let venueId: number | null = null
+    const v = input.venue
+    if (v && 'newVenue' in v) {
+      const name = v.newVenue.name.trim()
+      const existing = await payload.find({ collection: 'venues', where: { name: { equals: name } }, limit: 1, depth: 0, joins: false, req })
+      if (existing.docs[0]) venueId = existing.docs[0].id
+      else {
+        const venue = await payload.create({
+          collection: 'venues',
+          data: { name, address: v.newVenue.address?.trim() || null, capacity: v.newVenue.capacity ?? null },
+          req,
+        })
+        made.venue = venueId = venue.id
+      }
+    } else if (v) venueId = v.id
+
     const djIds: number[] = []
     for (const entry of input.lineup ?? []) {
       if (!('newDj' in entry)) {
@@ -43,7 +59,7 @@ export async function createNewEvent(payload: Payload, input: NewEventInput, req
 
     const event = await payload.create({
       collection: 'events',
-      data: eventData(input, djIds),
+      data: eventData(input, djIds, venueId),
       draft: !input.publish,
       req,
     })
@@ -65,6 +81,7 @@ export async function createNewEvent(payload: Payload, input: NewEventInput, req
       await payload.delete({ collection: 'events', id: made.event, req }).catch(() => {})
     }
     for (const id of made.djs) await payload.delete({ collection: 'djs', id, req }).catch(() => {})
+    if (made.venue) await payload.delete({ collection: 'venues', id: made.venue, req }).catch(() => {})
     throw err
   }
 }
