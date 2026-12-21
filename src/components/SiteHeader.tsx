@@ -94,10 +94,10 @@ export function SiteHeader() {
 
       {/* Mobile: slim top bar that stays put, with tickets one tap away and a full-screen menu. */}
       <div className="fixed inset-x-0 top-0 flex h-16 items-center justify-between border-b border-cream/15 bg-ink/95 px-4 md:hidden">
-        <Link href="/" className="whitespace-nowrap font-display text-base text-cream min-[360px]:text-xl min-[390px]:text-2xl">
+        <Link href="/" className="whitespace-nowrap font-display text-[0.9rem] text-cream min-[360px]:text-xl min-[390px]:text-2xl">
           The Cirque
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center min-[360px]:gap-1">
           <Link
             href="/events"
             className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-ember"

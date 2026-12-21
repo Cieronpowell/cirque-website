@@ -9,6 +9,7 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 | --- | --- |
 | Put an event on sale | **Ticketing → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out or its sale has ended. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
+| Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. While a limited tier is still on sale, later tiers stay closed as usual, so give both the same **Sort order** if people should be able to add full-price tickets for friends. |
 | Promo codes | **Ticketing → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
 | Booking fee, GST, refund policy | **Ticketing → Ticketing settings**. GST is off until the Cirque is registered; when on it's added at checkout. |
 | See or fix an order | **Ticketing → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
@@ -172,6 +173,7 @@ download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
 
 - `src/collections/ticketing/*`, `src/globals/TicketingSettings.ts`: CMS data.
 - `src/lib/ticketing/service.ts`: checkout, holds, payment completion, check-in, refunds.
+- `src/lib/ticketing/buyer.ts`: who counts as the same buyer, for per-person limits.
 - `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
 - `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`,
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.

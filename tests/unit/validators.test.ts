@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { validateEndDate, validateLink, validateUrl } from '@/lib/validators'
+import { validateEndDate, validateLink, validateTicketLimit, validateUrl } from '@/lib/validators'
 
 describe('validateUrl', () => {
   it.each(['', null, undefined, 'https://tickets.example.com/x', 'http://a.ca'])('accepts %s', (v) => {
@@ -29,5 +29,14 @@ describe('validateEndDate', () => {
   })
   it('rejects an end before the start', () => {
     expect(validateEndDate('2026-12-31', '2027-01-01')).toEqual(expect.any(String))
+  })
+})
+
+describe('validateTicketLimit', () => {
+  it.each([null, undefined, 1, 4])('accepts %s', (v) => {
+    expect(validateTicketLimit(v)).toBe(true)
+  })
+  it.each([0, -1, 1.5, NaN, '2'])('rejects %s', (v) => {
+    expect(validateTicketLimit(v)).toEqual(expect.any(String))
   })
 })

@@ -18,7 +18,7 @@ import {
 import { formatEventDateTime, wallTimeToIso } from '@/lib/format'
 
 type Act = { key: string; id?: number; name: string; meta?: string; link?: string }
-type TierDraft = { name: string; price: string; capacity: string }
+type TierDraft = { name: string; price: string; capacity: string; limit: string }
 
 const CATEGORY_LABEL: Record<string, string> = {
   'club-nights': 'Underground',
@@ -60,14 +60,14 @@ export function EventWizard({
   const [query, setQuery] = useState('')
   const [newDj, setNewDj] = useState<{ name: string; link: string } | null>(null)
   const [mode, setMode] = useState<TicketsInput['mode']>('tiers')
-  const [tiers, setTiers] = useState<TierDraft[]>([{ name: 'Early bird', price: '', capacity: '' }])
+  const [tiers, setTiers] = useState<TierDraft[]>([{ name: 'Early bird', price: '', capacity: '', limit: '' }])
   const [ticketUrl, setTicketUrl] = useState('')
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
 
   const tickets: TicketsInput =
     mode === 'tiers'
-      ? { mode, tiers: tiers.map((t) => ({ name: t.name, price: Number(t.price === '' ? NaN : t.price), capacity: Number(t.capacity === '' ? NaN : t.capacity) })) }
+      ? { mode, tiers: tiers.map((t) => ({ name: t.name, price: Number(t.price === '' ? NaN : t.price), capacity: Number(t.capacity === '' ? NaN : t.capacity), maxPerBuyer: t.limit.trim() === '' ? null : Number(t.limit) })) }
       : mode === 'link'
         ? { mode, url: ticketUrl }
         : { mode }
@@ -86,7 +86,7 @@ export function EventWizard({
     image: image?.id ?? null,
     lineup: lineup.map((a) => (a.id ? { id: a.id } : { newDj: { name: a.name, link: a.link || null } })),
     // A draft can be saved before prices are known: untouched ticket rows just mean "not yet".
-    tickets: !publish && mode === 'tiers' && tiers.every((t) => t.price === '' && t.capacity === '') ? { mode: 'none' } : tickets,
+    tickets: !publish && mode === 'tiers' && tiers.every((t) => t.price === '' && t.capacity === '' && t.limit === '') ? { mode: 'none' } : tickets,
     publish,
   })
 
@@ -427,12 +427,17 @@ export function EventWizard({
                     <input inputMode="numeric" value={t.capacity} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, capacity: e.target.value } : x)))} />
                     {err(`tiers.${i}.capacity`)}
                   </label>
+                  <label className="cirque-field">
+                    Limit per person (optional)
+                    <input inputMode="numeric" placeholder="No limit" value={t.limit} onChange={(e) => setTiers((ts) => ts.map((x, j) => (j === i ? { ...x, limit: e.target.value } : x)))} />
+                    {err(`tiers.${i}.maxPerBuyer`)}
+                  </label>
                   <button type="button" className="cirque-icon-button" aria-label={`Remove ${t.name || 'this ticket'}`} disabled={tiers.length === 1} onClick={() => setTiers((ts) => ts.filter((_, j) => j !== i))}>
                     ✕
                   </button>
                 </div>
               ))}
-              <button type="button" className="cirque-pill cirque-pill--dashed" onClick={() => setTiers((ts) => [...ts, { name: `Tier ${ts.length}`, price: '', capacity: '' }])}>
+              <button type="button" className="cirque-pill cirque-pill--dashed" onClick={() => setTiers((ts) => [...ts, { name: `Tier ${ts.length}`, price: '', capacity: '', limit: '' }])}>
                 + Another ticket type
               </button>
               <p className="cirque-muted">When one sells out, the next one opens.</p>

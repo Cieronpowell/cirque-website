@@ -185,8 +185,9 @@ test.describe('Admin panel', () => {
     await page.getByLabel('Ticket', { exact: true }).fill('E2E Wizard tier')
     await page.getByLabel('Price (CAD)').fill('25')
     await page.getByLabel('How many').fill('100')
+    await page.getByLabel('Limit per person (optional)').fill('1')
     await page.getByRole('button', { name: 'Next: Check and publish' }).click()
-    await expect(page.getByText('E2E Wizard tier $25 (100)')).toBeVisible()
+    await expect(page.getByText('E2E Wizard tier $25 (100, max 1 each)')).toBeVisible()
     await page.getByRole('button', { name: 'Put it on the website' }).click()
 
     await page.waitForURL(/\/admin\/collections\/events\/\d+\/overview/)

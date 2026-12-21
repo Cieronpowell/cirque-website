@@ -54,6 +54,12 @@ describe('validateNewEvent', () => {
     const e = validateNewEvent({ ...good, tickets: { mode: 'tiers', tiers: [{ name: '', price: -1, capacity: 0 }] } })
     expect(Object.keys(e)).toEqual(['tiers.0.name', 'tiers.0.price', 'tiers.0.capacity'])
     expect(validateNewEvent({ ...good, tickets: { mode: 'tiers', tiers: [] } }).tickets).toMatch(/at least one/)
+    const limited = (maxPerBuyer: number | null) =>
+      validateNewEvent({ ...good, tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50, maxPerBuyer }] } })
+    expect(limited(1)).toEqual({})
+    expect(limited(null)).toEqual({})
+    expect(Object.keys(limited(0))).toEqual(['tiers.0.maxPerBuyer'])
+    expect(Object.keys(limited(NaN))).toEqual(['tiers.0.maxPerBuyer'])
     expect(validateNewEvent({ ...good, tickets: { mode: 'link', url: 'tickets.com' } }).tickets).toMatch(/https/)
     expect(validateNewEvent({ ...good, tickets: { mode: 'none' } })).toEqual({})
   })
@@ -103,6 +109,7 @@ describe('eventData', () => {
 
 describe('ticketSummary', () => {
   it('reads like a sentence', () => {
+    expect(ticketSummary({ mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50, maxPerBuyer: 1 }] })).toBe('Early bird $20 (50, max 1 each)')
     expect(ticketSummary({ mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }, { name: 'Tier 1', price: 27.5, capacity: 150 }] })).toBe(
       'Early bird $20 (50), Tier 1 $27.50 (150)',
     )
