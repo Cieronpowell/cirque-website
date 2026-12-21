@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../../lib/admin/groups'
 
 import { adminOnly } from '../../lib/ticketing/access'
 
@@ -12,7 +13,7 @@ export const TICKET_STATUSES = [
 export const Tickets: CollectionConfig = {
   slug: 'tickets',
   admin: {
-    group: 'Ticketing',
+    group: GROUPS.tickets,
     useAsTitle: 'code',
     defaultColumns: ['code', 'holderName', 'event', 'tier', 'status', 'checkedInAt'],
     listSearchableFields: ['code', 'holderName'],

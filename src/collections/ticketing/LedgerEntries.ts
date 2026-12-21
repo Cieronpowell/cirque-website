@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../../lib/admin/groups'
 
 import { adminOnly } from '../../lib/ticketing/access'
 
@@ -19,7 +20,7 @@ export const LedgerEntries: CollectionConfig = {
   slug: 'ledger-entries',
   labels: { singular: 'Income or expense', plural: 'Income and expenses' },
   admin: {
-    group: 'Accounting',
+    group: GROUPS.money,
     useAsTitle: 'description',
     defaultColumns: ['date', 'type', 'category', 'description', 'amount', 'event'],
     description:

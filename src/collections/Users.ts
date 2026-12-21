@@ -1,10 +1,13 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly, isAdminUser } from '../lib/ticketing/access'
 
 export const Users: CollectionConfig = {
   slug: 'users',
+  labels: { singular: 'Team login', plural: 'Team logins' },
   admin: {
+    group: GROUPS.people,
     useAsTitle: 'email',
     defaultColumns: ['email', 'role'],
     description: 'Admin logins. Door staff logins can only use the door scanner at /door.',

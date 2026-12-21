@@ -1,9 +1,11 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: { singular: 'Photo or file', plural: 'Photos & files' },
   access: {
     read: () => true,
     create: adminOnly,
@@ -11,6 +13,7 @@ export const Media: CollectionConfig = {
     delete: adminOnly,
   },
   admin: {
+    group: GROUPS.website,
     defaultColumns: ['filename', 'alt', 'djs', 'updatedAt'],
     description: 'Every photo and file on the site. Tag the DJs in a photo and it shows on their profile.',
   },

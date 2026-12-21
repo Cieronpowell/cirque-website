@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -8,6 +9,7 @@ export const Merch: CollectionConfig = {
   slug: 'merch',
   labels: { singular: 'Merch item', plural: 'Merch' },
   admin: {
+    group: GROUPS.website,
     useAsTitle: 'name',
     defaultColumns: ['name', 'price', 'available'],
     description: 'Products shown on the Merch page. Link each one to where it can be bought.',

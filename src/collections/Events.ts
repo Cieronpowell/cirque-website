@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -16,6 +17,7 @@ export const EVENT_CATEGORIES = [
 export const Events: CollectionConfig = {
   slug: 'events',
   admin: {
+    group: GROUPS.events,
     useAsTitle: 'title',
     defaultColumns: ['title', 'date', 'venue', 'category', '_status'],
     description: 'Shows, club nights, festival dates and pop-ups. Published events appear on the site.',

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -7,6 +8,7 @@ import { slugField } from '../lib/slugField'
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
+    group: GROUPS.website,
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', '_status'],
     description: 'Simple content pages. The page with slug "about" is the About page.',

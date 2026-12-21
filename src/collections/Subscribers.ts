@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -6,6 +7,7 @@ export const Subscribers: CollectionConfig = {
   slug: 'subscribers',
   labels: { singular: 'Signup', plural: 'Signups' },
   admin: {
+    group: GROUPS.people,
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'source', 'createdAt'],
     description: 'People who joined the mailing list from the site. Export with the list view.',
