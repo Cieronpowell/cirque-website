@@ -1,14 +1,18 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-ink: #120607;
-  --color-night: #1c0a0b;
-  --color-burgundy: #3a0d10;
-  --color-circus: #c1121f;
+  /* Smoked-poster palette (design 1b): muted oxblood, dried red, worn bone. */
+  --color-ink: #0d0909;
+  --color-night: #1a0809;
+  --color-burgundy: #2a0a0c;
+  --color-oxblood: #6e1418;
+  --color-circus: #9e1b1f;
   --color-ember: #e5383b;
-  --color-cream: #f3e6cf;
-  --color-paper: #ead8b8;
-  --color-sepia: #6b3a2a;
+  --color-cream: #e2d6bf;
+  --color-dust: #c9bba0;
+  --color-paper: #c7b896;
+  --color-sepia: #4a3a30;
+  --color-bulb: #f2d38a;
 
   --font-display: var(--font-rye), 'Rye', Georgia, serif;
   --font-sans: var(--font-josefin), 'Josefin Sans', system-ui, sans-serif;
@@ -38,10 +42,10 @@
 @utility paper {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(ellipse at 20% 10%, rgb(255 255 255 / 0.35), transparent 55%),
-    radial-gradient(ellipse at 85% 90%, rgb(107 58 42 / 0.22), transparent 60%),
-    radial-gradient(circle at 50% 50%, transparent 60%, rgb(107 58 42 / 0.25));
-  color: var(--color-ink);
+    radial-gradient(ellipse at 20% 10%, #d8ccb2 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgb(74 58 48 / 0.3), transparent 60%),
+    radial-gradient(circle at 50% 50%, transparent 60%, rgb(74 58 48 / 0.3));
+  color: #1c0f0d;
 }
 
 /* Bordered ticket-stub card: outer rule plus a thin inner rule. */
@@ -53,6 +57,48 @@
 }
 
 
+/* Ticket stub: half-circle notches cut into both sides. */
+@utility stub {
+  -webkit-mask:
+    radial-gradient(circle 12px at 0 50%, transparent 98%, #000),
+    radial-gradient(circle 12px at 100% 50%, transparent 98%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 12px at 0 50%, transparent 98%, #000),
+    radial-gradient(circle 12px at 100% 50%, transparent 98%, #000);
+  mask-composite: intersect;
+}
+
+/* Rubber-stamp label (SOLD OUT, GONE, RESIDENT). */
+@utility stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Hand-printed edge on display type; the #rough filter lives in <Atmosphere />. */
+@utility rough {
+  filter: url(#rough);
+}
+
+/* Halftone-dotted red photo placeholder. */
+@utility halftone {
+  background-color: #5a1014;
+  background-image:
+    radial-gradient(rgb(13 9 9 / 0.5) 1.4px, transparent 1.8px),
+    radial-gradient(circle at 50% 35%, #b3232a, #2a0708 72%);
+  background-size: 6px 6px, 100% 100%;
+}
+
+/* Theatre curtain stripes. */
+@utility curtain {
+  background: repeating-linear-gradient(90deg, #3b0c0f 0 14px, #6e1418 14px 22px, #2a0a0c 22px 34px);
+}
+
 @keyframes sweep {
   0%, 100% { transform: rotate(-18deg); }
   50% { transform: rotate(18deg); }
@@ -61,6 +107,42 @@
   0%, 100% { opacity: 0.4; }
   50% { opacity: 1; }
 }
+@keyframes swing {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+@keyframes sway {
+  from { transform: skewX(-1deg); }
+  to { transform: skewX(1.5deg); }
+}
+@keyframes chase {
+  0% { opacity: 1; }
+  33% { opacity: 0.25; }
+  66% { opacity: 0.6; }
+}
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes ticker {
+  to { transform: translateX(-50%); }
+}
+@utility animate-swing {
+  transform-origin: top center;
+  animation: swing 6s ease-in-out infinite alternate;
+}
+@utility animate-sway {
+  transform-origin: top;
+  animation: sway 7s ease-in-out infinite alternate;
+}
+@utility animate-chase {
+  animation: chase 1.2s steps(1) infinite;
+}
+@utility animate-spin-slow {
+  animation: turn 14s linear infinite;
+}
+@utility animate-ticker {
+  animation: ticker 30s linear infinite;
+}
 @utility animate-sweep {
   animation: sweep 9s ease-in-out infinite;
 }
@@ -68,5 +150,6 @@
   animation: twinkle 3s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-sweep, .animate-twinkle { animation: none; }
+  .animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase,
+  .animate-spin-slow, .animate-ticker { animation: none; }
 }
