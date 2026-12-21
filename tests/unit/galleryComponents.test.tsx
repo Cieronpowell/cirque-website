@@ -39,6 +39,8 @@ describe('GalleryCard', () => {
     expect(screen.getByRole('heading', { name: 'Big Top NYE' })).toBeTruthy()
     expect(screen.getByText(/2 photos/)).toBeTruthy()
     expect(screen.getByRole('img').getAttribute('src')).toBe('/m1.jpg')
+    // NYE in Whistler, printed postcard-style.
+    expect(screen.getByText('WED 31 DEC 2025')).toBeTruthy()
   })
 
   it('is not a link when the gallery has no visible event', () => {

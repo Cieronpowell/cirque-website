@@ -1,6 +1,6 @@
 const TZ = 'America/Vancouver'
 
-/** Splits an event date into the stacked label on the event card (e.g. SAT / JAN / 17). */
+/** Splits an event date into the stacked label on the event card (e.g. SAT / JAN / 17 / 2027). */
 export function eventDateParts(iso: string, timeZone = TZ) {
   const d = new Date(iso)
   const part = (opts: Intl.DateTimeFormatOptions) =>
@@ -9,6 +9,7 @@ export function eventDateParts(iso: string, timeZone = TZ) {
     weekday: part({ weekday: 'short' }).replace('.', '').toUpperCase(),
     month: part({ month: 'short' }).replace('.', '').toUpperCase(),
     day: part({ day: '2-digit' }),
+    year: part({ year: 'numeric' }),
   }
 }
 
