@@ -15,7 +15,8 @@ import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
 import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format'
-import { currentTier, isEventOver } from '@/lib/eventDisplay'
+import { currentTier } from '@/lib/eventDisplay'
+import { hasEnded } from '@/lib/eventQueries'
 import { mediaOf } from '@/lib/media'
 import { locationOf, venueOf } from '@/lib/venues'
 
@@ -37,8 +38,8 @@ export default async function EventPage({ params }: Props) {
   const settings = tiers.length ? await getTicketingSettings(payload) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
-  // Keep the bar through the night, not just until doors: tickets can still sell after the start.
-  const over = isEventOver(event.date)
+  // Keep selling through the night (or every day of a festival), not just until doors.
+  const over = hasEnded(event)
   // Same source of truth as the page: the on-site picker when the site sells tickets, else the link.
   const tier = settings ? currentTier(tiers) : null
   const ticketUrl = settings ? null : event.ticketUrl
@@ -89,7 +90,9 @@ export default async function EventPage({ params }: Props) {
                 </div>
               </div>
             )}
-            {(settings || event.ticketUrl) && (
+            {over ? (
+              <p className="stub bg-cream px-7 py-5 text-center text-stub-ink">This event has finished.</p>
+            ) : (settings || event.ticketUrl) && (
               <div id="tickets" className="scroll-mt-24">
                 {settings ? (
                   <div className="stub bg-cream text-stub-ink">
