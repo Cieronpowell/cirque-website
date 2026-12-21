@@ -7,6 +7,7 @@ import { Media } from './Media'
 import { Merch } from './Merch'
 import { Pages } from './Pages'
 import { Subscribers } from './Subscribers'
+import { TeamMembers } from './TeamMembers'
 import { Users } from './Users'
 import { Venues } from './Venues'
 import { LedgerEntries } from './ticketing/LedgerEntries'
@@ -27,6 +28,7 @@ export const collections: CollectionConfig[] = [
   Tickets,
   LedgerEntries,
   Pages,
+  TeamMembers,
   Merch,
   Media,
   Subscribers,
