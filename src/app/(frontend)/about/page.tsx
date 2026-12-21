@@ -1,12 +1,13 @@
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
-import { getPageBySlug } from '@/lib/data'
+import { TeamSection } from '@/components/TeamSection'
+import { getPageBySlug, getTeamMembers } from '@/lib/data'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'About' }
 
 export default async function AboutPage() {
-  const page = await getPageBySlug('about')
+  const [page, team] = await Promise.all([getPageBySlug('about'), getTeamMembers()])
   return (
     <>
       <PageHero title={page?.title ?? 'About'} kicker="Cirque Whistler" intro={page?.intro} />
@@ -22,6 +23,7 @@ export default async function AboutPage() {
           )}
         </div>
       </section>
+      <TeamSection members={team} />
     </>
   )
 }
