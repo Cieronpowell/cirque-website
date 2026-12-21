@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { InstallTip } from '@/components/tickets/DoorApp'
 import { DoorLogin, DoorLogout } from '@/components/tickets/DoorLogin'
 import { Scanner } from '@/components/tickets/Scanner'
+import { StayLoggedIn } from '@/components/tickets/StayLoggedIn'
 import { getClient } from '@/lib/data'
 import { formatEventDateTime } from '@/lib/format'
 import { pickDoorEvent } from '@/lib/ticketing/door'
@@ -47,6 +48,7 @@ export default async function DoorPage() {
         <span className="min-w-0 flex-1 truncate">Logged in as {user.email}</span>
         <DoorLogout />
       </header>
+      <StayLoggedIn />
       <Scanner
         events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
         defaultEventId={tonight ? String(tonight.id) : undefined}

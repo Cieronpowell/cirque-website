@@ -101,8 +101,13 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     const form = page.getByRole('form', { name: 'Door login' })
     await form.getByLabel('Email').fill(doorUser.email)
     await form.getByLabel('Password').fill(doorUser.password)
+    const renewed = page.waitForResponse('**/api/users/refresh-token')
     await form.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByText(`Logged in as ${doorUser.email}`)).toBeVisible()
+    // The scanner renews the login, so staff aren't logged out partway through a night.
+    const renewal = await renewed
+    expect(renewal.status()).toBe(200)
+    expect(await renewal.headerValue('set-cookie')).toContain('payload-token=')
     // Tonight's event is picked already.
     await expect(page.getByLabel('Event').locator('option:checked')).toContainText('E2E Ticketed Night')
 
