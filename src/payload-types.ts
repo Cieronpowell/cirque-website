@@ -405,7 +405,7 @@ export interface TicketTier {
    */
   capacity: number;
   /**
-   * Lower shows first. The next tier opens when one sells out, or straight away if this one has a limit per person.
+   * Lower sells first. The next opens when this sells out or has a limit per person.
    */
   sortOrder?: number | null;
   /**
