@@ -15,6 +15,7 @@ import {
   orderTickets,
   payOrder,
   refundOrder,
+  releaseOrder,
   startCheckout,
   syncOrderWithSquare,
   type TicketingDeps,
@@ -177,6 +178,69 @@ describe('ticketing', () => {
     expect(await go({ quantities: { [tier1.id]: 1 } })).toMatchObject({ ok: false, error: 'Tier 1 is not on sale.' })
     expect(await go({ quantities: { [early.id]: 4 } })).toMatchObject({ ok: false, error: 'Only 3 Early bird ticket(s) left.' })
     expect(await startCheckout(deps({ mode: 'off' }), { ...buyer, eventId: event.id, quantities: { [early.id]: 1 } })).toMatchObject({ ok: false })
+  })
+
+  describe('per-person limits', () => {
+    const email = `limit-${tag}@example.com`
+    const buy = (d: TicketingDeps, quantities: Record<string, number>, over: object = {}) =>
+      startCheckout(d, { ...buyer, email, eventId: event.id, quantities, ...over })
+    const payFor = async (d: TicketingDeps, res: Awaited<ReturnType<typeof startCheckout>>) => {
+      if (!res.ok || res.next !== 'pay') throw new Error('expected a hold')
+      expect(await payOrder(d, { token: res.token, sourceId: 'cnon:ok' })).toMatchObject({ ok: true })
+      return (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
+    }
+    const limit = (maxPerBuyer: number | null) => payload.update({ collection: 'ticket-tiers', id: early.id, data: { maxPerBuyer } })
+
+    it('stops one person going over the limit in one order or across orders', async () => {
+      await limit(1)
+      const d = deps()
+      expect(await buy(d, { [early.id]: 2 })).toMatchObject({ ok: false, field: 'quantities', error: 'Early bird is limited to 1 per person.' })
+      await payFor(d, await buy(d, { [early.id]: 1 }))
+
+      const again = 'Early bird is limited to 1 per person, and this email already has 1.'
+      expect(await buy(d, { [early.id]: 1 })).toMatchObject({ ok: false, field: 'quantities', error: again })
+      // The same inbox under another name is the same person.
+      expect(await buy(d, { [early.id]: 1 }, { email: email.replace('@', '+2@').toUpperCase() })).toMatchObject({ ok: false, error: again })
+      // Someone else can still buy.
+      expect(await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 1 } })).toMatchObject({ ok: true })
+    })
+
+    it('limits only the tier it is set on', async () => {
+      await limit(1)
+      await payload.update({ collection: 'ticket-tiers', id: tier1.id, data: { sortOrder: 1 } })
+      const d = deps()
+      await payFor(d, await buy(d, { [early.id]: 1, [tier1.id]: 3 }))
+      expect(await buy(d, { [tier1.id]: 2 })).toMatchObject({ ok: true })
+    })
+
+    it('gives the allowance back when a hold is dropped or the order is refunded', async () => {
+      await limit(1)
+      const d = deps()
+      const first = await buy(d, { [early.id]: 1 })
+      if (!first.ok || first.next !== 'pay') throw new Error('expected a hold')
+      await releaseOrder(payload, (await findOrderByToken(payload, first.token))!.id)
+
+      const paid = await payFor(d, await buy(d, { [early.id]: 1 }))
+      expect(await refundOrder(d, paid.id, 'test')).toMatchObject({ ok: true })
+      expect(await buy(d, { [early.id]: 1 })).toMatchObject({ ok: true })
+    })
+
+    it('holds when one person checks out twice at the same moment', async () => {
+      await limit(1)
+      const d = deps()
+      // Different spellings of one inbox, so the one-unpaid-checkout-per-email rule doesn't catch it.
+      const results = await Promise.all(
+        ['+a@', '+b@', '+c@'].map((at) => buy(d, { [early.id]: 1 }, { email: email.replace('@', at) })),
+      )
+      expect(results.filter((r) => r.ok).length).toBeLessThanOrEqual(1)
+      expect((await eventTiers(payload, event))[0].taken).toBeLessThanOrEqual(1)
+    })
+
+    it('only accepts a whole number of 1 or more, or blank', async () => {
+      await expect(limit(0)).rejects.toThrow()
+      await expect(limit(1.5)).rejects.toThrow()
+      expect((await limit(null)).maxPerBuyer).toBeNull()
+    })
   })
 
   it('refuses draft events', async () => {

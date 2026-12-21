@@ -2,6 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import type { Event, Order, Ticket, TicketTier, User } from '@/payload-types'
 import { tierAvailability, type TierAvailability } from './availability'
+import { buyerKey, limitError } from './buyer'
 import { compareAndSetStatus, setColumns, setColumnsIf } from './cas'
 import { newAccessToken, newOrderNumber, newTicketCode } from './codes'
 import { ticketEmail } from './email'
@@ -59,6 +60,42 @@ export async function countTaken(payload: Payload, tierIds: Array<number | strin
       overrideAccess: true,
     })
     out[String(id)] = totalDocs
+  }
+  return out
+}
+
+/**
+ * How many of each tier this person already has (sold, or held in a live checkout), across all
+ * their orders for the event. Goes by the tickets themselves, so void and refunded ones don't count.
+ */
+export async function countTakenByBuyer(
+  payload: Payload,
+  input: { eventId: number | string; tierIds: Array<number | string>; email: string },
+  now: Date,
+) {
+  const out: Record<string, number> = Object.fromEntries(input.tierIds.map((id) => [String(id), 0]))
+  if (!input.tierIds.length) return out
+  const key = buyerKey(input.email)
+  // Emails are compared here, not in the query, so that aliases of one inbox match.
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: { and: [{ event: { equals: input.eventId } }, { status: { in: ['pending', 'paid', 'comp'] } }] },
+    select: { buyerEmail: true },
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const mine = docs.filter((o) => buyerKey(o.buyerEmail) === key).map((o) => o.id)
+  // In batches: D1 allows 100 variables per query.
+  for (let i = 0; i < mine.length; i += 50) {
+    for (const id of input.tierIds) {
+      const { totalDocs } = await payload.count({
+        collection: 'tickets',
+        where: { and: [{ tier: { equals: id } }, { order: { in: mine.slice(i, i + 50) } }, takenWhere(now)] },
+        overrideAccess: true,
+      })
+      out[String(id)] += totalDocs
+    }
   }
   return out
 }
@@ -183,6 +220,15 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
   if (count > settings.maxTicketsPerOrder)
     return { ok: false, error: `You can buy up to ${settings.maxTicketsPerOrder} tickets per order.`, field: 'quantities' }
 
+  // Per-person limits
+  const limited = wanted.filter((w) => w.tier.maxPerBuyer)
+  const buyerTaken = () => countTakenByBuyer(payload, { eventId: event.id, tierIds: limited.map((w) => w.tier.id), email }, now)
+  const already = await buyerTaken()
+  for (const w of limited) {
+    const error = limitError(w.tier, w.quantity, already[String(w.tier.id)])
+    if (error) return { ok: false, error, field: 'quantities' }
+  }
+
   // Promo code
   let promo: { id: number | string; code: string; discountType: 'percent' | 'fixed'; amount: number; maxUses: number } | null = null
   if (input.promoCode && String(input.promoCode).trim()) {
@@ -259,6 +305,14 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
   if (oversold) {
     await releaseOrder(payload, order.id)
     return { ok: false, error: `Sorry, ${oversold.tier.name} just sold out.`, field: 'quantities' }
+  }
+  // Same check for per-person limits, in case this person has two checkouts going at once.
+  // The count now includes the tickets just held.
+  const mine = await buyerTaken()
+  const overLimit = limited.find((w) => mine[String(w.tier.id)] > w.tier.maxPerBuyer!)
+  if (overLimit) {
+    await releaseOrder(payload, order.id)
+    return { ok: false, error: `${overLimit.tier.name} is limited to ${overLimit.tier.maxPerBuyer} per person.`, field: 'quantities' }
   }
   // Same check for a promo code's last use.
   if (promo && promo.maxUses > 0 && (await promoUses(payload, promo.id, now)) > promo.maxUses) {
