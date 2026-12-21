@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent, seedVenueEvent } from '../helpers/seedContent'
+import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent, seedTieredEvent, seedVenueEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -95,6 +95,33 @@ test.describe('Admin panel', () => {
     await page.getByRole('link', { name: dj }).click()
     await expect(page.getByText('Events they play')).toBeVisible()
     await expect(page.getByText(title)).toBeVisible()
+  })
+
+  test('the ticket tiers table reads clearly, fits without scrolling sideways, and opens a tier', async () => {
+    const id = await seedTieredEvent(`E2E Tiered Night ${Date.now()}`)
+    const original = page.viewportSize()!
+    const tiers = page.locator('#field-ticketTiers')
+    const row = (name: string) => tiers.getByRole('row').filter({ hasText: name })
+
+    for (const width of [1280, 1080, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(`/admin/collections/events/${id}`)
+      await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+      await expect(row('E2E Early bird')).toContainText('$20.00')
+      await expect(row('E2E Early bird')).toContainText('Active')
+      await expect(row('E2E Final release')).toContainText('$42.50')
+      await expect(row('E2E Final release')).toContainText('Hidden')
+      const overflow = await tiers.locator('.table').evaluate((el) => el.scrollWidth - el.clientWidth)
+      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0)
+    }
+    await page.setViewportSize(original)
+    await expect(row('E2E Early bird').locator('.cell-maxPerBuyer')).toHaveText('2')
+    await expect(row('E2E Final release').locator('.cell-maxPerBuyer')).toHaveText('No limit')
+
+    // Clicking the name, not just the pencil, opens the tier to edit.
+    const name = (await row('E2E Early bird').locator('.cell-name').boundingBox())!
+    await page.mouse.click(name.x + 30, name.y + name.height / 2)
+    await expect(page.getByRole('dialog').locator('#field-name')).toHaveValue('E2E Early bird')
   })
 
   test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {

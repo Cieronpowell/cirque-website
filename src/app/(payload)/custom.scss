@@ -971,3 +971,131 @@ button.cirque-button {
   // Payload sets display: flex inline on this element.
   display: none !important;
 }
+
+// Tables of linked records inside a form (ticket tiers, money, events at a venue). Payload gives
+// every column at least 150px, which forces a sideways scrollbar in a half-width form.
+.relationship-table {
+  &__header {
+    align-items: center;
+  }
+
+  .relationship-table__add-new {
+    margin: 0;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--theme-elevation-250);
+    font-weight: 600;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--theme-elevation-100);
+    }
+  }
+
+  .table {
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--theme-elevation-250) transparent;
+
+    thead {
+      background: var(--theme-elevation-50);
+      color: var(--theme-elevation-600);
+    }
+
+    th,
+    tr td {
+      min-width: 0;
+      padding: 14px 12px;
+      border: 0;
+      vertical-align: middle;
+
+      &:first-child {
+        padding-inline-start: 18px;
+      }
+
+      &:last-child {
+        padding-inline-end: 18px;
+      }
+    }
+
+    tbody tr {
+      &,
+      &:nth-child(odd) {
+        background: transparent;
+      }
+
+      &:hover,
+      &:focus-within {
+        background: var(--theme-elevation-50);
+      }
+
+      td {
+        border-top: 1px solid var(--theme-elevation-150);
+      }
+    }
+  }
+
+  .drawer-link {
+    align-items: center;
+    justify-content: space-between;
+
+    // The whole first cell opens the record, not just the small pencil.
+    &__doc-drawer-toggler {
+      flex-shrink: 0;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--cirque-ember);
+        outline-offset: 3px;
+      }
+    }
+  }
+}
+
+// An event has a handful of tiers, always in selling order: no sorting or column picking needed.
+#field-ticketTiers {
+  .sort-column__buttons,
+  .relationship-table__toggle-columns {
+    display: none;
+  }
+
+  .cell-name {
+    font-weight: 600;
+  }
+
+  .cell-price,
+  .cell-capacity,
+  .cell-maxPerBuyer {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cirque-chip {
+    display: inline-block;
+    vertical-align: middle;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 700px) {
+    // On phones the limit is one tap away in the tier itself.
+    #heading-maxPerBuyer,
+    .cell-maxPerBuyer {
+      display: none;
+    }
+
+    .table th,
+    .table tr td {
+      padding-inline: 8px;
+
+      &:first-child {
+        padding-inline-start: 14px;
+      }
+    }
+  }
+}

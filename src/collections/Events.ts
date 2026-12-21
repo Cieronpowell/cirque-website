@@ -161,7 +161,7 @@ export const Events: CollectionConfig = {
               collection: 'ticket-tiers',
               on: 'event',
               label: 'Ticket tiers',
-              admin: { defaultColumns: ['name', 'price', 'capacity', 'active'] },
+              admin: { defaultColumns: ['name', 'price', 'capacity', 'maxPerBuyer', 'active'] },
             },
             {
               name: 'ticketUrl',
