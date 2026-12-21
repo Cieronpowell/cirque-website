@@ -51,9 +51,9 @@ export default buildConfig({
   admin: {
     user: 'users',
     meta: { titleSuffix: ' · Cirque' },
-    // Cieron asked for dark by default (2026-12-21). 'dark' also hides the light/dark switch.
-    theme: 'dark',
     components: {
+      // Dark by default; anyone can still pick Light under Account → Theme.
+      providers: ['/components/admin/DefaultDarkTheme#DefaultDarkTheme'],
       graphics: {
         Logo: '/components/admin/Brand#AdminLogo',
         Icon: '/components/admin/Brand#AdminIcon',

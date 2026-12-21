@@ -181,6 +181,8 @@ export const Events: CollectionConfig = {
               collection: 'ledger-entries',
               on: 'event',
               label: 'Income and expenses',
+              // Joins show 10 rows unless told otherwise; a big night can have more lines than that.
+              defaultLimit: 100,
               admin: {
                 description: 'Artist fees, venue costs, door takings and anything else for this event.',
                 defaultColumns: ['date', 'type', 'category', 'description', 'amount'],
