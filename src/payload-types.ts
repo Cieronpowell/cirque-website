@@ -405,11 +405,11 @@ export interface TicketTier {
    */
   capacity: number;
   /**
-   * Lower shows first. The next tier opens when one sells out.
+   * Lower shows first. The next tier opens when one sells out, or straight away if this one has a limit per person.
    */
   sortOrder?: number | null;
   /**
-   * The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. Blank = no limit.
+   * The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. The next tier opens alongside it, so they can add tickets for friends. Blank = no limit.
    */
   maxPerBuyer?: number | null;
   /**

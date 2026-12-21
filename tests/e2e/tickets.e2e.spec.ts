@@ -96,6 +96,17 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await form.getByRole('checkbox').check()
     await form.getByRole('button', { name: /continue to payment/i }).click()
     await expect(form.getByRole('status')).toHaveText('Early bird is limited to 2 per person, and this email already has 2.')
+
+    // They can still buy tickets for friends: the next tier is open alongside the limited one.
+    await form.getByLabel('How many Early bird tickets').selectOption('0')
+    await form.getByLabel('How many Tier 1 tickets').selectOption('3')
+    await expect(form.getByTestId('total')).toHaveText('$93.00')
+    await form.getByRole('checkbox').check()
+    await form.getByRole('button', { name: /continue to payment/i }).click()
+    const pay = page.getByRole('region', { name: 'Pay for tickets' })
+    await expect(pay.getByTestId('pay-total')).toHaveText('$93.00')
+    await pay.getByRole('button', { name: 'Change tickets' }).click()
+    await expect(form.getByLabel('Name')).toHaveValue('E2E Fan')
     await limitTier('Early bird', null)
   })
 
