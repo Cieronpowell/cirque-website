@@ -61,7 +61,6 @@ jobs:
           esac
           scripts/ci/annotate.sh "Seed dev" pnpm seed:sample $flag
       - name: Summary
-        run: echo "### Sample data: ${{ inputs.action }} done on the dev site" >> "$GITHUB_STEP_SUMMARY"
         if: always()
         env:
           ACTION: ${{ inputs.action }}

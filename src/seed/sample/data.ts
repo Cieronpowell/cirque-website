@@ -208,7 +208,6 @@ export const SAMPLE_VENUES = [
   { name: 'Olympic Plaza', address: '4365 Blackcomb Way', capacity: 2000 },
 ]
 const VENUES = SAMPLE_VENUES.map((v) => v.name)
-const VENUES = ['The GLC', 'Garfinkel’s', 'Maxx Fish', 'Buffalo Bills', 'Village Square', 'Olympic Plaza']
 
 export type SampleEvent = {
   slug: string

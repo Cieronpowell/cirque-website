@@ -5,8 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 import { djSlug, venueSlug, hasSampleData, removeSampleData, seedSampleData } from '@/seed/sample'
 import { SAMPLE_PREFIX, SAMPLE_VENUES, buildSampleData } from '@/seed/sample/data'
-import { djSlug, hasSampleData, removeSampleData, seedSampleData } from '@/seed/sample'
-import { SAMPLE_PREFIX, buildSampleData } from '@/seed/sample/data'
 
 let payload: Payload
 const tag = `int-sample-${Date.now()}`
@@ -23,7 +21,6 @@ let heroBefore: unknown
 
 // The real content in this test contains "sample-" too (in the tag), but never starts with it.
 const startingWith = async (collection: 'events' | 'djs' | 'venues' | 'media' | 'orders' | 'subscribers', field: string) => {
-const startingWith = async (collection: 'events' | 'djs' | 'media' | 'orders' | 'subscribers', field: string) => {
   const { docs } = await payload.find({
     collection,
     where: { [field]: { like: SAMPLE_PREFIX } },
@@ -120,9 +117,8 @@ describe('Sample data seed', () => {
 
   it('removes every sample and keeps real content', async () => {
     await removeSampleData(payload, { log: quiet })
-    expect(await countSample()).toEqual({ events: 0, djs: 0, venues: 0, media: 0, orders: 0, subscribers: 0, promos: 0 })
     // Only the real SAMPLEGUEST code is left.
-    expect(await countSample()).toEqual({ events: 0, djs: 0, media: 0, orders: 0, subscribers: 0, promos: 1 })
+    expect(await countSample()).toEqual({ events: 0, djs: 0, venues: 0, media: 0, orders: 0, subscribers: 0, promos: 1 })
     expect((await payload.count({ collection: 'events', where: { slug: { equals: real.eventSlug } } })).totalDocs).toBe(1)
     expect((await payload.count({ collection: 'djs', where: { slug: { equals: real.djSlug } } })).totalDocs).toBe(1)
     expect((await payload.count({ collection: 'merch', where: { name: { equals: real.merch } } })).totalDocs).toBe(1)

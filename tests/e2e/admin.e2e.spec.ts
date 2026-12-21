@@ -78,6 +78,8 @@ test.describe('Admin panel', () => {
     await page.goto('/admin/collections/events')
     await page.getByRole('link', { name: title }).click()
     await expect(page.locator('#field-venue')).toContainText(venue)
+  })
+
   test('the event and DJ Overview tabs bring everything together', async () => {
     const stamp = Date.now()
     const dj = `E2E Overview DJ ${stamp}`
