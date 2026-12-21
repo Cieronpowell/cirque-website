@@ -15,9 +15,9 @@ export type HomeAction = { href: string; title: string; text: string; primary?: 
 /** "What do you want to do?" cards, in the mockup's order. */
 export const HOME_ACTIONS: HomeAction[] = [
   {
-    href: '/admin/collections/events/create',
+    href: '/admin/new-event',
     title: 'Add an event',
-    text: 'Date, venue, lineup and tickets',
+    text: 'Date, venue, lineup and tickets in four steps',
     primary: true,
   },
   { href: '/admin/collections/djs/create', title: 'Add a DJ', text: 'Profile, photo, links, then add them to a lineup' },

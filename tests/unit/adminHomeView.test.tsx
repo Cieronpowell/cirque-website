@@ -46,7 +46,7 @@ describe('HomeView', () => {
 
   it('shows the action cards, needs-you items, coming-up table and month stats', () => {
     render(<HomeView data={data} now={now} email="cieron@example.com" />)
-    expect(screen.getByRole('link', { name: /Add an event/ }).getAttribute('href')).toBe('/admin/collections/events/create')
+    expect(screen.getByRole('link', { name: /Add an event/ }).getAttribute('href')).toBe('/admin/new-event')
     expect(screen.getByRole('link', { name: /Open the door scanner/ }).getAttribute('href')).toBe('/door')
 
     expect(screen.getByRole('heading', { name: 'Needs you · 1' })).toBeTruthy()

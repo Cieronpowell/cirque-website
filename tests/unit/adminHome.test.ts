@@ -75,9 +75,9 @@ describe('greeting and dates', () => {
 
 describe('HOME_ACTIONS', () => {
   it('leads with Add an event and covers the daily jobs', () => {
-    expect(HOME_ACTIONS[0]).toMatchObject({ title: 'Add an event', href: '/admin/collections/events/create', primary: true })
+    expect(HOME_ACTIONS[0]).toMatchObject({ title: 'Add an event', href: '/admin/new-event', primary: true })
     expect(HOME_ACTIONS.map((a) => a.href)).toEqual([
-      '/admin/collections/events/create',
+      '/admin/new-event',
       '/admin/collections/djs/create',
       '/admin/collections/galleries',
       '/admin/collections/ledger-entries/create',
