@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { GET } from '@/app/(frontend)/tickets/wallet/[code]/route'
 import config from '@/payload.config'
 import type { Event, Ticket } from '@/payload-types'
 import { findOrderByToken, orderTickets, payOrder, refundOrder, sendTicketsEmail, startCheckout, type TicketingDeps } from '@/lib/ticketing/service'
@@ -37,6 +38,7 @@ const passJson = async (code: string) => {
 describe('Apple Wallet passes for real tickets', () => {
   beforeAll(async () => {
     const env = testWalletEnv()
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value)
     signer = loadSigner({ cert: env.APPLE_PASS_CERT, key: env.APPLE_PASS_KEY, wwdr: env.APPLE_WWDR_CERT })
     payload = await getPayload({ config: await config })
     vi.spyOn(payload, 'sendEmail').mockResolvedValue(undefined as never)
@@ -58,7 +60,10 @@ describe('Apple Wallet passes for real tickets', () => {
     await payOrder(deps, { token: res.token, sourceId: 'fake-ok' })
     tickets = await orderTickets(payload, orderId)
   })
-  afterAll(cleanup)
+  afterAll(async () => {
+    vi.unstubAllEnvs()
+    await cleanup()
+  })
 
   it('makes a pass with the ticket, event and venue on it', async () => {
     const pass = await passJson(tickets[0].code)
@@ -67,6 +72,17 @@ describe('Apple Wallet passes for real tickets', () => {
     expect(pass.eventTicket.primaryFields[0].value).toBe(event.title)
     expect(pass.eventTicket.secondaryFields[0].value).toBe(`The GLC ${tag}`)
     expect(pass.eventTicket.auxiliaryFields.map((f: { value: string }) => f.value)).toEqual(['Early bird', 'Ada Lovelace'])
+  })
+
+  it('serves the pass, and stops one being fetched over and over', async () => {
+    const get = (code: string) => GET(new Request('http://x'), { params: Promise.resolve({ code }) })
+    const first = await get(tickets[0].code)
+    expect(first.status).toBe(200)
+    expect(first.headers.get('content-type')).toBe('application/vnd.apple.pkpass')
+    for (let i = 0; i < 9; i++) expect((await get(tickets[0].code)).status).toBe(200)
+    expect((await get(tickets[0].code)).status).toBe(429)
+    // Other tickets are not held up.
+    expect((await get(tickets[1].code)).status).toBe(200)
   })
 
   it('links each ticket to its pass in the email only when Wallet is set up', async () => {

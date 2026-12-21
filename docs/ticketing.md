@@ -40,7 +40,8 @@ link, and the ticket email has one per ticket. The pass shows the same QR code, 
 no change, and it appears on the Lock Screen around the event. It's only offered once Apple's certificate is
 set up (below). A pass is a copy made when it's added: if the event's time or venue changes later, or the
 ticket is refunded, the pass on the phone doesn't change (a refunded ticket is still refused at the door).
-Adding it again replaces it with the new details.
+Adding it again replaces it with the new details. Emails sent before Wallet was set up don't have the link, but the
+order page they link to does. Each pass can be fetched 10 times a minute.
 
 Overselling: holds are checked again after they are written, and released if a tier went over.
 This works without database transactions, so it's safe on Cloudflare D1.
@@ -69,6 +70,7 @@ Plain settings (`SITE_URL`, `SQUARE_ENVIRONMENT`, `EMAIL_FROM`) are set per site
 | `SQUARE_WEBHOOK_SIGNATURE_KEY` | Square Developer dashboard → Webhooks → add a subscription for `payment.created`, `payment.updated`, `refund.created` and `refund.updated` with URL `SITE_URL/api/square/webhook`, then copy its signature key. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Ticket emails via [Resend](https://resend.com). `EMAIL_FROM` must be on a domain verified in Resend. Without a key, emails are only written to the server log. |
 | `APPLE_PASS_CERT`, `APPLE_PASS_KEY` | Apple Wallet passes. See [Apple Wallet setup](#apple-wallet-setup). Without both, Wallet isn't offered. |
+| `APPLE_WWDR_CERT` | Optional. Apple's intermediate certificate (PEM, or base64 of the `.cer`), only needed if Apple replaces the G4 one built into the site. The log then says the certificate "was not issued by the Apple certificate in use". |
 
 Test with `SQUARE_ENVIRONMENT=sandbox` and Square's sandbox credentials on the dev site before
 switching production on.
