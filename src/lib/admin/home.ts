@@ -143,7 +143,7 @@ export function needsYou(
   const since = now.getTime() - NAG_DAYS * 86_400_000
   const ended = input.events
     .filter((e) => e._status !== 'draft' && hasEnded(e, now) && Date.parse(e.endDate || e.date) >= since)
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => (b.endDate || b.date).localeCompare(a.endDate || a.date)) // most recently ended first
   const galleryOf = new Map(input.galleries.map((g) => [idOf(g.event), g]))
   const costed = new Set(input.eventsWithCosts.map(String))
 

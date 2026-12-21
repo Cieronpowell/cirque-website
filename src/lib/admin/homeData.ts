@@ -27,7 +27,23 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
   const since = new Date(now.getTime() - NAG_DAYS * 86_400_000).toISOString()
   const events = await payload.find({
     collection: 'events',
-    where: { or: [upcomingWhere(now), { and: [pastWhere(now), { date: { greater_than_equal: since } }] }] },
+    // Upcoming, plus events that ended in the last NAG_DAYS (by end date, else start: as needsYou).
+    where: {
+      or: [
+        upcomingWhere(now),
+        {
+          and: [
+            pastWhere(now),
+            {
+              or: [
+                { endDate: { greater_than_equal: since } },
+                { and: [{ endDate: { exists: false } }, { date: { greater_than_equal: since } }] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
     sort: 'date',
     pagination: false,
     depth: 1,
@@ -48,14 +64,17 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
           overrideAccess: true,
           select: { event: true, capacity: true, active: true },
         }),
-        payload.find({
-          collection: 'tickets',
-          where: { and: [{ event: { in: ids } }, { status: { in: ['valid', 'checked-in'] } }] },
-          pagination: false,
-          depth: 0,
-          overrideAccess: true,
-          select: { event: true },
-        }),
+        // Counts, not rows, and only for the events Coming up shows, so a big on-sale night stays cheap.
+        Promise.all(
+          comingUp({ events: docs, tiers: [], soldByEvent: {} }, now).map(async (r) => {
+            const { totalDocs } = await payload.count({
+              collection: 'tickets',
+              where: { and: [{ event: { equals: r.id } }, { status: { in: ['valid', 'checked-in'] } }] },
+              overrideAccess: true,
+            })
+            return [r.id, totalDocs] as const
+          }),
+        ),
         payload.find({
           collection: 'galleries',
           where: { event: { in: ids } },
@@ -73,13 +92,9 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
           select: { event: true },
         }),
       ])
-    : [{ docs: [] }, { docs: [] }, { docs: [] }, { docs: [] }]
+    : [{ docs: [] }, [], { docs: [] }, { docs: [] }]
 
-  const soldByEvent: Record<string, number> = {}
-  for (const t of sold.docs as Array<{ event: unknown }>) {
-    const k = String(idOf(t.event))
-    soldByEvent[k] = (soldByEvent[k] ?? 0) + 1
-  }
+  const soldByEvent: Record<string, number> = Object.fromEntries(sold)
 
   const range = monthRange(now)
   const [report, signups] = await Promise.all([

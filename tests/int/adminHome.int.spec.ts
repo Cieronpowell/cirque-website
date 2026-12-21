@@ -46,6 +46,16 @@ describe('Admin Home data', () => {
       data: { title: `Ended ${tag}`, date: at(-3), category: 'club-nights', djs: [dj.id], _status: 'published' },
     })
 
+    // A long run that started before the 60-day window but ended inside it still gets nagged.
+    const longRun = await payload.create({
+      collection: 'events',
+      data: { title: `Long run ${tag}`, date: at(-70), endDate: at(-2), category: 'festival', djs: [dj.id], _status: 'published' },
+    })
+    await payload.create({
+      collection: 'ledger-entries',
+      data: { event: longRun.id, type: 'expense', category: 'venue', description: 'Site', amount: 100, date: at(-2) },
+    })
+
     const tier = await payload.create({ collection: 'ticket-tiers', data: { event: live.id, name: 'GA', price: 25, capacity: 100 } })
     await payload.create({ collection: 'ticket-tiers', data: { event: live.id, name: 'Off', price: 5, capacity: 50, active: false } })
     const order = await payload.create({
@@ -82,11 +92,15 @@ describe('Admin Home data', () => {
     expect(mine[0]).toMatchObject({ venue: 'The GLC', lineup: [`Mira ${tag}`], href: `/admin/collections/events/${live.id}` })
 
     const needs = data.needsYou.filter((n) => n.text.includes(tag)).map((n) => [n.kind, n.href])
-    const gallery = (await payload.find({ collection: 'galleries', where: { event: { equals: ended.id } } })).docs[0]
+    const galleryLink = async (id: number) => {
+      const g = (await payload.find({ collection: 'galleries', where: { event: { equals: id } } })).docs[0]
+      return g ? `/admin/collections/galleries/${g.id}` : `/admin/collections/events/${id}`
+    }
     expect(needs).toEqual([
       ['Draft', `/admin/collections/events/${draft.id}`],
       ['Missing', `/admin/collections/events/${live.id}`], // no poster
-      ['Photos', gallery ? `/admin/collections/galleries/${gallery.id}` : `/admin/collections/events/${ended.id}`],
+      ['Photos', await galleryLink(longRun.id)], // ended 2 days ago, most recent first
+      ['Photos', await galleryLink(ended.id)],
       ['Money', `/admin/collections/events/${ended.id}`],
     ])
 
