@@ -14,6 +14,12 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await seedTicketedEvent()
     await seedTestUser()
   })
+  // Each test (and each retry) is a different visitor. From one address, the whole suite shares the
+  // checkout's limit of 10 tries in 10 minutes, and the last tests get turned away.
+  test.beforeEach(async ({ page }) => {
+    const part = () => 1 + Math.floor(Math.random() * 250)
+    await page.setExtraHTTPHeaders({ 'cf-connecting-ip': `10.${part()}.${part()}.${part()}` })
+  })
   test.afterAll(async () => {
     await cleanupTickets()
     await cleanupTestUser()
