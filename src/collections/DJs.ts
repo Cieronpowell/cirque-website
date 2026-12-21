@@ -54,5 +54,13 @@ export const DJs: CollectionConfig = {
         validate: validateUrl,
       })),
     },
+    {
+      name: 'events',
+      type: 'join',
+      collection: 'events',
+      on: 'djs',
+      label: 'Events they play',
+      admin: { defaultColumns: ['title', 'date', '_status'] },
+    },
   ],
 }

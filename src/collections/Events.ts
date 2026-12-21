@@ -47,65 +47,136 @@ export const Events: CollectionConfig = {
   },
   defaultSort: 'date',
   fields: [
-    { name: 'title', type: 'text', required: true },
+    // Slug and Featured stay outside the tabs so they sit in the sidebar on every tab.
     slugField('title', 'event'),
-    {
-      type: 'row',
-      fields: [
-        {
-          name: 'date',
-          type: 'date',
-          required: true,
-          admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
-        },
-        {
-          name: 'endDate',
-          type: 'date',
-          admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
-          validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>
-            validateEndDate(value, siblingData?.date),
-        },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'venue', type: 'text', admin: { width: '50%' } },
-        { name: 'city', type: 'text', defaultValue: 'Whistler, BC', admin: { width: '50%' } },
-      ],
-    },
-    {
-      name: 'category',
-      type: 'select',
-      required: true,
-      defaultValue: 'club-nights',
-      options: [...EVENT_CATEGORIES],
-    },
-    { name: 'image', type: 'upload', relationTo: 'media' },
-    { name: 'summary', type: 'textarea', maxLength: 240 },
-    { name: 'description', type: 'richText' },
-    {
-      name: 'djs',
-      type: 'relationship',
-      relationTo: 'djs',
-      hasMany: true,
-      label: 'Lineup (DJ profiles)',
-      admin: { description: 'Pick DJs from the DJs list, in set order. Each links to their profile.' },
-    },
-    {
-      name: 'lineup',
-      type: 'array',
-      label: 'Other artists',
-      labels: { singular: 'Artist', plural: 'Other artists' },
-      admin: { description: "Names without a DJ profile. They're listed after the DJs above." },
-      fields: [{ name: 'name', type: 'text', required: true }],
-    },
-    { name: 'ticketUrl', type: 'text', label: 'Ticket link', validate: validateUrl },
     {
       name: 'featured',
       type: 'checkbox',
       defaultValue: false,
       admin: { position: 'sidebar', description: 'Pin to the homepage Upcoming row.' },
+    },
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Event details',
+          fields: [
+            { name: 'title', type: 'text', required: true },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'date',
+                  type: 'date',
+                  required: true,
+                  label: 'Starts',
+                  admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
+                },
+                {
+                  name: 'endDate',
+                  type: 'date',
+                  label: 'Ends',
+                  admin: { date: { pickerAppearance: 'dayAndTime' }, width: '50%' },
+                  validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>
+                    validateEndDate(value, siblingData?.date),
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'venue', type: 'text', admin: { width: '50%' } },
+                { name: 'city', type: 'text', defaultValue: 'Whistler, BC', admin: { width: '50%' } },
+              ],
+            },
+            {
+              name: 'category',
+              type: 'select',
+              required: true,
+              defaultValue: 'club-nights',
+              options: [...EVENT_CATEGORIES],
+            },
+            { name: 'image', type: 'upload', relationTo: 'media', label: 'Poster or photo' },
+            {
+              name: 'summary',
+              type: 'textarea',
+              maxLength: 240,
+              admin: { description: 'One or two lines shown on event cards.' },
+            },
+            { name: 'description', type: 'richText' },
+          ],
+        },
+        {
+          label: 'Lineup',
+          description: 'Who is playing. Pick DJs who already have a profile, or press + to add a new DJ.',
+          fields: [
+            {
+              name: 'djs',
+              type: 'relationship',
+              relationTo: 'djs',
+              hasMany: true,
+              label: 'Lineup (DJ profiles)',
+              admin: { description: 'In set order. Each one links to their profile on the site.' },
+            },
+            {
+              name: 'lineup',
+              type: 'array',
+              label: 'Other artists',
+              labels: { singular: 'Artist', plural: 'Other artists' },
+              admin: { description: "Names without a DJ profile. They're listed after the DJs above." },
+              fields: [{ name: 'name', type: 'text', required: true }],
+            },
+          ],
+        },
+        {
+          label: 'Tickets',
+          description:
+            'Sell tickets on the Cirque site by adding ticket tiers below, or paste a link to tickets sold somewhere else.',
+          fields: [
+            {
+              name: 'ticketTiers',
+              type: 'join',
+              collection: 'ticket-tiers',
+              on: 'event',
+              label: 'Ticket tiers',
+              admin: { defaultColumns: ['name', 'price', 'capacity', 'active'] },
+            },
+            {
+              name: 'ticketUrl',
+              type: 'text',
+              label: 'Ticket link (if sold somewhere else)',
+              validate: validateUrl,
+            },
+          ],
+        },
+        {
+          label: 'Photos & money',
+          fields: [
+            {
+              name: 'gallery',
+              type: 'join',
+              collection: 'galleries',
+              on: 'event',
+              label: 'Photo gallery',
+              admin: {
+                description: 'Made automatically once the event has ended. Open it to add photos.',
+                defaultColumns: ['title', 'updatedAt'],
+              },
+            },
+            {
+              name: 'money',
+              type: 'join',
+              collection: 'ledger-entries',
+              on: 'event',
+              label: 'Income and expenses',
+              admin: {
+                description: 'Artist fees, venue costs, door takings and anything else for this event.',
+                defaultColumns: ['date', 'type', 'category', 'description', 'amount'],
+              },
+            },
+          ],
+        },
+      ],
     },
   ],
 }
