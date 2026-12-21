@@ -151,3 +151,55 @@ describe('EventWizard venues', () => {
     })
   })
 })
+
+describe('EventWizard with a keyboard', () => {
+  const toLineup = () => {
+    render(<EventWizard djs={djs} venues={[]} />)
+    fillStepOne()
+    click('Next: Lineup')
+  }
+  const lineup = () => within(screen.getByRole('list', { name: 'Lineup' })).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)
+
+  it('adds a new DJ on Enter, and keeps one that was typed but not added', () => {
+    toLineup()
+    click(/They're new/)
+    type('DJ name', 'Okapi')
+    // fireEvent returns false when the page stopped the key from submitting the form.
+    expect(fireEvent.keyDown(screen.getByLabelText('DJ name'), { key: 'Enter' })).toBe(false)
+    expect(lineup()).toEqual(['Okapi'])
+
+    click(/They're new/)
+    type('DJ name', 'Second')
+    click('Next: Tickets')
+    click('Back')
+    expect(lineup()).toEqual(['Okapi', 'Second'])
+  })
+
+  it('moves focus to the new step, or to the first field with a problem', () => {
+    render(<EventWizard djs={djs} venues={[]} />)
+    click('Next: Lineup')
+    const title = screen.getByLabelText(/What's it called/)
+    expect(document.activeElement).toBe(title)
+    expect(document.getElementById(title.getAttribute('aria-describedby')!)?.textContent).toBe('Give the event a name.')
+    fillStepOne()
+    click('Next: Lineup')
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Lineup' }))
+  })
+
+  it('moves between ticket choices with the arrow keys', () => {
+    toLineup()
+    click('Next: Tickets')
+    const radio = (name: RegExp) => screen.getByRole('radio', { name })
+    radio(/Sell on our site/).focus()
+    fireEvent.keyDown(radio(/Sell on our site/), { key: 'ArrowDown' })
+    expect(radio(/Sold somewhere else/).getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement).toBe(radio(/Sold somewhere else/))
+    expect(radio(/Sell on our site/).tabIndex).toBe(-1)
+  })
+
+  it('cancels to the admin home, wherever the form was opened from', () => {
+    render(<EventWizard djs={djs} venues={[]} />)
+    click('Cancel')
+    expect(push).toHaveBeenCalledWith('/admin')
+  })
+})
