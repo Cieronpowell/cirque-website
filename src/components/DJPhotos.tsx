@@ -58,7 +58,7 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
               Newer
             </Link>
           ) : (
-            <span aria-hidden className="px-4 py-1.5 opacity-30">Newer</span>
+            <span aria-hidden className="invisible px-4 py-1.5">Newer</span>
           )}
           <span>
             Page {page} of {totalPages}
@@ -68,7 +68,7 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
               Older
             </Link>
           ) : (
-            <span aria-hidden className="px-4 py-1.5 opacity-30">Older</span>
+            <span aria-hidden className="invisible px-4 py-1.5">Older</span>
           )}
         </nav>
       )}
