@@ -34,6 +34,10 @@
 }
 
 html[data-theme='dark'] {
+  // Payload's muted text (hints, captions) is too faint on the dark background at its default step.
+  --theme-elevation-400: var(--color-base-450);
+  --theme-elevation-500: var(--color-base-400);
+
   // Primary buttons in circus red rather than near-white.
   .btn--style-primary {
     --bg-color: var(--cirque-red);
