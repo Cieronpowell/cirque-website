@@ -14,6 +14,17 @@ export const DJs: CollectionConfig = {
     group: GROUPS.events,
     useAsTitle: 'name',
     defaultColumns: ['name', 'genres', 'resident', 'updatedAt'],
+    components: {
+      views: {
+        edit: {
+          overview: {
+            Component: '/components/admin/DjOverview#DjOverview',
+            path: '/overview',
+            tab: { label: 'Overview', href: '/overview', order: 50 },
+          },
+        },
+      },
+    },
     description: 'DJ profiles. Each one gets its own page and appears on the DJs page. Add them to an event under Lineup.',
   },
   access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
