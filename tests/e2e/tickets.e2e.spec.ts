@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
@@ -7,6 +8,7 @@ import { cleanupTickets, doorUser, seedTicketedEvent, TICKET_EVENT_SLUG } from '
 // Runs with SQUARE_ENVIRONMENT=fake, so the card form on the event page is a plain test field.
 test.describe.serial('Buying tickets and scanning them at the door', () => {
   let codes: string[] = []
+  let orderUrl = ''
 
   test.beforeAll(async () => {
     await seedTicketedEvent()
@@ -69,6 +71,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await pay.getByRole('button', { name: 'Pay $42.00' }).click()
 
     await page.waitForURL(/\/tickets\/order\//)
+    orderUrl = page.url()
     await expect(page.getByRole('heading', { level: 1 })).toContainText("You're in")
     const tickets = page.getByTestId('ticket')
     await expect(tickets).toHaveCount(2)
@@ -78,6 +81,28 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
 
     const png = await page.request.get(`/tickets/qr/${codes[0]}`)
     expect(png.headers()['content-type']).toBe('image/png')
+  })
+
+  test('on an iPhone, each ticket can be added to Apple Wallet; elsewhere it is not offered', async ({ browser, page, baseURL }) => {
+    await page.goto(orderUrl)
+    await expect(page.getByTestId('ticket')).toHaveCount(2)
+    await expect(page.getByRole('link', { name: /Apple Wallet/ })).toHaveCount(0)
+
+    const { userAgent, viewport } = devices['iPhone 15']
+    const phone = await browser.newContext({ userAgent, viewport, baseURL })
+    const mobile = await phone.newPage()
+    await mobile.goto(orderUrl)
+    const links = mobile.getByRole('link', { name: /Add to Apple Wallet: ticket \d/ })
+    await expect(links).toHaveCount(2)
+
+    const res = await mobile.request.get((await links.first().getAttribute('href'))!)
+    expect(res.status()).toBe(200)
+    expect(res.headers()['content-type']).toBe('application/vnd.apple.pkpass')
+    const files = unzipSync(new Uint8Array(await res.body()))
+    expect(files.signature.length).toBeGreaterThan(0)
+    expect(JSON.parse(strFromU8(files['pass.json'])).barcodes[0].message).toBe(codes[0])
+    expect((await mobile.request.get('/tickets/wallet/ZZZZZZZZZZZZZZZZZZZZ')).status()).toBe(404)
+    await phone.close()
   })
 
   test('a bad promo code is refused on the event page', async ({ page }) => {
