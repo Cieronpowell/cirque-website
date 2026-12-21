@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState, type FormEvent } from 'react'
 
 import { EVENT_CATEGORIES } from '@/collections/Events'
-import type { DjOption } from '@/lib/admin/newEventOptions'
+import type { DjOption, VenueOption } from '@/lib/admin/newEventOptions'
 import {
   errorsForStep,
   firstStepWithError,
@@ -35,7 +35,7 @@ export function EventWizard({
   onDone,
 }: {
   djs: DjOption[]
-  venues: string[]
+  venues: VenueOption[]
   /** Where to go once saved; defaults to the new event's Overview tab. */
   onDone?: (id: number) => void
 }) {
@@ -46,7 +46,8 @@ export function EventWizard({
   const [date, setDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [category, setCategory] = useState<NewEventInput['category']>('club-nights')
-  const [venue, setVenue] = useState('')
+  const [venueId, setVenueId] = useState<number | null>(null)
+  const [newVenue, setNewVenue] = useState<{ name: string; address: string; capacity: string } | null>(null)
   const [summary, setSummary] = useState('')
   const [image, setImage] = useState<{ id: number; name: string } | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -71,11 +72,16 @@ export function EventWizard({
     date: toIso(date),
     endDate: endDate ? toIso(endDate) : null,
     category,
-    venue,
+    venue: newVenue
+      ? { newVenue: { name: newVenue.name, address: newVenue.address || null, capacity: newVenue.capacity ? Number(newVenue.capacity) : null } }
+      : venueId
+        ? { id: venueId }
+        : null,
     summary,
     image: image?.id ?? null,
     lineup: lineup.map((a) => (a.id ? { id: a.id } : { newDj: { name: a.name, link: a.link || null } })),
-    tickets,
+    // A draft can be saved before prices are known: untouched ticket rows just mean "not yet".
+    tickets: !publish && mode === 'tiers' && tiers.every((t) => t.price === '' && t.capacity === '') ? { mode: 'none' } : tickets,
     publish,
   })
 
@@ -94,7 +100,7 @@ export function EventWizard({
     ) : null
 
   const next = () => {
-    const found = errorsForStep(validateNewEvent(input(false)), step)
+    const found = errorsForStep(validateNewEvent(input(true)), step)
     setErrors(found)
     if (Object.keys(found).length === 0) setStep((s) => Math.min(STEPS.length - 1, s + 1))
   }
@@ -209,17 +215,67 @@ export function EventWizard({
             </div>
           </fieldset>
           <fieldset className="cirque-field">
-            <legend>Where? Pick a venue you&apos;ve used, or type a new one</legend>
-            {venues.length > 0 && (
-              <div className="cirque-pills">
-                {venues.map((v) => (
-                  <button key={v} type="button" className="cirque-pill" aria-pressed={venue === v} onClick={() => setVenue(v)}>
-                    {v}
-                  </button>
+            <legend>Where? Pick a venue you&apos;ve used, or add a new one</legend>
+            <div className="cirque-pills">
+              {venues.slice(0, 8).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className="cirque-pill"
+                  aria-pressed={!newVenue && venueId === v.id}
+                  title={v.meta || undefined}
+                  onClick={() => {
+                    setVenueId(venueId === v.id ? null : v.id)
+                    setNewVenue(null)
+                  }}
+                >
+                  {v.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="cirque-pill cirque-pill--dashed"
+                aria-pressed={!!newVenue}
+                onClick={() => setNewVenue(newVenue ? null : { name: '', address: '', capacity: '' })}
+              >
+                + New venue
+              </button>
+            </div>
+            {venues.length > 8 && (
+              <select
+                aria-label="Other venues"
+                className="cirque-select"
+                value={!newVenue && venueId && !venues.slice(0, 8).some((v) => v.id === venueId) ? venueId : ''}
+                onChange={(e) => {
+                  setVenueId(e.target.value ? Number(e.target.value) : null)
+                  setNewVenue(null)
+                }}
+              >
+                <option value="">Other venues…</option>
+                {venues.slice(8).map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
                 ))}
+              </select>
+            )}
+            {newVenue && (
+              <div className="cirque-row cirque-card">
+                <label className="cirque-field">
+                  Venue name
+                  <input value={newVenue.name} onChange={(e) => setNewVenue({ ...newVenue, name: e.target.value })} aria-invalid={!!shown.venue} />
+                </label>
+                <label className="cirque-field">
+                  Address (optional)
+                  <input value={newVenue.address} onChange={(e) => setNewVenue({ ...newVenue, address: e.target.value })} />
+                </label>
+                <label className="cirque-field">
+                  Capacity (optional)
+                  <input inputMode="numeric" value={newVenue.capacity} onChange={(e) => setNewVenue({ ...newVenue, capacity: e.target.value })} />
+                </label>
               </div>
             )}
-            <input aria-label="Venue" placeholder="Venue name" value={venue} onChange={(e) => setVenue(e.target.value)} />
+            {err('venue')}
           </fieldset>
           <div className="cirque-row">
             <label className="cirque-field">
@@ -397,7 +453,7 @@ export function EventWizard({
               {endDate ? ` to ${new Date(endDate).toLocaleString('en-CA', { timeStyle: 'short' })}` : ''}
             </dd>
             <dt>Where</dt>
-            <dd>{venue || 'Not set yet'}</dd>
+            <dd>{newVenue ? `${newVenue.name} (new)` : venues.find((v) => v.id === venueId)?.name || 'Not set yet'}</dd>
             <dt>Kind of night</dt>
             <dd>{CATEGORY_LABEL[category]}</dd>
             <dt>Lineup</dt>

@@ -602,3 +602,14 @@ button.cirque-button {
   color: #ff8a8d;
   font-size: 0.9rem;
 }
+
+.cirque-select {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--theme-elevation-250);
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  font: inherit;
+}
