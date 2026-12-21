@@ -278,7 +278,10 @@ export async function removeSampleData(payload: Payload, { log = (m: string) => 
     }
   }
   // Promo codes before events: they point at them.
-  await deleteAll(payload, 'promo-codes', { code: { in: SAMPLE_PROMO_CODES.map((p) => p.code) } })
+  // Only codes the seed made (their notes start "Sample:"), never a real code with the same name.
+  await deleteAll(payload, 'promo-codes', {
+    and: [{ code: { in: SAMPLE_PROMO_CODES.map((p) => p.code) } }, { notes: { like: 'Sample:' } }],
+  })
   for (const ids of chunks(eventIds)) await deleteAll(payload, 'events', { id: { in: ids } })
 
   const { docs: djs } = await payload.find({ collection: 'djs', where: { slug: { like: SAMPLE_PREFIX } }, pagination: false, depth: 0, ...opts })
