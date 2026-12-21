@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { EVENT_CATEGORIES } from '@/collections/Events'
 import { formatEventDateTime, formatPrice } from '@/lib/format'
 import { formatCents } from '@/lib/ticketing/money'
+import { venueOf } from '@/lib/venues'
 import { STAGE_LABEL, tierStateLabel, type EventOverview as Data } from '@/lib/admin/eventOverview'
 
 const edit = (collection: string, id: number | string) => `/admin/collections/${collection}/${id}`
@@ -14,6 +15,7 @@ export function EventOverviewBody({ data }: { data: Data }) {
   const category = EVENT_CATEGORIES.find((c) => c.value === event.category)?.label
   const others = (event.lineup ?? []).map((a) => a.name)
   const left = data.capacity - data.sold
+  const venue = venueOf(event.venue)
 
   return (
     <div className="cirque-overview" data-testid="event-overview">
@@ -25,7 +27,14 @@ export function EventOverviewBody({ data }: { data: Data }) {
       </div>
       <p className="cirque-overview__when">
         {formatEventDateTime(event.date)}
-        {event.venue ? ` · ${event.venue}` : ''}
+        {venue && (
+          <>
+            {' · '}
+            <Link href={edit('venues', venue.id)} data-testid="event-venue">
+              {venue.name}
+            </Link>
+          </>
+        )}
       </p>
       <div className="cirque-overview__actions">
         <Link className="cirque-button" href={edit('events', event.id)}>
