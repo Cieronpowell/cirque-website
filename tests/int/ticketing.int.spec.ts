@@ -391,6 +391,18 @@ describe('ticketing', () => {
       expect((sent[0][0] as { text: string }).text).toContain(`Big Top ${tag}, Pemberton`)
     })
 
+    it('sets the reply-to address to the support email', async () => {
+      await payload.updateGlobal({ slug: 'ticketing-settings', data: { supportEmail: 'help@cirque.test' } })
+      try {
+        const order = await pendingOrder()
+        await completeOrder(deps(), order.id, { paymentId: 'PAY-REPLY' })
+        const sent = vi.mocked(payload.sendEmail).mock.calls.map((c) => c[0] as { to: string; replyTo?: string })
+        expect(sent.find((m) => m.to === order.buyerEmail)?.replyTo).toBe('help@cirque.test')
+      } finally {
+        await payload.updateGlobal({ slug: 'ticketing-settings', data: { supportEmail: null } })
+      }
+    })
+
     it('does not issue tickets when Square was paid less than the total', async () => {
       const order = await pendingOrder()
       await handleSquareWebhook(deps(), signed(paymentEvent(order.square!.orderId!, 100)))
