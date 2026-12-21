@@ -80,6 +80,30 @@ test.describe('Admin panel', () => {
     await expect(page.locator('#field-venue')).toContainText(venue)
   })
 
+  test("a venue's Overview lists its nights and starts Add an event with it picked", async () => {
+    const stamp = Date.now()
+    const venue = `E2E Overview Venue ${stamp}`
+    const title = `E2E Overview Venue Night ${stamp}`
+    await seedVenueEvent({ venue, title })
+
+    await page.goto('/admin/collections/venues')
+    await page.getByRole('link', { name: venue }).click()
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    const overview = page.getByTestId('venue-overview')
+    await expect(overview.getByTestId('venue-night')).toHaveCount(1)
+    await expect(overview.getByRole('link', { name: title })).toHaveAttribute('href', /\/admin\/collections\/events\/\d+\/overview$/)
+
+    await overview.getByRole('link', { name: '+ Add an event here' }).click()
+    await expect(page.getByRole('heading', { name: 'Add an event' })).toBeVisible()
+    await page.getByLabel(/What's it called/).fill(`E2E unsaved ${stamp}`)
+    await page.getByLabel(/Doors open/).fill('2099-12-31T22:00')
+    await page.getByRole('button', { name: 'Next: Lineup' }).click()
+    await page.getByRole('button', { name: 'Next: Tickets' }).click()
+    await page.getByRole('radio', { name: /Not on sale yet/ }).click()
+    await page.getByRole('button', { name: 'Next: Check and publish' }).click()
+    await expect(page.locator('.cirque-review')).toContainText(venue)
+  })
+
   test('the event and DJ Overview tabs bring everything together', async () => {
     const stamp = Date.now()
     const dj = `E2E Overview DJ ${stamp}`
