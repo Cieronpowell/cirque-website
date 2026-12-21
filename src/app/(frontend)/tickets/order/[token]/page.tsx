@@ -85,16 +85,19 @@ export default async function OrderPage({ params }: Props) {
 
           {paid && (
             <>
-              <p>
-                Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.
-              </p>
+              <p>Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.</p>
               <ol className="grid gap-6 sm:grid-cols-2">
                 {tickets.map((t, i) => (
                   <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-stub-ink shadow-xl" data-testid="ticket">
                     <p className="tracked border-b-2 border-dashed border-stub-ink/30 pb-3 text-xs font-bold text-circus">
                       Ticket {i + 1} of {tickets.length} · {(t.tier as TicketTier)?.name}
                     </p>
-                    <div className="mx-auto my-4 w-48 bg-white p-2" dangerouslySetInnerHTML={{ __html: qrs[i] }} />
+                    <div
+                      role="img"
+                      aria-label={`QR code for ticket ${i + 1}`}
+                      className="mx-auto my-4 w-48 bg-white p-2"
+                      dangerouslySetInnerHTML={{ __html: qrs[i] }}
+                    />
                     <p className="font-mono text-sm">{t.code}</p>
                     {t.status === 'checked-in' && <p className="stamp mt-2 -rotate-3 text-circus">Checked in</p>}
                   </li>
@@ -106,7 +109,10 @@ export default async function OrderPage({ params }: Props) {
           <p className="text-xs text-dust/80">{settings.refundPolicy}</p>
           {settings.supportEmail && (
             <p className="text-xs text-dust/80">
-              Questions? <a href={`mailto:${settings.supportEmail}`} className="underline">{settings.supportEmail}</a>
+              Questions?{' '}
+              <a href={`mailto:${settings.supportEmail}`} className="underline">
+                {settings.supportEmail}
+              </a>
             </p>
           )}
         </div>

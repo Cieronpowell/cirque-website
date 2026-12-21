@@ -38,7 +38,7 @@ export function MerchItem({ item }: { item: Merch }) {
             rel="noopener noreferrer"
             className="tracked mt-auto inline-flex items-center gap-2 pt-3 text-xs font-bold text-circus"
           >
-            Buy <ArrowIcon className="h-4 w-4" />
+            Buy<span className="sr-only"> {item.name}</span> <ArrowIcon className="h-4 w-4" />
           </a>
         )}
       </div>

@@ -57,17 +57,17 @@ export default async function EventPage({ params }: Props) {
       />
       <article className="relative z-10 bg-ink px-4 pb-16 pt-10 md:px-6 md:pb-24">
         <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1.3fr_1fr] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12 md:gap-y-10">
-          <dl
+          <div
             data-testid="event-info"
             className="stub grid grid-cols-[78px_minmax(0,1fr)] self-start bg-cream text-stub-ink md:col-start-1 md:row-start-1 md:grid-cols-[96px_minmax(0,1fr)]"
           >
-            <div className="flex flex-col items-center justify-center border-r-2 border-dashed border-stub-ink/30 bg-circus py-4 text-cream">
-              <dt className="sr-only">Date</dt>
-              <dd className="tracked text-xs">{weekday}</dd>
-              <dd className="font-display text-4xl leading-none">{Number(day)}</dd>
-              <dd className="tracked text-xs">{month}</dd>
+            {/* The same date is spelled out under When, so screen readers skip this one. */}
+            <div aria-hidden className="flex flex-col items-center justify-center border-r-2 border-dashed border-stub-ink/30 bg-circus py-4 text-cream">
+              <span className="tracked text-xs">{weekday}</span>
+              <span className="font-display text-4xl leading-none">{Number(day)}</span>
+              <span className="tracked text-xs">{month}</span>
             </div>
-            <div className="space-y-3 px-5 py-4">
+            <dl className="space-y-3 px-5 py-4">
               <div>
                 <dt className="tracked text-xs font-bold text-circus">When</dt>
                 <dd className="font-bold">{formatEventDateTime(event.date)}</dd>
@@ -78,8 +78,8 @@ export default async function EventPage({ params }: Props) {
                   <dd className="font-bold">{where}</dd>
                 </div>
               )}
-            </div>
-          </dl>
+            </dl>
+          </div>
           {/* Phones read top to bottom: date, flyer, tickets, details, lineup. On desktop this
               column spans every row; the last row is flexible so it never stretches the others. */}
           <div className="space-y-8 md:col-start-2 md:row-span-4 md:row-start-1">
