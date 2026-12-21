@@ -67,6 +67,8 @@ export const WORKER_SECRETS = [
   // Apple Wallet passes (docs/ticketing.md). Not offered to fans until both are set.
   { name: 'APPLE_PASS_CERT', required: false },
   { name: 'APPLE_PASS_KEY', required: false },
+  // Only if Apple replaces the intermediate certificate in src/lib/wallet/wwdr.ts.
+  { name: 'APPLE_WWDR_CERT', required: false },
 ]
 
 /**

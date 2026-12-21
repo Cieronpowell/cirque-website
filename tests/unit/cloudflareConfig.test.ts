@@ -94,7 +94,7 @@ describe('isMissingBucketError', () => {
 describe('ticketing Worker secrets', () => {
   it('ships the Square, Resend and Apple Wallet keys as optional secrets', async () => {
     const { WORKER_SECRETS } = await import('../../scripts/cloudflare/config.mjs')
-    for (const name of ['SQUARE_ACCESS_TOKEN', 'SQUARE_LOCATION_ID', 'SQUARE_APPLICATION_ID', 'SQUARE_WEBHOOK_SIGNATURE_KEY', 'RESEND_API_KEY', 'APPLE_PASS_CERT', 'APPLE_PASS_KEY']) {
+    for (const name of ['SQUARE_ACCESS_TOKEN', 'SQUARE_LOCATION_ID', 'SQUARE_APPLICATION_ID', 'SQUARE_WEBHOOK_SIGNATURE_KEY', 'RESEND_API_KEY', 'APPLE_PASS_CERT', 'APPLE_PASS_KEY', 'APPLE_WWDR_CERT']) {
       expect(WORKER_SECRETS).toContainEqual({ name, required: false })
     }
   })
