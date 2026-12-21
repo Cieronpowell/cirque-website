@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventDateParts, eventLocation, formatEventDateTime, formatPrice } from '@/lib/format'
+import { eventDateParts, eventLocation, formatEventDateTime, formatPrice, wallTimeToIso } from '@/lib/format'
 
 describe('eventDateParts', () => {
   it('splits a date into weekday, month and day in Whistler time', () => {
@@ -39,5 +39,42 @@ describe('eventLocation', () => {
   it('skips empty parts', () => {
     expect(eventLocation('', 'Whistler, BC')).toBe('Whistler, BC')
     expect(eventLocation(null, null)).toBe('')
+  })
+})
+
+describe('wallTimeToIso', () => {
+  const whistlerClock = (iso: string) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Vancouver',
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+      .format(new Date(iso))
+      .replace(', ', 'T')
+
+  it('reads the typed time as Whistler time, whatever zone the browser is in', () => {
+    const before = process.env.TZ
+    try {
+      for (const zone of ['Asia/Tokyo', 'Europe/London', 'America/Vancouver', 'UTC']) {
+        process.env.TZ = zone
+        for (const local of ['2027-01-16T22:00', '2027-07-03T21:30', '2026-03-08T02:30']) {
+          const iso = wallTimeToIso(local)
+          // 02:30 on a spring-forward night may not exist; it then lands within the hour.
+          if (local === '2026-03-08T02:30') expect(whistlerClock(iso)).toMatch(/^2026-03-08T0[23]:30$/)
+          else expect(whistlerClock(iso)).toBe(local)
+        }
+      }
+    } finally {
+      process.env.TZ = before
+    }
+  })
+
+  it('returns nothing for an empty or unreadable value', () => {
+    expect(wallTimeToIso('')).toBe('')
+    expect(wallTimeToIso('soon')).toBe('')
   })
 })

@@ -15,6 +15,7 @@ import { createCloudflareLogger } from './lib/logger'
 import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
+import { newEventEndpoints } from './lib/admin/createNewEvent'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -63,6 +64,7 @@ export default buildConfig({
       beforeDashboard: ['/components/admin/AdminHome#AdminHome'],
       views: {
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
+        newEvent: { Component: '/components/admin/NewEventView#NewEventView', path: '/new-event' },
       },
     },
     importMap: {
@@ -77,7 +79,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, TicketingSettings],
-  endpoints: [...ticketingEndpoints, ...galleryEndpoints],
+  endpoints: [...ticketingEndpoints, ...galleryEndpoints, ...newEventEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
