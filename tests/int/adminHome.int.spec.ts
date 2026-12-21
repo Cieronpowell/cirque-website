@@ -26,15 +26,17 @@ describe('Admin Home data', () => {
     await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
     await payload.delete({ collection: 'djs', where: { name: { contains: tag } } })
     await payload.delete({ collection: 'subscribers', where: { email: { contains: tag } } })
+    await payload.delete({ collection: 'venues', where: { name: { contains: tag } } })
   })
 
   it('builds Coming up, Needs you and the month from real records', async () => {
     const before = await loadHomeData(payload, now)
 
     const dj = await payload.create({ collection: 'djs', data: { name: `Mira ${tag}` } })
+    const glc = await payload.create({ collection: 'venues', data: { name: `GLC ${tag}` } })
     const live = await payload.create({
       collection: 'events',
-      data: { title: `Live ${tag}`, date: at(3), venue: 'The GLC', category: 'club-nights', djs: [dj.id], _status: 'published' },
+      data: { title: `Live ${tag}`, date: at(3), venue: glc.id, category: 'club-nights', djs: [dj.id], _status: 'published' },
     })
     const draft = await payload.create({
       collection: 'events',
@@ -89,7 +91,7 @@ describe('Admin Home data', () => {
       [`Live ${tag}`, 2, 100, 'On sale'],
       [`Draft ${tag}`, 0, 0, 'Draft'],
     ])
-    expect(mine[0]).toMatchObject({ venue: 'The GLC', lineup: [`Mira ${tag}`], href: `/admin/collections/events/${live.id}` })
+    expect(mine[0]).toMatchObject({ venue: `GLC ${tag}`, lineup: [`Mira ${tag}`], href: `/admin/collections/events/${live.id}` })
 
     const needs = data.needsYou.filter((n) => n.text.includes(tag)).map((n) => [n.kind, n.href])
     const galleryLink = async (id: number) => {

@@ -49,7 +49,7 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
     depth: 1,
     overrideAccess: true,
     select: { title: true, date: true, endDate: true, venue: true, _status: true, image: true, djs: true, lineup: true, ticketUrl: true },
-    populate: { djs: { name: true }, media: { filename: true } },
+    populate: { djs: { name: true }, media: { filename: true }, venues: { name: true } },
   })
   const docs = events.docs as unknown as HomeEvent[]
   const ids = docs.map((e) => e.id)

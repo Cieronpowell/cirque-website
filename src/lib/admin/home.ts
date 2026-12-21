@@ -104,7 +104,8 @@ export type HomeEvent = {
   title: string
   date: string
   endDate?: string | null
-  venue?: string | null
+  /** A venue record (populated) or its id; older code passed plain text. */
+  venue?: number | string | { name?: string | null } | null
   _status?: 'draft' | 'published' | null
   image?: unknown
   djs?: Array<number | string | { name?: string | null }> | null
@@ -125,6 +126,12 @@ export function lineupNames(e: Pick<HomeEvent, 'djs' | 'lineup'>) {
   const djs = (e.djs ?? []).map((d) => (typeof d === 'object' && d ? d.name : null))
   const others = (e.lineup ?? []).map((a) => a.name)
   return [...djs, ...others].filter((n): n is string => Boolean(n && n.trim()))
+}
+
+/** The venue's name when it is populated (or plain text), otherwise ''. */
+export function venueName(v: HomeEvent['venue']) {
+  if (typeof v === 'string') return v.trim()
+  return (v && typeof v === 'object' && v.name?.trim()) || ''
 }
 
 const hasLineup = (e: HomeEvent) => (e.djs?.length ?? 0) + (e.lineup?.length ?? 0) > 0
@@ -240,7 +247,7 @@ export function comingUp(
         href: eventHref(e.id),
         title: e.title,
         date: e.date,
-        venue: e.venue?.trim() || '',
+        venue: venueName(e.venue),
         lineup: lineupNames(e),
         sold,
         capacity: cap,

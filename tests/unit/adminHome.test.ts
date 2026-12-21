@@ -157,7 +157,8 @@ describe('needsYou', () => {
 
 describe('comingUp', () => {
   const events = [
-    ev({ id: 1, title: 'NYE', date: '2027-01-01T06:00:00Z', venue: 'The GLC' }),
+    ev({ id: 1, title: 'NYE', date: '2027-01-01T06:00:00Z', venue: { name: 'The GLC' } }),
+    ev({ id: 7, title: 'Unpopulated', date: '2027-01-30T06:00:00Z', venue: 12 }),
     ev({ id: 2, title: 'Sawdust', date: '2027-01-11T05:00:00Z' }),
     ev({ id: 3, title: 'Afterhours', date: '2027-01-18T06:00:00Z', _status: 'draft', djs: [] }),
     ev({ id: 4, title: 'Elsewhere', date: '2027-01-20T06:00:00Z', ticketUrl: 'https://ra.co/x' }),
@@ -184,6 +185,11 @@ describe('comingUp', () => {
     expect(rows[2].lineup).toEqual([])
   })
 
+  it('shows a venue name only when the venue is loaded', () => {
+    const rows = comingUp({ events, tiers, soldByEvent: {} }, now, 10)
+    expect(rows.find((r) => r.title === 'Unpopulated')?.venue).toBe('')
+  })
+
   it('keeps to the limit', () => {
     expect(comingUp({ events, tiers, soldByEvent: {} }, now, 2)).toHaveLength(2)
   })
@@ -191,7 +197,7 @@ describe('comingUp', () => {
   it('builds the next-up line', () => {
     const [first] = comingUp({ events, tiers, soldByEvent: { 1: 212 } }, now)
     expect(nextUpLine(first, now)).toEqual({ title: 'NYE', href: '/admin/collections/events/1', rest: ', in 11 days. 212 of 300 tickets sold.' })
-    const noTickets = comingUp({ events: [events[5]], tiers: [], soldByEvent: {} }, now)[0]
+    const noTickets = comingUp({ events: events.filter((e) => e.title === 'Free'), tiers: [], soldByEvent: {} }, now)[0]
     expect(nextUpLine(noTickets, now)?.rest).toBe(', in 35 days.')
     expect(nextUpLine(undefined, now)).toBeNull()
   })
