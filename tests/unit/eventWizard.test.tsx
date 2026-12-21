@@ -131,6 +131,12 @@ describe('EventWizard', () => {
 })
 
 describe('EventWizard venues', () => {
+  it("starts with the venue from a venue's Add an event here", () => {
+    render(<EventWizard djs={djs} venues={[garfs, glc]} initialVenueId={8} />)
+    expect(screen.getByRole('button', { name: "Garfinkel's" }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'The GLC' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('adds a new venue with its name, address and capacity', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 7 }), { status: 201 }))
     render(<EventWizard djs={djs} venues={[garfs]} />)

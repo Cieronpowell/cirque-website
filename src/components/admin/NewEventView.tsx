@@ -14,6 +14,9 @@ export async function NewEventView({ initPageResult, params, searchParams }: Adm
   if (!req.user) redirect('/admin/login?redirect=%2Fadmin%2Fnew-event')
   if (!isAdminUser(req.user)) redirect('/door')
   const options = await loadNewEventOptions(req.payload)
+  // ?venue=ID from a venue's "Add an event here"; ignored unless it's a venue we know.
+  const asked = Number(Array.isArray(searchParams?.venue) ? searchParams.venue[0] : searchParams?.venue)
+  const initialVenueId = options.venues.some((v) => v.id === asked) ? asked : null
 
   return (
     <DefaultTemplate
@@ -32,7 +35,7 @@ export async function NewEventView({ initPageResult, params, searchParams }: Adm
             Back to home
           </Link>
           <h1>Add an event</h1>
-          <EventWizard djs={options.djs} venues={options.venues} />
+          <EventWizard djs={options.djs} venues={options.venues} initialVenueId={initialVenueId} />
           <p className="cirque-muted">
             Prefer the full form? <Link href="/admin/collections/events/create">Open the event form</Link>.
           </p>
