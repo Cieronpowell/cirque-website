@@ -15,6 +15,7 @@ import {
   type NewEventInput,
   type TicketsInput,
 } from '@/lib/admin/newEvent'
+import { formatEventDateTime, wallTimeToIso } from '@/lib/format'
 
 type Act = { key: string; id?: number; name: string; meta?: string; link?: string }
 type TierDraft = { name: string; price: string; capacity: string }
@@ -26,7 +27,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   events: 'Pop-up',
 }
 
-const toIso = (local: string) => (local ? new Date(local).toISOString() : '')
+/** The form's times are Whistler times, whatever zone the browser is in. */
+const toIso = (local: string) => wallTimeToIso(local)
 
 /** The guided "Add an event" flow: when and where, lineup, tickets, then check and publish. */
 export function EventWizard({
@@ -449,8 +451,8 @@ export function EventWizard({
             <dd>{title}</dd>
             <dt>When</dt>
             <dd>
-              {date ? new Date(date).toLocaleString('en-CA', { dateStyle: 'full', timeStyle: 'short' }) : ''}
-              {endDate ? ` to ${new Date(endDate).toLocaleString('en-CA', { timeStyle: 'short' })}` : ''}
+              {date && toIso(date) ? formatEventDateTime(toIso(date)) : ''}
+              {endDate && toIso(endDate) ? ` to ${formatEventDateTime(toIso(endDate))}` : ''}
             </dd>
             <dt>Where</dt>
             <dd>{newVenue ? `${newVenue.name} (new)` : venues.find((v) => v.id === venueId)?.name || 'Not set yet'}</dd>

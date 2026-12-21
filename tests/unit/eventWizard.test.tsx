@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { EventWizard } from '@/components/admin/EventWizard'
+import { wallTimeToIso } from '@/lib/format'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
@@ -72,6 +73,8 @@ describe('EventWizard', () => {
     type('How many', '50')
     click('Next: Check and publish')
     expect(screen.getByText('Early bird $20 (50)')).toBeTruthy()
+    // The Check step shows the night in Whistler time.
+    expect(screen.getByText(/January 10, 2027.*10:00/)).toBeTruthy()
     click('Put it on the website')
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/collections/events/42/overview'))
@@ -85,6 +88,33 @@ describe('EventWizard', () => {
       tickets: { mode: 'tiers', tiers: [{ name: 'Early bird', price: 20, capacity: 50 }] },
       publish: true,
     })
+    // Sent as the instant of 10 p.m. in Whistler, not in the browser's zone.
+    const sent = JSON.parse(String((init as RequestInit).body)).date
+    expect(sent).toBe(wallTimeToIso('2027-01-10T22:00'))
+  })
+
+  it('reads the times as Whistler time from a browser in another zone', async () => {
+    const before = process.env.TZ
+    process.env.TZ = 'Asia/Tokyo'
+    try {
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true, id: 9 }), { status: 201 }))
+      render(<EventWizard djs={djs} venues={[garfs]} />)
+      fillStepOne()
+      click("Garfinkel's")
+      click('Next: Lineup')
+      click('Add Ringmaster Rae')
+      click('Next: Tickets')
+      fireEvent.click(screen.getByRole('radio', { name: /Not on sale yet/ }))
+      click('Next: Check and publish')
+      expect(screen.getByText(/January 10, 2027.*10:00/)).toBeTruthy()
+      click('Save as draft')
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+      const sent = JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body)).date
+      const hourInWhistler = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', hour: 'numeric', hourCycle: 'h23' }).format(new Date(sent))
+      expect(hourInWhistler).toBe('22')
+    } finally {
+      process.env.TZ = before
+    }
   })
 
   it('goes back to the step with a problem the server found', async () => {
