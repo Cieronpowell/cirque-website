@@ -49,9 +49,9 @@ export function TicketLookup({
   }
 
   return (
-    <section aria-label="Find a ticket" className="grid gap-3">
+    <section aria-label="Find a ticket" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <form
-        className="grid gap-1"
+        className="grid grid-cols-[minmax(0,1fr)] gap-1"
         onSubmit={(e) => {
           e.preventDefault()
           if (!busy) void search()
@@ -82,10 +82,10 @@ export function TicketLookup({
         {message}
       </p>
       {tickets.length > 0 && (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {tickets.map((t) => (
             <li key={t.id} className="flex items-center gap-3 rounded-xl border border-neutral-700 p-4">
-              <div className="min-w-0 flex-1 break-words">
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <div className="text-lg font-bold text-white">{t.name}</div>
                 <div className="text-base text-neutral-300">{t.tier}</div>
                 <div className="text-sm text-neutral-400">{t.email}</div>
