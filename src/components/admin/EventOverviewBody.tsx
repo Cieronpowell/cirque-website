@@ -63,8 +63,8 @@ export function EventOverviewBody({ data }: { data: Data }) {
                     <span className="cirque-muted">{[dj.resident ? 'Resident' : null, dj.basedIn].filter(Boolean).join(' · ')}</span>
                   </li>
                 ))}
-                {others.map((name) => (
-                  <li key={name}>
+                {others.map((name, i) => (
+                  <li key={`${i}-${name}`}>
                     <span>{name}</span>
                     <span className="cirque-muted">No profile yet</span>
                   </li>
@@ -80,7 +80,7 @@ export function EventOverviewBody({ data }: { data: Data }) {
             </header>
             {tiers.length === 0 ? (
               <p className="cirque-muted">
-                {event.ticketUrl ? (
+                {event.ticketUrl && /^https?:\/\//.test(event.ticketUrl) ? (
                   <>
                     Sold somewhere else: <a href={event.ticketUrl}>{event.ticketUrl}</a>
                   </>
