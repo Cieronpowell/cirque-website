@@ -1,0 +1,106 @@
+// The admin has its own layout, so it loads the site's fonts itself.
+@import url('https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Rye&display=swap');
+
+// Cirque admin look: the site's burgundy and cream instead of Payload's grey, dark by default.
+// Payload builds every surface from --color-base-*, so warming that scale re-skins the whole admin.
+
+:root {
+  --color-base-0: #fbf8f4;
+  --color-base-50: #f3ede4;
+  --color-base-100: #eae1d5;
+  --color-base-150: #e0d4c7;
+  --color-base-200: #d5c7ba;
+  --color-base-250: #c9baae;
+  --color-base-300: #bdada2;
+  --color-base-350: #b1a096;
+  --color-base-400: #a5938a;
+  --color-base-450: #9a867d;
+  --color-base-500: #8f7970;
+  --color-base-550: #826c65;
+  --color-base-600: #755f5a;
+  --color-base-650: #69524e;
+  --color-base-700: #5d4542;
+  --color-base-750: #513936;
+  --color-base-800: #452c2a;
+  --color-base-850: #38201f;
+  --color-base-900: #2a1515;
+  --color-base-950: #1b0c0d;
+  --color-base-1000: #0b0405;
+
+  --cirque-red: #c1121f;
+  --cirque-ember: #e5383b;
+  --cirque-cream: #f3e6cf;
+  --font-body: 'Josefin Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html[data-theme='dark'] {
+  // Primary buttons in circus red rather than near-white.
+  .btn--style-primary {
+    --bg-color: var(--cirque-red);
+    --color: #fff;
+    --hover-bg: var(--cirque-ember);
+    --hover-color: #fff;
+  }
+}
+
+.cirque-logo {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--theme-text);
+
+  &__name {
+    font-family: Rye, Georgia, 'Times New Roman', serif;
+    font-size: 3.25rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--cirque-cream);
+  }
+
+  &__sub {
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+}
+
+.cirque-icon {
+  display: inline-grid;
+  place-items: center;
+  // Payload's breadcrumb slot is about 18px wide, so the mark has to fit inside it.
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cirque-red);
+  color: #fff;
+  font-family: Rye, Georgia, serif;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.cirque-quicknav {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--theme-elevation-150);
+
+  &__add {
+    display: block;
+    margin-bottom: 6px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: var(--cirque-red);
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--cirque-ember);
+    }
+  }
+}

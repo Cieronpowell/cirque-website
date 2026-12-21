@@ -1,4 +1,5 @@
 import type { CollectionConfig, Where } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -10,6 +11,7 @@ export const Galleries: CollectionConfig = {
   slug: 'galleries',
   labels: { singular: 'Gallery', plural: 'Galleries' },
   admin: {
+    group: GROUPS.events,
     useAsTitle: 'title',
     defaultColumns: ['title', 'event', 'updatedAt'],
     description:

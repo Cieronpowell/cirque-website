@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -8,7 +9,7 @@ export const DEFAULT_REFUND_POLICY =
 export const TicketingSettings: GlobalConfig = {
   slug: 'ticketing-settings',
   label: 'Ticketing settings',
-  admin: { group: 'Ticketing' },
+  admin: { group: GROUPS.tickets },
   access: { read: adminOnly, update: adminOnly },
   fields: [
     {

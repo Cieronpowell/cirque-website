@@ -1,0 +1,73 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { collections } from '@/collections'
+import { AdminIcon, AdminLogo } from '@/components/admin/Brand'
+import { hasNoThemeChoice } from '@/lib/admin/theme'
+import { QUICK_NAV, QuickNav } from '@/components/admin/QuickNav'
+import { SiteSettings } from '@/globals/SiteSettings'
+import { TicketingSettings } from '@/globals/TicketingSettings'
+import { GROUPS } from '@/lib/admin/groups'
+
+const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group
+
+describe('admin menu', () => {
+  it('puts every collection and setting in a named section', () => {
+    const known = Object.values(GROUPS) as unknown[]
+    for (const c of [...collections, SiteSettings, TicketingSettings]) {
+      expect(known, `${c.slug} has no menu section`).toContain(groupOf(c))
+    }
+  })
+
+  it('shows the sections in job order, with Events & DJs first', () => {
+    const order = [...new Set(collections.map(groupOf))]
+    expect(order).toEqual([GROUPS.events, GROUPS.tickets, GROUPS.money, GROUPS.website, GROUPS.people])
+  })
+
+  it('keeps related things together', () => {
+    const slugsIn = (g: string) => collections.filter((c) => groupOf(c) === g).map((c) => c.slug)
+    expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'galleries'])
+    expect(slugsIn(GROUPS.money)).toEqual(['ledger-entries'])
+  })
+
+  it('uses plain names for photos and logins', () => {
+    const label = (slug: string) => collections.find((c) => c.slug === slug)?.labels?.plural
+    expect(label('media')).toBe('Photos & files')
+    expect(label('users')).toBe('Team logins')
+  })
+})
+
+describe('QuickNav', () => {
+  it('leads with Add an event and links the door scanner, accounts and website', () => {
+    render(<QuickNav />)
+    const links = screen.getAllByRole('link')
+    expect(links[0].textContent).toBe('+ Add an event')
+    expect(links[0].getAttribute('href')).toBe('/admin/collections/events/create')
+    for (const { href, label } of QUICK_NAV) {
+      expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href)
+    }
+    expect(QUICK_NAV.map((i) => i.href)).toEqual(expect.arrayContaining(['/door', '/admin/accounting', '/']))
+  })
+})
+
+describe('Brand', () => {
+  it('shows the Cirque name on the login screen and menu', () => {
+    render(
+      <>
+        <AdminLogo />
+        <AdminIcon />
+      </>,
+    )
+    expect(screen.getByRole('img', { name: 'Cirque Whistler' }).textContent).toContain('Cirque')
+    expect(screen.getByRole('img', { name: 'Cirque' }).textContent).toBe('C')
+  })
+})
+
+describe('default dark theme', () => {
+  it('goes dark only when the person has not picked Light or Dark', () => {
+    expect(hasNoThemeChoice('')).toBe(true)
+    expect(hasNoThemeChoice('payload-token=abc; other=1')).toBe(true)
+    expect(hasNoThemeChoice('payload-theme=light')).toBe(false)
+    expect(hasNoThemeChoice('a=1; payload-theme=dark')).toBe(false)
+  })
+})

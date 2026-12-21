@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../../lib/admin/groups'
 
 import { adminOnly } from '../../lib/ticketing/access'
 import { normalizePromoCode } from '../../lib/ticketing/promo'
@@ -7,7 +8,7 @@ export const PromoCodes: CollectionConfig = {
   slug: 'promo-codes',
   labels: { singular: 'Promo code', plural: 'Promo codes' },
   admin: {
-    group: 'Ticketing',
+    group: GROUPS.tickets,
     useAsTitle: 'code',
     defaultColumns: ['code', 'discountType', 'amount', 'maxUses', 'validUntil', 'active'],
     description: 'Discount codes fans type at checkout. Leave events and tiers blank to allow every one.',

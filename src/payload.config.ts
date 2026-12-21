@@ -9,21 +9,9 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import type { GetPlatformProxyOptions } from 'wrangler'
 
-import { Users } from './collections/Users'
-import { Media } from './collections/Media'
-import { Events } from './collections/Events'
-import { DJs } from './collections/DJs'
-import { Galleries } from './collections/Galleries'
-import { Merch } from './collections/Merch'
-import { Pages } from './collections/Pages'
-import { Subscribers } from './collections/Subscribers'
+import { collections } from './collections'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
-import { TicketTiers } from './collections/ticketing/TicketTiers'
-import { PromoCodes } from './collections/ticketing/PromoCodes'
-import { Orders } from './collections/ticketing/Orders'
-import { Tickets } from './collections/ticketing/Tickets'
-import { LedgerEntries } from './collections/ticketing/LedgerEntries'
 import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
@@ -61,10 +49,16 @@ const cloudflare =
 
 export default buildConfig({
   admin: {
-    user: Users.slug,
-    meta: { titleSuffix: ' · Cirque Admin' },
+    user: 'users',
+    meta: { titleSuffix: ' · Cirque' },
     components: {
-      afterNavLinks: ['/components/admin/TicketingNavLinks#TicketingNavLinks'],
+      // Dark by default; anyone can still pick Light under Account → Theme.
+      providers: ['/components/admin/DefaultDarkTheme#DefaultDarkTheme'],
+      graphics: {
+        Logo: '/components/admin/Brand#AdminLogo',
+        Icon: '/components/admin/Brand#AdminIcon',
+      },
+      beforeNavLinks: ['/components/admin/QuickNav#QuickNav'],
       views: {
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
       },
@@ -79,22 +73,7 @@ export default buildConfig({
     // InvalidConfiguration. 100,000 is the highest count Payload supports that Workers allow.
     passwordHashIterations: 100000,
   },
-  collections: [
-    Events,
-    DJs,
-    Pages,
-    Galleries,
-    Merch,
-    Subscribers,
-    Media,
-    Users,
-    // Ticketing and accounting
-    TicketTiers,
-    PromoCodes,
-    Orders,
-    Tickets,
-    LedgerEntries,
-  ],
+  collections,
   globals: [SiteSettings, TicketingSettings],
   endpoints: [...ticketingEndpoints, ...galleryEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.

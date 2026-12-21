@@ -69,37 +69,46 @@ export interface Config {
   collections: {
     events: Event;
     djs: Dj;
-    pages: Page;
     galleries: Gallery;
-    merch: Merch;
-    subscribers: Subscriber;
-    media: Media;
-    users: User;
     'ticket-tiers': TicketTier;
     'promo-codes': PromoCode;
     orders: Order;
     tickets: Ticket;
     'ledger-entries': LedgerEntry;
+    pages: Page;
+    merch: Merch;
+    media: Media;
+    subscribers: Subscriber;
+    users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    events: {
+      ticketTiers: 'ticket-tiers';
+      gallery: 'galleries';
+      money: 'ledger-entries';
+    };
+    djs: {
+      events: 'events';
+    };
+  };
   collectionsSelect: {
     events: EventsSelect<false> | EventsSelect<true>;
     djs: DjsSelect<false> | DjsSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
     galleries: GalleriesSelect<false> | GalleriesSelect<true>;
-    merch: MerchSelect<false> | MerchSelect<true>;
-    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
     'ticket-tiers': TicketTiersSelect<false> | TicketTiersSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     tickets: TicketsSelect<false> | TicketsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    merch: MerchSelect<false> | MerchSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -153,17 +162,24 @@ export interface UserAuthOperations {
  */
 export interface Event {
   id: number;
-  title: string;
   /**
    * Used in the URL. Leave blank to generate it.
    */
   slug?: string | null;
+  /**
+   * Pin to the homepage Upcoming row.
+   */
+  featured?: boolean | null;
+  title: string;
   date: string;
   endDate?: string | null;
   venue?: string | null;
   city?: string | null;
   category: 'club-nights' | 'festival' | 'promotions' | 'events';
   image?: (number | null) | Media;
+  /**
+   * One or two lines shown on event cards.
+   */
   summary?: string | null;
   description?: {
     root: {
@@ -181,7 +197,7 @@ export interface Event {
     [k: string]: unknown;
   } | null;
   /**
-   * Pick DJs from the DJs list, in set order. Each links to their profile.
+   * In set order. Each one links to their profile on the site.
    */
   djs?: (number | Dj)[] | null;
   /**
@@ -193,11 +209,28 @@ export interface Event {
         id?: string | null;
       }[]
     | null;
+  ticketTiers?: {
+    docs?: (number | TicketTier)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   ticketUrl?: string | null;
   /**
-   * Pin to the homepage Upcoming row.
+   * Made automatically once the event has ended. Open it to add photos.
    */
-  featured?: boolean | null;
+  gallery?: {
+    docs?: (number | Gallery)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Artist fees, venue costs, door takings and anything else for this event.
+   */
+  money?: {
+    docs?: (number | LedgerEntry)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -281,134 +314,13 @@ export interface Dj {
     residentAdvisor?: string | null;
     website?: string | null;
   };
+  events?: {
+    docs?: (number | Event)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
-}
-/**
- * Simple content pages. The page with slug "about" is the About page.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
-  id: number;
-  title: string;
-  /**
-   * Used in the URL. Leave blank to generate it.
-   */
-  slug?: string | null;
-  intro?: string | null;
-  heroImage?: (number | null) | Media;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Photo galleries. One is created automatically for each published event once it has ended: open it and add photos. A gallery shows on the Gallery page and at the bottom of its event page once it has photos.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "galleries".
- */
-export interface Gallery {
-  id: number;
-  title: string;
-  /**
-   * The event these photos are from. Each event has one gallery.
-   */
-  event?: (number | null) | Event;
-  /**
-   * Shown on the Gallery page. Leave empty to use the first photo.
-   */
-  cover?: (number | null) | Media;
-  photographer?: string | null;
-  photos?:
-    | {
-        image: number | Media;
-        caption?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Products shown on the Merch page. Link each one to where it can be bought.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "merch".
- */
-export interface Merch {
-  id: number;
-  name: string;
-  /**
-   * CAD
-   */
-  price?: number | null;
-  available?: boolean | null;
-  image?: (number | null) | Media;
-  description?: string | null;
-  sizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size')[] | null;
-  buyUrl?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * People who joined the mailing list from the site. Export with the list view.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscribers".
- */
-export interface Subscriber {
-  id: number;
-  email: string;
-  name?: string | null;
-  source?: ('homepage' | 'signup-page' | 'admin') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Admin logins. Door staff logins can only use the door scanner at /door.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  role?: ('admin' | 'door') | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
 }
 /**
  * Prices and quantities for each event (Early bird, Tier 1, Door...). An event sells tickets on the site once it has an active tier.
@@ -451,6 +363,74 @@ export interface TicketTier {
    * Untick to hide this tier from the site.
    */
   active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Photo galleries. One is created automatically for each published event once it has ended: open it and add photos. A gallery shows on the Gallery page and at the bottom of its event page once it has photos.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "galleries".
+ */
+export interface Gallery {
+  id: number;
+  title: string;
+  /**
+   * The event these photos are from. Each event has one gallery.
+   */
+  event?: (number | null) | Event;
+  /**
+   * Shown on the Gallery page. Leave empty to use the first photo.
+   */
+  cover?: (number | null) | Media;
+  photographer?: string | null;
+  photos?:
+    | {
+        image: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Everything that is not an online ticket sale: artist fees, venue, door takings and so on. Online ticket sales are counted automatically.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ledger-entries".
+ */
+export interface LedgerEntry {
+  id: number;
+  type: 'expense' | 'income';
+  date: string;
+  category:
+    | 'artists'
+    | 'venue'
+    | 'production'
+    | 'marketing'
+    | 'staff'
+    | 'travel'
+    | 'door-sales'
+    | 'bar-merch'
+    | 'sponsorship'
+    | 'other';
+  description: string;
+  /**
+   * CAD, including any GST
+   */
+  amount: number;
+  /**
+   * GST part of the amount, if any
+   */
+  gst?: number | null;
+  party?: string | null;
+  /**
+   * Leave blank for general costs (e.g. software, insurance).
+   */
+  event?: (number | null) | Event;
+  receipt?: (number | null) | Media;
+  notes?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -564,42 +544,100 @@ export interface Ticket {
   createdAt: string;
 }
 /**
- * Everything that is not an online ticket sale: artist fees, venue, door takings and so on. Online ticket sales are counted automatically.
+ * Admin logins. Door staff logins can only use the door scanner at /door.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ledger-entries".
+ * via the `definition` "users".
  */
-export interface LedgerEntry {
+export interface User {
   id: number;
-  type: 'expense' | 'income';
-  date: string;
-  category:
-    | 'artists'
-    | 'venue'
-    | 'production'
-    | 'marketing'
-    | 'staff'
-    | 'travel'
-    | 'door-sales'
-    | 'bar-merch'
-    | 'sponsorship'
-    | 'other';
-  description: string;
+  role?: ('admin' | 'door') | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Simple content pages. The page with slug "about" is the About page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
   /**
-   * CAD, including any GST
+   * Used in the URL. Leave blank to generate it.
    */
-  amount: number;
+  slug?: string | null;
+  intro?: string | null;
+  heroImage?: (number | null) | Media;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Products shown on the Merch page. Link each one to where it can be bought.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch".
+ */
+export interface Merch {
+  id: number;
+  name: string;
   /**
-   * GST part of the amount, if any
+   * CAD
    */
-  gst?: number | null;
-  party?: string | null;
-  /**
-   * Leave blank for general costs (e.g. software, insurance).
-   */
-  event?: (number | null) | Event;
-  receipt?: (number | null) | Media;
-  notes?: string | null;
+  price?: number | null;
+  available?: boolean | null;
+  image?: (number | null) | Media;
+  description?: string | null;
+  sizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size')[] | null;
+  buyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * People who joined the mailing list from the site. Export with the list view.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  name?: string | null;
+  source?: ('homepage' | 'signup-page' | 'admin') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -636,28 +674,8 @@ export interface PayloadLockedDocument {
         value: number | Dj;
       } | null)
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
         relationTo: 'galleries';
         value: number | Gallery;
-      } | null)
-    | ({
-        relationTo: 'merch';
-        value: number | Merch;
-      } | null)
-    | ({
-        relationTo: 'subscribers';
-        value: number | Subscriber;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'users';
-        value: number | User;
       } | null)
     | ({
         relationTo: 'ticket-tiers';
@@ -678,6 +696,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ledger-entries';
         value: number | LedgerEntry;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'merch';
+        value: number | Merch;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -726,8 +764,9 @@ export interface PayloadMigration {
  * via the `definition` "events_select".
  */
 export interface EventsSelect<T extends boolean = true> {
-  title?: T;
   slug?: T;
+  featured?: T;
+  title?: T;
   date?: T;
   endDate?: T;
   venue?: T;
@@ -743,8 +782,10 @@ export interface EventsSelect<T extends boolean = true> {
         name?: T;
         id?: T;
       };
+  ticketTiers?: T;
   ticketUrl?: T;
-  featured?: T;
+  gallery?: T;
+  money?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -772,22 +813,9 @@ export interface DjsSelect<T extends boolean = true> {
         residentAdvisor?: T;
         website?: T;
       };
+  events?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
- */
-export interface PagesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  intro?: T;
-  heroImage?: T;
-  content?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -807,76 +835,6 @@ export interface GalleriesSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "merch_select".
- */
-export interface MerchSelect<T extends boolean = true> {
-  name?: T;
-  price?: T;
-  available?: T;
-  image?: T;
-  description?: T;
-  sizes?: T;
-  buyUrl?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscribers_select".
- */
-export interface SubscribersSelect<T extends boolean = true> {
-  email?: T;
-  name?: T;
-  source?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  djs?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  role?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1001,6 +959,90 @@ export interface LedgerEntriesSelect<T extends boolean = true> {
   notes?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  intro?: T;
+  heroImage?: T;
+  content?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch_select".
+ */
+export interface MerchSelect<T extends boolean = true> {
+  name?: T;
+  price?: T;
+  available?: T;
+  image?: T;
+  description?: T;
+  sizes?: T;
+  buyUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  djs?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  name?: T;
+  source?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  role?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

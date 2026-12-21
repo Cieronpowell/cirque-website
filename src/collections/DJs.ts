@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
@@ -10,6 +11,7 @@ export const DJs: CollectionConfig = {
   slug: 'djs',
   labels: { singular: 'DJ', plural: 'DJs' },
   admin: {
+    group: GROUPS.events,
     useAsTitle: 'name',
     defaultColumns: ['name', 'genres', 'resident', 'updatedAt'],
     description: 'DJ profiles. Each one gets its own page and appears on the DJs page. Add them to an event under Lineup.',
@@ -51,6 +53,14 @@ export const DJs: CollectionConfig = {
         label,
         validate: validateUrl,
       })),
+    },
+    {
+      name: 'events',
+      type: 'join',
+      collection: 'events',
+      on: 'djs',
+      label: 'Events they play',
+      admin: { defaultColumns: ['title', 'date', '_status'] },
     },
   ],
 }

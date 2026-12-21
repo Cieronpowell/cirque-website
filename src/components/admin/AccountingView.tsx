@@ -35,7 +35,7 @@ export async function AccountingView({ initPageResult, params, searchParams }: A
         <h1 style={{ margin: '24px 0 8px' }}>Accounts</h1>
         <p style={{ marginBottom: 16, maxWidth: 760 }}>
           Online ticket sales are counted automatically. Add artist fees, venue costs, door takings and other items under
-          Accounting → Income and expenses. Profit leaves out GST, which is shown separately. Amounts are CAD.
+          Money → Income and expenses. Profit leaves out GST, which is shown separately. Amounts are CAD.
         </p>
 
         <form method="get" style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap', marginBottom: 16 }}>

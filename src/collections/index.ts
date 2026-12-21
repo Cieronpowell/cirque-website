@@ -1,0 +1,32 @@
+import type { CollectionConfig } from 'payload'
+
+import { DJs } from './DJs'
+import { Events } from './Events'
+import { Galleries } from './Galleries'
+import { Media } from './Media'
+import { Merch } from './Merch'
+import { Pages } from './Pages'
+import { Subscribers } from './Subscribers'
+import { Users } from './Users'
+import { LedgerEntries } from './ticketing/LedgerEntries'
+import { Orders } from './ticketing/Orders'
+import { PromoCodes } from './ticketing/PromoCodes'
+import { TicketTiers } from './ticketing/TicketTiers'
+import { Tickets } from './ticketing/Tickets'
+
+/** Order sets the admin menu: Events & DJs, Tickets & sales, Money, Website, People. */
+export const collections: CollectionConfig[] = [
+  Events,
+  DJs,
+  Galleries,
+  TicketTiers,
+  PromoCodes,
+  Orders,
+  Tickets,
+  LedgerEntries,
+  Pages,
+  Merch,
+  Media,
+  Subscribers,
+  Users,
+]

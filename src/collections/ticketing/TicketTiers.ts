@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { GROUPS } from '../../lib/admin/groups'
 
 import { adminOnly, isAdminUser } from '../../lib/ticketing/access'
 
@@ -6,7 +7,7 @@ export const TicketTiers: CollectionConfig = {
   slug: 'ticket-tiers',
   labels: { singular: 'Ticket tier', plural: 'Ticket tiers' },
   admin: {
-    group: 'Ticketing',
+    group: GROUPS.tickets,
     useAsTitle: 'name',
     defaultColumns: ['name', 'event', 'price', 'capacity', 'salesStart', 'active'],
     description:
