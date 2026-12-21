@@ -224,7 +224,9 @@ test.describe('Public site', () => {
   test('unknown pages show the custom 404', async ({ page }) => {
     const res = await page.goto('/no-such-page')
     expect(res?.status()).toBe(404)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Lost in the Tent/i)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
+    await page.getByRole('link', { name: 'See upcoming shows' }).click()
+    await expect(page).toHaveURL('/events')
   })
 
   test('mobile menu opens and navigates', async ({ page }) => {
