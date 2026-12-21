@@ -64,6 +64,9 @@ export const WORKER_SECRETS = [
   { name: 'SQUARE_APPLICATION_ID', required: false },
   { name: 'SQUARE_WEBHOOK_SIGNATURE_KEY', required: false },
   { name: 'RESEND_API_KEY', required: false },
+  // Apple Wallet passes (docs/ticketing.md). Not offered to fans until both are set.
+  { name: 'APPLE_PASS_CERT', required: false },
+  { name: 'APPLE_PASS_KEY', required: false },
 ]
 
 /**
