@@ -157,6 +157,10 @@
   .animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase,
   .animate-spin-slow, .animate-ticker { animation: none; }
 }
+/* "Pause motion" (MotionToggle) does the same for anyone. */
+html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase, .animate-spin-slow, .animate-ticker) {
+  animation: none;
+}
 
 /* The phone buy bar is fixed to the bottom of event pages: keep it off the last lines of the page. */
 @media (width < 48rem) {

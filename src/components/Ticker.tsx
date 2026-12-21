@@ -1,3 +1,5 @@
+import { MotionToggle } from './MotionToggle'
+
 /**
  * Red scrolling news band (design 1b). The items are printed twice so the loop is seamless;
  * the second copy is hidden from screen readers, and the list stays readable when motion is
@@ -17,6 +19,7 @@ export function Ticker({ items, label = 'News' }: { items: string[]; label?: str
         {row(false)}
         {row(true)}
       </ul>
+      <MotionToggle className="absolute inset-y-0 right-0 bg-oxblood px-3 font-bold text-cream underline" />
     </section>
   )
 }
