@@ -59,13 +59,18 @@ describe('HomeView', () => {
     expect(within(rows[1]).getByText('On sale')).toBeTruthy()
     expect(within(rows[2]).getByText('No lineup yet')).toBeTruthy()
     expect(within(rows[2]).getByText('Draft')).toBeTruthy()
+    expect(within(rows[2]).getByText('No tickets yet')).toBeTruthy()
 
     const month = screen.getByTestId('home-month')
     expect(month.textContent).toContain('40')
     expect(month.textContent).toContain('$1,234.56')
     expect(month.textContent).toContain('7')
-    expect(screen.getByRole('heading', { name: 'This month · December' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Everything else' })).toBeTruthy()
+    expect(month.textContent).toContain('Tickets sold · December')
+    expect(month.textContent).toContain('New newsletter signups')
+    expect(screen.getByRole('heading', { name: 'This month' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Profit so far: -\$50\.00/ }).getAttribute('href')).toBe('/admin/accounting')
+    // The mockup has no second list of collections under Home.
+    expect(screen.queryByText('Everything else')).toBeNull()
   })
 
   it('handles an empty calendar', () => {

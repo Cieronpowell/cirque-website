@@ -47,7 +47,7 @@ html[data-theme='dark'] {
   color: var(--theme-text);
 
   &__name {
-    font-family: Rye, Georgia, 'Times New Roman', serif;
+    font-family: var(--cirque-display, Rye), Georgia, 'Times New Roman', serif;
     font-size: 3.25rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -71,7 +71,7 @@ html[data-theme='dark'] {
   border-radius: 50%;
   background: var(--cirque-red);
   color: #fff;
-  font-family: Rye, Georgia, serif;
+  font-family: var(--cirque-display, Rye), Georgia, serif;
   font-size: 18px;
   line-height: 1;
 }
@@ -106,7 +106,9 @@ html[data-theme='dark'] {
   display: flex;
   flex-direction: column;
   gap: 36px;
-  padding: 12px 0 8px;
+  max-width: 1100px;
+  padding: 12px 0 56px;
+  font-family: var(--font-body);
   color: var(--theme-text);
 
   a {
@@ -125,7 +127,7 @@ html[data-theme='dark'] {
 
   &__hello {
     margin: 6px 0 0;
-    font-family: Rye, Georgia, serif;
+    font-family: var(--cirque-display, Rye), Georgia, serif;
     font-weight: 400;
     font-size: 40px;
     line-height: 1.1;
@@ -245,11 +247,13 @@ html[data-theme='dark'] {
     overflow-x: auto;
     border-radius: 14px;
     border: 1px solid var(--theme-elevation-200);
+    background: #221011;
   }
 
   &__table {
     width: 100%;
-    min-width: 820px;
+    min-width: 860px;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 14px;
 
@@ -298,7 +302,7 @@ html[data-theme='dark'] {
 
   &__bar {
     display: block;
-    width: 140px;
+    width: 100%;
     height: 6px;
     margin-bottom: 4px;
     border-radius: 3px;
@@ -331,6 +335,10 @@ html[data-theme='dark'] {
     }
   }
 
+  &__table td:last-child {
+    white-space: nowrap;
+  }
+
   &__stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -341,6 +349,7 @@ html[data-theme='dark'] {
     padding: 18px;
     border-radius: 14px;
     border: 1px solid var(--theme-elevation-200);
+    text-decoration: none;
 
     p {
       margin: 0;
@@ -360,7 +369,24 @@ html[data-theme='dark'] {
     }
   }
 
-  &__rest {
-    margin-top: 4px;
+  a.cirque-home__stat:hover,
+  a.cirque-home__stat:focus-visible {
+    border-color: var(--cirque-red);
   }
+
+  &__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+// The mockup's Home is the whole dashboard; the menu already lists every collection, so
+// Payload's own dashboard cards are hidden under it.
+.gutter.dashboard .modular-dashboard {
+  // Payload sets display: flex inline on this element.
+  display: none !important;
 }

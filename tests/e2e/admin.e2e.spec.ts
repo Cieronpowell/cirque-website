@@ -61,9 +61,13 @@ test.describe('Admin panel', () => {
     await expect(row).toContainText('Draft')
 
     await expect(page.getByTestId('home-month')).toContainText('Tickets sold')
-    // Payload's own cards stay below.
-    await expect(page.getByRole('heading', { name: 'Everything else' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Events', exact: true }).first()).toBeVisible()
+    await expect(page.getByTestId('home-month')).toContainText('New newsletter signups')
+    // As in the mockup, Payload's own dashboard cards don't repeat the menu under Home.
+    await expect(page.locator('.modular-dashboard')).toBeHidden()
+    // The site's fonts are loaded in the admin.
+    await expect
+      .poll(() => page.evaluate(() => document.fonts.check('40px "Rye"') || [...document.fonts].some((f) => /Rye/.test(f.family) && f.status === 'loaded')))
+      .toBe(true)
 
     await row.getByRole('link', { name: title }).click()
     await page.waitForURL(new RegExp(`/admin/collections/events/${id}$`))

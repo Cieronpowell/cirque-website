@@ -17,7 +17,8 @@ import { formatCents } from '@/lib/ticketing/money'
 type Props = { payload: Payload; user?: { email?: string | null; role?: string | null } | null }
 
 /**
- * The admin Home screen, above Payload's own dashboard cards (admin.components.beforeDashboard).
+ * The admin Home screen, laid out as the approved mockup (admin.components.beforeDashboard).
+ * Payload's own dashboard cards are hidden under it in custom.scss: the menu lists everything.
  * Admins only: door staff can't open the admin, and this renders nothing for them anyway.
  */
 export async function AdminHome({ payload, user }: Props) {
@@ -101,6 +102,14 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
         ) : (
           <div className="cirque-home__table-wrap">
             <table className="cirque-home__table">
+              <colgroup>
+                <col style={{ width: 96 }} />
+                <col style={{ width: '26%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: 170 }} />
+                <col style={{ width: 180 }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Date</th>
@@ -142,7 +151,7 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
                             </span>
                           </>
                         ) : (
-                          <span className="cirque-home__dim">—</span>
+                          <span className="cirque-home__dim">No tickets yet</span>
                         )}
                       </td>
                       <td>
@@ -157,31 +166,31 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
         )}
       </section>
 
-      <section aria-labelledby="home-month" className="cirque-home__section">
-        <div className="cirque-home__row-head">
-          <h2 id="home-month" className="cirque-home__label">
-            This month · {m.name}
-          </h2>
-          <Link href="/admin/accounting">Accounts</Link>
-        </div>
-        <div className="cirque-home__stats" data-testid="home-month">
-          <Stat label="Tickets sold" value={String(m.ticketsSold)} />
-          <Stat label="Ticket sales" value={formatCents(m.ticketSales)} />
-          <Stat label="Profit so far" value={formatCents(m.profit)} />
-          <Stat label="Newsletter signups" value={String(m.signups)} />
-        </div>
+      <section aria-labelledby="home-month" className="cirque-home__stats" data-testid="home-month">
+        <h2 id="home-month" className="cirque-home__sr-only">
+          This month
+        </h2>
+        <Stat label={`Tickets sold · ${m.name}`} value={String(m.ticketsSold)} />
+        <Stat label="Ticket sales" value={formatCents(m.ticketSales)} />
+        <Stat label="Profit so far" value={formatCents(m.profit)} href="/admin/accounting" />
+        <Stat label="New newsletter signups" value={String(m.signups)} />
       </section>
-
-      <h2 className="cirque-home__label cirque-home__rest">Everything else</h2>
     </div>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="cirque-home__stat">
+function Stat({ label, value, href }: { label: string; value: string; href?: string }) {
+  const body = (
+    <>
       <p>{label}</p>
       <p>{value}</p>
-    </div>
+    </>
+  )
+  return href ? (
+    <Link href={href} className="cirque-home__stat" aria-label={`${label}: ${value}. Open the accounts`}>
+      {body}
+    </Link>
+  ) : (
+    <div className="cirque-home__stat">{body}</div>
   )
 }

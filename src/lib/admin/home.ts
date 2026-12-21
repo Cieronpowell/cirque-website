@@ -20,8 +20,8 @@ export const HOME_ACTIONS: HomeAction[] = [
     text: 'Date, venue, lineup and tickets',
     primary: true,
   },
-  { href: '/admin/collections/djs/create', title: 'Add a DJ', text: 'Profile, photo and links, then add them to a lineup' },
-  { href: '/admin/collections/galleries', title: 'Upload photos', text: "Pick the night's gallery and drop in the photos" },
+  { href: '/admin/collections/djs/create', title: 'Add a DJ', text: 'Profile, photo, links, then add them to a lineup' },
+  { href: '/admin/collections/galleries', title: 'Upload photos', text: 'Pick the night, drop in the photos' },
   {
     href: '/admin/collections/ledger-entries/create',
     title: 'Log a cost or takings',
@@ -176,7 +176,7 @@ export function needsYou(
     if (!g || !(g.photos?.length ?? 0)) {
       items.push({
         kind: 'Photos',
-        text: `${e.title} (${shortDate(e.date)}) has ended. Its gallery has no photos.`,
+        text: `${e.title} (${shortDate(e.date)}) has ended. Its gallery is empty.`,
         href: g ? `/admin/collections/galleries/${g.id}` : eventHref(e.id),
         action: 'Add photos',
       })

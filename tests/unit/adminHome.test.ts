@@ -130,7 +130,7 @@ describe('needsYou', () => {
     expect(items).toEqual([
       {
         kind: 'Photos',
-        text: 'Winter Opening (Dec 6) has ended. Its gallery has no photos.',
+        text: 'Winter Opening (Dec 6) has ended. Its gallery is empty.',
         href: '/admin/collections/galleries/60',
         action: 'Add photos',
       },
