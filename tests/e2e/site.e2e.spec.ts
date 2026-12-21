@@ -265,6 +265,9 @@ test.describe('Public site', () => {
     const bar = page.getByTestId('buy-bar')
     await expect(bar).toBeInViewport()
     await expect(bar.getByRole('link', { name: /Get tickets/ })).toHaveAttribute('href', 'https://example.com/tickets')
+    // The fixed bar never sits over the end of the page.
+    const footerPad = await page.locator('footer').evaluate((f) => parseFloat(getComputedStyle(f).paddingBottom))
+    expect(footerPad).toBeGreaterThanOrEqual(90)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
   })

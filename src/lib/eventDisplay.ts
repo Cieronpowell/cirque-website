@@ -24,11 +24,16 @@ type TierLike = { name: string; price: number; state: TierState }
 export function currentTier(tiers: TierLike[]): { name: string; price: number } | 'sold-out' | null {
   const open = tiers.find((t) => t.state === 'on-sale')
   if (open) return { name: open.name, price: open.price }
-  if (tiers.length && tiers.every((t) => t.state === 'sold-out' || t.state === 'ended')) return 'sold-out'
+  // Sold out only if something actually sold out; tiers that simply stopped selling are not.
+  const done = tiers.every((t) => t.state === 'sold-out' || t.state === 'ended')
+  if (tiers.length && done && tiers.some((t) => t.state === 'sold-out')) return 'sold-out'
   return null
 }
 
-/** True once an event's start time has passed. */
-export function isPastEvent(date: string, now = new Date()) {
-  return new Date(date).getTime() < now.getTime()
+/** Hours after the start that a night is treated as still on (nights run late). */
+export const NIGHT_LENGTH_HOURS = 6
+
+/** True once the night is over: its start time plus NIGHT_LENGTH_HOURS has passed. */
+export function isEventOver(date: string, now = new Date()) {
+  return new Date(date).getTime() + NIGHT_LENGTH_HOURS * 3_600_000 < now.getTime()
 }

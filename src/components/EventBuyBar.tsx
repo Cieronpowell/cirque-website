@@ -21,12 +21,11 @@ export function EventBuyBar({ tier, ticketUrl }: Props) {
   return (
     <div
       data-testid="buy-bar"
+      data-buy-bar
       className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t-2 border-circus bg-ink/95 px-4 py-3 md:hidden"
     >
       <span className={`tracked truncate text-xs font-bold ${soldOut ? 'text-dust' : 'text-cream'}`}>{label}</span>
-      {soldOut ? (
-        <span className="stamp -rotate-3 shrink-0 text-ember">No tickets left</span>
-      ) : external ? (
+      {soldOut ? null : external ? (
         <a
           href={ticketUrl!}
           target="_blank"

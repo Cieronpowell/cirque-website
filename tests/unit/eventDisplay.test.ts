@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { currentTier, groupByMonth, isPastEvent } from '@/lib/eventDisplay'
+import { currentTier, groupByMonth, isEventOver } from '@/lib/eventDisplay'
 
 describe('groupByMonth', () => {
   it('groups by the Whistler date, not the UTC one', () => {
@@ -33,6 +33,8 @@ describe('currentTier', () => {
   })
   it('says sold out when every tier is gone', () => {
     expect(currentTier([{ name: 'Early bird', price: 20, state: 'sold-out' }, { name: 'Door', price: 30, state: 'ended' }])).toBe('sold-out')
+    // Sales simply closed (e.g. at doors) is not "sold out".
+    expect(currentTier([{ name: 'Door', price: 30, state: 'ended' }])).toBeNull()
   })
   it('has nothing to show before tickets go on sale', () => {
     expect(currentTier([{ name: 'Early bird', price: 20, state: 'not-yet' }])).toBeNull()
@@ -40,10 +42,11 @@ describe('currentTier', () => {
   })
 })
 
-describe('isPastEvent', () => {
-  it('is true only once the start time has passed', () => {
+describe('isEventOver', () => {
+  it('keeps the night on for six hours after the start', () => {
     const now = new Date('2026-12-21T12:00:00Z')
-    expect(isPastEvent('2026-12-21T11:59:00Z', now)).toBe(true)
-    expect(isPastEvent('2026-12-21T12:01:00Z', now)).toBe(false)
+    expect(isEventOver('2026-12-21T05:59:00Z', now)).toBe(true)
+    expect(isEventOver('2026-12-21T06:01:00Z', now)).toBe(false)
+    expect(isEventOver('2026-12-21T11:00:00Z', now)).toBe(false)
   })
 })
