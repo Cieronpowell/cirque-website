@@ -4,6 +4,7 @@ import * as migration_20261220_041111_djs from './20261220_041111_djs';
 import * as migration_20261220_051002_media_dj_tags from './20261220_051002_media_dj_tags';
 import * as migration_20261220_052638_galleries from './20261220_052638_galleries';
 import * as migration_20261220_071000_galleries_after_event from './20261220_071000_galleries_after_event';
+import * as migration_20261221_032621_venues from './20261221_032621_venues';
 
 export const migrations = [
   {
@@ -29,11 +30,16 @@ export const migrations = [
   {
     up: migration_20261220_052638_galleries.up,
     down: migration_20261220_052638_galleries.down,
-    name: '20261220_052638_galleries'
+    name: '20261220_052638_galleries',
   },
   {
     up: migration_20261220_071000_galleries_after_event.up,
     down: migration_20261220_071000_galleries_after_event.down,
-    name: '20261220_071000_galleries_after_event'
+    name: '20261220_071000_galleries_after_event',
+  },
+  {
+    up: migration_20261221_032621_venues.up,
+    down: migration_20261221_032621_venues.down,
+    name: '20261221_032621_venues'
   },
 ];

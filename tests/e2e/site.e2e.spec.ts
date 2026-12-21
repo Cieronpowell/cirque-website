@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { cleanupContent, e2eDJs, e2eEvents, e2ePastEvent, e2ePhoto, findSubscriber, seedContent } from '../helpers/seedContent'
+import { cleanupContent, e2eDJs, e2eEvents, e2ePastEvent, e2ePhoto, e2eVenues, findSubscriber, seedContent } from '../helpers/seedContent'
 
 test.describe('Public site', () => {
   test.beforeAll(async () => {
@@ -154,6 +154,43 @@ test.describe('Public site', () => {
     await expect(lineup.getByText('DJ Ringmaster')).toBeVisible()
     await lineup.getByRole('link', { name: new RegExp(e2eDJs[0].name) }).click()
     await expect(page).toHaveURL(`/djs/${e2eDJs[0].slug}`)
+  })
+
+  test('event cards and the event page show the venue, which links to its own page', async ({ page }) => {
+    const venue = e2eVenues[0]
+    await page.goto('/events')
+    await expect(page.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toContainText(`${venue.name} • ${venue.city}`)
+
+    await page.goto(`/events/${e2eEvents[0].slug}`)
+    const details = page.getByTestId('venue-details')
+    await expect(details).toContainText(venue.address!)
+    await expect(details.getByRole('link', { name: /get directions/i })).toHaveAttribute('href', /google\.com\/maps/)
+    await details.getByRole('link', { name: venue.name }).click()
+    await expect(page).toHaveURL(`/venues/${venue.slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(venue.name)
+  })
+
+  test('venue page lists what is on there and what was, and never shows team notes', async ({ page }) => {
+    const venue = e2eVenues[0]
+    await page.goto(`/venues/${venue.slug}`)
+    await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible()
+    await expect(page.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toBeVisible()
+    const previous = page.locator('section', { has: page.getByRole('heading', { name: 'Previous events' }) })
+    await expect(previous.getByTestId('event-card').filter({ hasText: e2ePastEvent.title })).toBeVisible()
+    // Other venues' events and drafts stay off.
+    await expect(page.getByText(e2eEvents[2].title)).toHaveCount(0)
+    await expect(page.getByText(venue.teamNotes!.contact)).toHaveCount(0)
+  })
+
+  test('an event without a venue has no venue box', async ({ page }) => {
+    await page.goto(`/events/${e2eEvents[1].slug}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e2eEvents[1].title)
+    await expect(page.getByTestId('venue-details')).toHaveCount(0)
+  })
+
+  test('unknown venues are a 404', async ({ page }) => {
+    const res = await page.goto('/venues/e2e-nowhere')
+    expect(res?.status()).toBe(404)
   })
 
   test('unknown DJs are a 404', async ({ page }) => {

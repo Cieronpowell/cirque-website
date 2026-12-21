@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { collections } from '@/collections'
 import { AdminIcon, AdminLogo } from '@/components/admin/Brand'
+import { hasNoThemeChoice } from '@/lib/admin/theme'
 import { QUICK_NAV, QuickNav } from '@/components/admin/QuickNav'
 import { SiteSettings } from '@/globals/SiteSettings'
 import { TicketingSettings } from '@/globals/TicketingSettings'
@@ -25,7 +26,7 @@ describe('admin menu', () => {
 
   it('keeps related things together', () => {
     const slugsIn = (g: string) => collections.filter((c) => groupOf(c) === g).map((c) => c.slug)
-    expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'galleries'])
+    expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'venues', 'galleries'])
     expect(slugsIn(GROUPS.money)).toEqual(['ledger-entries'])
   })
 
@@ -57,7 +58,16 @@ describe('Brand', () => {
         <AdminIcon />
       </>,
     )
-    expect(screen.getByLabelText('Cirque Whistler').textContent).toContain('Cirque')
-    expect(screen.getByLabelText('Cirque').textContent).toBe('C')
+    expect(screen.getByRole('img', { name: 'Cirque Whistler' }).textContent).toContain('Cirque')
+    expect(screen.getByRole('img', { name: 'Cirque' }).textContent).toBe('C')
+  })
+})
+
+describe('default dark theme', () => {
+  it('goes dark only when the person has not picked Light or Dark', () => {
+    expect(hasNoThemeChoice('')).toBe(true)
+    expect(hasNoThemeChoice('payload-token=abc; other=1')).toBe(true)
+    expect(hasNoThemeChoice('payload-theme=light')).toBe(false)
+    expect(hasNoThemeChoice('a=1; payload-theme=dark')).toBe(false)
   })
 })

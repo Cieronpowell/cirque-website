@@ -76,6 +76,7 @@ async function cleanup() {
   }
   await payload.delete({ collection: 'promo-codes', where: { code: { like: 'INT' } } })
   await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
+  await payload.delete({ collection: 'venues', where: { name: { contains: tag } } })
   await payload.delete({ collection: 'users', where: { email: { contains: tag } } })
 }
 
@@ -95,9 +96,10 @@ describe('ticketing', () => {
     vi.mocked(payload.sendEmail).mockClear()
     await cleanup()
     staff = await payload.create({ collection: 'users', data: { email: `door-${tag}@example.com`, password: 'pw-123456' } })
+    const venue = await payload.create({ collection: 'venues', data: { name: `Big Top ${tag}`, city: 'Pemberton' } })
     event = await payload.create({
       collection: 'events',
-      data: { title: `Night Circus ${tag}`, date: inDays(10), category: 'club-nights', _status: 'published' },
+      data: { title: `Night Circus ${tag}`, date: inDays(10), category: 'club-nights', venue: venue.id, _status: 'published' },
     })
     early = await payload.create({
       collection: 'ticket-tiers',
@@ -383,7 +385,10 @@ describe('ticketing', () => {
       expect(after.emailSentAt).toBeTruthy()
       const tickets = await orderTickets(payload, order.id)
       expect(tickets.map((t) => t.status)).toEqual(['valid', 'valid'])
-      expect(vi.mocked(payload.sendEmail).mock.calls.filter((c) => (c[0] as { to: string }).to.includes(tag))).toHaveLength(1)
+      const sent = vi.mocked(payload.sendEmail).mock.calls.filter((c) => (c[0] as { to: string }).to.includes(tag))
+      expect(sent).toHaveLength(1)
+      // The email names the venue record and its city.
+      expect((sent[0][0] as { text: string }).text).toContain(`Big Top ${tag}, Pemberton`)
     })
 
     it('does not issue tickets when Square was paid less than the total', async () => {

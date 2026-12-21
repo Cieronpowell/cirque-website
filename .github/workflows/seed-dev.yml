@@ -1,0 +1,73 @@
+name: Seed dev site
+
+# Fills the dev site (dev.cirquewhis.com) with sample DJs, events, photos, galleries, ticket sales,
+# accounting entries, merch and signups, or removes them again. Never touches production, and only
+# ever changes sample content (see src/seed/sample/index.ts).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: add = add samples (skipped if there already), reset = replace them with fresh dates, remove = delete them
+        type: choice
+        options: [add, reset, remove]
+        default: add
+
+concurrency:
+  # Shares the dev deploy queue, so it never runs while dev migrations are being applied.
+  group: deploy-develop
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    # Run from develop only: its code matches the dev database's schema.
+    if: github.ref_name == 'develop'
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET_DEV }}
+      CLOUDFLARE_ENV: dev
+      # Makes the Payload CLI use the real dev D1 database and R2 bucket instead of a local copy.
+      NODE_ENV: production
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$PAYLOAD_SECRET" ]; then
+            echo "::error::Needs the CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and PAYLOAD_SECRET_DEV repository secrets."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Point at the dev database
+        run: scripts/ci/annotate.sh "Find dev database" node scripts/cloudflare/prepare.mjs
+      - name: Seed
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          case "$ACTION" in
+            add) flag="" ;;
+            reset|remove) flag="--$ACTION" ;;
+            *) echo "::error::Unknown action $ACTION"; exit 1 ;;
+          esac
+          scripts/ci/annotate.sh "Seed dev" pnpm seed:sample $flag
+      - name: Summary
+        if: always()
+        env:
+          ACTION: ${{ inputs.action }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then
+            echo "### Sample data: $ACTION done on the dev site" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Sample data: $ACTION failed. Run the workflow again with **reset** to clear any half-added samples and start over." >> "$GITHUB_STEP_SUMMARY"
+          fi

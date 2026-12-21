@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent } from '../helpers/seedContent'
+import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent, seedVenueEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -95,6 +95,42 @@ test.describe('Admin panel', () => {
     await page.getByRole('link', { name: dj }).click()
     await expect(page.getByText('Events they play')).toBeVisible()
     await expect(page.getByText(title)).toBeVisible()
+  })
+
+  test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {
+    const stamp = Date.now()
+    const venue = `E2E Admin Venue ${stamp}`
+    const title = `E2E Venue Night ${stamp}`
+    await seedVenueEvent({ venue, title })
+
+    await page.goto('/admin/collections/venues')
+    await page.getByRole('link', { name: venue }).click()
+    await expect(page.getByText('Team notes', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('Events here', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(title)).toBeVisible()
+
+    await page.goto('/admin/collections/events')
+    await page.getByRole('link', { name: title }).click()
+    await expect(page.locator('#field-venue')).toContainText(venue)
+  })
+
+  test('the event and DJ Overview tabs bring everything together', async () => {
+    const stamp = Date.now()
+    const dj = `E2E Overview DJ ${stamp}`
+    const title = `E2E Overview Night ${stamp}`
+    await seedLinkedEvent({ dj, title })
+
+    await page.goto('/admin/collections/events')
+    await page.getByRole('link', { name: title }).click()
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    const overview = page.getByTestId('event-overview')
+    await expect(overview.getByTestId('event-stage')).toHaveText('On the website · on sale')
+    await expect(overview.getByTestId('tier-row')).toContainText('E2E Early bird')
+    await expect(overview.getByRole('link', { name: 'E2E room hire' })).toBeVisible()
+
+    await overview.getByRole('link', { name: dj }).click()
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    await expect(page.getByTestId('dj-overview').getByRole('link', { name: title })).toBeVisible()
   })
 
   test('an event published in the admin appears on the site', async () => {

@@ -112,4 +112,11 @@ D1 keeps 30 days of history on Workers Paid.
 CLOUDFLARE_ENV=dev node scripts/cloudflare/prepare.mjs
 # Seed the dev site with sample content (needs a strong admin password)
 NODE_ENV=production CLOUDFLARE_ENV=dev SEED_ADMIN_PASSWORD='...' pnpm seed
+# A full sample season (DJs, events, galleries, ticket sales, accounting). --reset / --remove too.
+NODE_ENV=production CLOUDFLARE_ENV=dev pnpm seed:sample
 ```
+
+Easier: GitHub → Actions → **Seed dev site** → Run workflow (branch `develop`) and pick add,
+reset or remove. It uses the repository secrets, so nothing needs installing. `seed:sample`
+refuses to run against production. If a run fails half way, run it again with **reset**.
+Removing samples also clears the homepage hero image if it is one of the sample photos.

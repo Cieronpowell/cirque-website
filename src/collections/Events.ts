@@ -21,6 +21,18 @@ export const Events: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'date', 'venue', 'category', '_status'],
     description: 'Shows, club nights, festival dates and pop-ups. Published events appear on the site.',
+    components: {
+      views: {
+        edit: {
+          // Everything about one night on one screen; the form stays on the Edit tab.
+          overview: {
+            Component: '/components/admin/EventOverview#EventOverview',
+            path: '/overview',
+            tab: { label: 'Overview', href: '/overview', order: 50 },
+          },
+        },
+      },
+    },
   },
   access: {
     read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
@@ -85,8 +97,18 @@ export const Events: CollectionConfig = {
             {
               type: 'row',
               fields: [
-                { name: 'venue', type: 'text', admin: { width: '50%' } },
-                { name: 'city', type: 'text', defaultValue: 'Whistler, BC', admin: { width: '50%' } },
+                {
+                  name: 'venue',
+                  type: 'relationship',
+                  relationTo: 'venues',
+                  admin: { width: '50%', description: 'Pick a venue, or press + to add a new one.' },
+                },
+                {
+                  name: 'city',
+                  type: 'text',
+                  defaultValue: 'Whistler, BC',
+                  admin: { width: '50%', description: "Shown when the venue has no city, or there's no venue." },
+                },
               ],
             },
             {
@@ -169,6 +191,8 @@ export const Events: CollectionConfig = {
               collection: 'ledger-entries',
               on: 'event',
               label: 'Income and expenses',
+              // Joins show 10 rows unless told otherwise; a big night can have more lines than that.
+              defaultLimit: 100,
               admin: {
                 description: 'Artist fees, venue costs, door takings and anything else for this event.',
                 defaultColumns: ['date', 'type', 'category', 'description', 'amount'],
