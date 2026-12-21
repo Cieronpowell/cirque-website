@@ -21,6 +21,18 @@ export const Events: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'date', 'venue', 'category', '_status'],
     description: 'Shows, club nights, festival dates and pop-ups. Published events appear on the site.',
+    components: {
+      views: {
+        edit: {
+          // Everything about one night on one screen; the form stays on the Edit tab.
+          overview: {
+            Component: '/components/admin/EventOverview#EventOverview',
+            path: '/overview',
+            tab: { label: 'Overview', href: '/overview', order: 50 },
+          },
+        },
+      },
+    },
   },
   access: {
     read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
