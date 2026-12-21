@@ -281,8 +281,9 @@ html[data-theme='dark'] {
     color: var(--theme-elevation-700);
   }
 
-  td.cirque-home__dim {
-    font-size: 14px;
+  // Table cells keep display: table-cell, so muted cells only change colour.
+  &__muted {
+    color: var(--theme-elevation-700);
   }
 
   &__warn {

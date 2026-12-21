@@ -127,8 +127,8 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
                           {r.title}
                         </Link>
                       </td>
-                      <td className="cirque-home__dim">{r.venue || '—'}</td>
-                      <td className={r.lineup.length ? 'cirque-home__dim' : 'cirque-home__warn'}>
+                      <td className="cirque-home__muted">{r.venue || '—'}</td>
+                      <td className={r.lineup.length ? 'cirque-home__muted' : 'cirque-home__warn'}>
                         {r.lineup.length ? r.lineup.join(', ') : 'No lineup yet'}
                       </td>
                       <td>
