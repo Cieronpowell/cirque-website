@@ -209,4 +209,14 @@ test.describe('Public site', () => {
     await expect(menu).toBeHidden()
     await expect(page.getByText('Menu', { exact: true })).toBeVisible()
   })
+
+  test('phone top bar keeps tickets one tap away while scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/about')
+    await page.mouse.wheel(0, 1500)
+    const tickets = page.getByRole('link', { name: 'Tickets', exact: true })
+    await expect(tickets).toBeInViewport()
+    await tickets.click()
+    await expect(page).toHaveURL('/events')
+  })
 })
