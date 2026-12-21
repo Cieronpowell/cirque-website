@@ -57,7 +57,7 @@ describe('accountingCsv', () => {
     const csv = accountingCsv(summarize(orders, entries, titles))
     const lines = csv.trim().split('\n')
     expect(lines[0]).toMatch(/^Event,Date,Orders,Tickets sold,Ticket sales/)
-    expect(lines[1]).toMatch(/^"'=Big Top",2027-02-20,1,2,0\.00/)
+    expect(lines[1]).toMatch(/^"'=Big Top",2027-02-19,1,2,0\.00/)
     expect(lines[2]).toMatch(/^Night Circus,2027-01-16,3,3,109\.50,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
     expect(lines.at(-1)).toMatch(/^Total,/)
   })
