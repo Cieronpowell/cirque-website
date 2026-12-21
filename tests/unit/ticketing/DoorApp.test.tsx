@@ -71,6 +71,32 @@ describe('InstallTip', () => {
   })
 })
 
+describe('"No connection" page', () => {
+  it('keeps trying once the phone says it is online, as the first try can still fail', () => {
+    vi.useFakeTimers()
+    const script = /<script>(.*)<\/script>/.exec(readFileSync('public/door-sw.js', 'utf8'))![1]
+    const phone = { onLine: false }
+    const reload = vi.fn()
+    const listeners: Record<string, () => void> = {}
+    new Function('addEventListener', 'navigator', 'location', script)(
+      (type: string, fn: () => void) => (listeners[type] = fn),
+      phone,
+      { reload },
+    )
+    vi.advanceTimersByTime(10_000)
+    expect(reload).not.toHaveBeenCalled()
+
+    // The page came back after a failed try: online already, so no "online" event is coming.
+    phone.onLine = true
+    vi.advanceTimersByTime(2_000)
+    expect(reload).toHaveBeenCalledOnce()
+    // A slow reload isn't cut short by another one.
+    listeners.online()
+    vi.advanceTimersByTime(10_000)
+    expect(reload).toHaveBeenCalledOnce()
+  })
+})
+
 describe('door.webmanifest', () => {
   const manifest = JSON.parse(readFileSync('public/door.webmanifest', 'utf8'))
 
