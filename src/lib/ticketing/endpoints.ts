@@ -4,6 +4,7 @@ import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
+import { addGuests, checkInGuest } from './guests'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -52,6 +53,32 @@ export const ticketingEndpoints: Endpoint[] = [
       if (!eventId) return json({ result: 'invalid', message: 'Pick the event first.' })
       const res = await checkInTicket(req.payload, { code, eventId, user: req.user })
       return json({ result: res.result, message: res.message })
+    },
+  },
+  {
+    path: '/door/guest-check-in',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      const data = await body(req)
+      const res = await checkInGuest(req.payload, {
+        guestId: Number(data.guestId),
+        eventId: Number(data.eventId),
+        count: Number(data.count ?? 1),
+        user: req.user,
+      })
+      return json(res)
+    },
+  },
+  {
+    path: '/guest-list/:eventId/add',
+    method: 'post',
+    handler: async (req) => {
+      const denied = requireAdmin(req)
+      if (denied) return denied
+      const data = await body(req)
+      const res = await addGuests(req.payload, String(req.routeParams?.eventId), typeof data?.names === 'string' ? data.names : '')
+      return res.ok ? json(res) : json({ ok: false, error: res.error }, res.status)
     },
   },
   {
