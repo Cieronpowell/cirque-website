@@ -73,6 +73,12 @@ export function tierRows(
   })
 }
 
+/** Sold and capacity over the same tiers, hidden ones left out, so "sold / capacity" adds up. */
+export function salesTotals(rows: TierRow[]) {
+  const listed = rows.filter((r) => r.state !== 'hidden')
+  return { capacity: listed.reduce((n, r) => n + r.capacity, 0), sold: listed.reduce((n, r) => n + r.sold, 0) }
+}
+
 export type ChecklistItem = { label: string; done: boolean; tab?: string }
 
 /** What's left to do for an event, in the order it usually happens. */
@@ -164,8 +170,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     image: typeof event.image === 'object' ? (event.image ?? null) : null,
     stage: eventStage(event, { now, tiersOnSale: rows.some((r) => r.state === 'on-sale') }),
     tiers: rows,
-    capacity: rows.filter((r) => r.state !== 'hidden').reduce((n, r) => n + r.capacity, 0),
-    sold: valid.length,
+    ...salesTotals(rows),
     checkedIn: tickets.docs.filter((t) => t.status === 'checked-in').length,
     money: totals,
     entries: entries.docs,

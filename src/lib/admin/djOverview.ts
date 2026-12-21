@@ -3,18 +3,22 @@ import type { Payload } from 'payload'
 import type { Dj, Event } from '@/payload-types'
 import { venueOf } from '@/lib/venues'
 
-export type DjGig = Pick<Event, 'id' | 'title' | 'date' | '_status'> & {
+export type DjGig = Pick<Event, 'id' | 'title' | 'date' | 'endDate' | '_status'> & {
   /** Venue name, or empty. */
   venue: string
-  /** 1-based place in the running order, or null when listed under Other artists. */
+  /** 1-based place in the running order. */
   slot: number
   ofSlots: number
 }
 
-/** Splits a DJ's events into coming up (soonest first) and played (latest first). */
+/**
+ * Splits a DJ's events into coming up (soonest first) and played (latest first). A night counts as
+ * played once it has ended, the same rule as the event's stage.
+ */
 export function splitGigs(gigs: DjGig[], now: Date) {
-  const upcoming = gigs.filter((g) => new Date(g.date) >= now).sort((a, b) => a.date.localeCompare(b.date))
-  const played = gigs.filter((g) => new Date(g.date) < now).sort((a, b) => b.date.localeCompare(a.date))
+  const ended = (g: DjGig) => new Date(g.endDate ?? g.date) <= now
+  const upcoming = gigs.filter((g) => !ended(g)).sort((a, b) => a.date.localeCompare(b.date))
+  const played = gigs.filter(ended).sort((a, b) => b.date.localeCompare(a.date))
   return { upcoming, played }
 }
 
@@ -45,7 +49,7 @@ export async function loadDjOverview(payload: Payload, id: number | string, now 
       // 1 so the venue's name comes along; the DJs are only compared by id.
       depth: 1,
       joins: false,
-      select: { title: true, date: true, venue: true, djs: true, _status: true },
+      select: { title: true, date: true, endDate: true, venue: true, djs: true, _status: true },
       overrideAccess: true,
     }),
     payload.count({ collection: 'media', where: { djs: { contains: dj.id } }, overrideAccess: true }),
@@ -56,6 +60,7 @@ export async function loadDjOverview(payload: Payload, id: number | string, now 
       id: e.id,
       title: e.title,
       date: e.date,
+      endDate: e.endDate,
       venue: venueOf(e.venue)?.name ?? '',
       _status: e._status,
       slot: ids.indexOf(dj.id) + 1,
