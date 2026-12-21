@@ -1,0 +1,112 @@
+import type { Payload } from 'payload'
+
+import { pastWhere, upcomingWhere } from '../eventQueries'
+import { accountingReport } from '../ticketing/accounting'
+import {
+  NAG_DAYS,
+  comingUp,
+  monthRange,
+  needsYou,
+  type ComingUpRow,
+  type HomeEvent,
+  type HomeGallery,
+  type HomeTier,
+  type NeedsItem,
+} from './home'
+
+export type HomeData = {
+  comingUp: ComingUpRow[]
+  needsYou: NeedsItem[]
+  month: { name: string; ticketsSold: number; ticketSales: number; profit: number; signups: number }
+}
+
+const idOf = (v: unknown) => (v && typeof v === 'object' ? (v as { id: number | string }).id : (v as number | string))
+
+/** Loads everything the admin Home screen shows. Admin-only: call it for an admin user. */
+export async function loadHomeData(payload: Payload, now = new Date()): Promise<HomeData> {
+  const since = new Date(now.getTime() - NAG_DAYS * 86_400_000).toISOString()
+  const events = await payload.find({
+    collection: 'events',
+    where: { or: [upcomingWhere(now), { and: [pastWhere(now), { date: { greater_than_equal: since } }] }] },
+    sort: 'date',
+    pagination: false,
+    depth: 1,
+    overrideAccess: true,
+    select: { title: true, date: true, endDate: true, venue: true, _status: true, image: true, djs: true, lineup: true, ticketUrl: true },
+    populate: { djs: { name: true }, media: { filename: true } },
+  })
+  const docs = events.docs as unknown as HomeEvent[]
+  const ids = docs.map((e) => e.id)
+
+  const [tiers, sold, galleries, costs] = ids.length
+    ? await Promise.all([
+        payload.find({
+          collection: 'ticket-tiers',
+          where: { event: { in: ids } },
+          pagination: false,
+          depth: 0,
+          overrideAccess: true,
+          select: { event: true, capacity: true, active: true },
+        }),
+        payload.find({
+          collection: 'tickets',
+          where: { and: [{ event: { in: ids } }, { status: { in: ['valid', 'checked-in'] } }] },
+          pagination: false,
+          depth: 0,
+          overrideAccess: true,
+          select: { event: true },
+        }),
+        payload.find({
+          collection: 'galleries',
+          where: { event: { in: ids } },
+          pagination: false,
+          depth: 0,
+          overrideAccess: true,
+          select: { event: true, photos: true },
+        }),
+        payload.find({
+          collection: 'ledger-entries',
+          where: { and: [{ event: { in: ids } }, { type: { equals: 'expense' } }] },
+          pagination: false,
+          depth: 0,
+          overrideAccess: true,
+          select: { event: true },
+        }),
+      ])
+    : [{ docs: [] }, { docs: [] }, { docs: [] }, { docs: [] }]
+
+  const soldByEvent: Record<string, number> = {}
+  for (const t of sold.docs as Array<{ event: unknown }>) {
+    const k = String(idOf(t.event))
+    soldByEvent[k] = (soldByEvent[k] ?? 0) + 1
+  }
+
+  const range = monthRange(now)
+  const [report, signups] = await Promise.all([
+    accountingReport(payload, { from: range.from, to: range.to }),
+    payload.count({
+      collection: 'subscribers',
+      where: { createdAt: { greater_than_equal: range.start.toISOString() } },
+      overrideAccess: true,
+    }),
+  ])
+
+  return {
+    comingUp: comingUp({ events: docs, tiers: tiers.docs as unknown as HomeTier[], soldByEvent }, now),
+    needsYou: needsYou(
+      {
+        events: docs,
+        galleries: galleries.docs as unknown as HomeGallery[],
+        eventsWithCosts: (costs.docs as Array<{ event: unknown }>).map((c) => idOf(c.event)),
+      },
+      now,
+    ),
+    month: {
+      name: range.name,
+      ticketsSold: report.totals.ticketsSold,
+      ticketSales: report.totals.ticketSales,
+      profit: report.totals.profit,
+      signups: signups.totalDocs,
+    },
+  }
+}
