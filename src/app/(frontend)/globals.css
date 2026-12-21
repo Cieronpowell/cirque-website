@@ -8,6 +8,8 @@
   --color-oxblood: #6e1418;
   --color-circus: #9e1b1f;
   --color-ember: #e5383b;
+  /* Hovered red buttons: brighter than circus, but cream text on it stays readable (4.7:1). */
+  --color-flare: #b02226;
   --color-cream: #e2d6bf;
   --color-dust: #c9bba0;
   --color-paper: #c7b896;
@@ -156,6 +158,10 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase,
   .animate-spin-slow, .animate-ticker { animation: none; }
+}
+/* "Pause motion" (MotionToggle) does the same for anyone. */
+html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase, .animate-spin-slow, .animate-ticker) {
+  animation: none;
 }
 
 /* The phone buy bar is fixed to the bottom of event pages: keep it off the last lines of the page. */

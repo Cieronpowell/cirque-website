@@ -38,4 +38,26 @@ describe('SiteHeader on phones', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(details.open).toBe(false)
   })
+
+  it('holds the page behind the open menu still, and gives focus back on Escape', () => {
+    const { container } = render(
+      <>
+        <SiteHeader />
+        <main />
+        <footer />
+      </>,
+    )
+    const details = container.querySelector('details')!
+    const main = container.querySelector('main')!
+    details.open = true
+    fireEvent(details, new Event('toggle'))
+    expect(main.hasAttribute('inert')).toBe(true)
+    expect(document.documentElement.style.overflow).toBe('hidden')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent(details, new Event('toggle'))
+    expect(document.activeElement).toBe(container.querySelector('summary'))
+    expect(main.hasAttribute('inert')).toBe(false)
+    expect(document.documentElement.style.overflow).toBe('')
+  })
 })

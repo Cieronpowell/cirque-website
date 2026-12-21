@@ -3,6 +3,13 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+/** Five wrong passwords lock a login for ten minutes; say so, or the right password looks wrong too. */
+async function loginError(res: Response) {
+  const body = (await res.json().catch(() => null)) as { errors?: Array<{ name?: string; message?: string }> } | null
+  const locked = body?.errors?.some((e) => e.name === 'LockedAuth' || /locked/i.test(e.message ?? ''))
+  return locked ? 'Too many wrong tries. Wait 10 minutes, then try again.' : 'Wrong email or password.'
+}
+
 /** Log in for door staff (and admins) without going through the admin panel. */
 export function DoorLogin() {
   const router = useRouter()
@@ -11,7 +18,7 @@ export function DoorLogin() {
   return (
     <form
       aria-label="Door login"
-      className="grid gap-4"
+      className="grid grid-cols-[minmax(0,1fr)] gap-4"
       onSubmit={async (e) => {
         e.preventDefault()
         const data = new FormData(e.currentTarget)
@@ -25,16 +32,16 @@ export function DoorLogin() {
         }).catch(() => null)
         setBusy(false)
         if (res?.ok) router.refresh()
-        else setError(res ? 'Wrong email or password.' : 'No connection.')
+        else setError(res ? await loginError(res) : 'No connection.')
       }}
     >
-      <label className="grid gap-1 text-sm font-semibold text-neutral-300">
+      <label className="grid min-w-0 gap-1 text-sm font-semibold text-neutral-300">
         Email
-        <input name="email" type="email" required autoComplete="username" className="rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white" />
+        <input name="email" type="email" required autoComplete="username" className="w-full min-w-0 rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white" />
       </label>
-      <label className="grid gap-1 text-sm font-semibold text-neutral-300">
+      <label className="grid min-w-0 gap-1 text-sm font-semibold text-neutral-300">
         Password
-        <input name="password" type="password" required autoComplete="current-password" className="rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white" />
+        <input name="password" type="password" required autoComplete="current-password" className="w-full min-w-0 rounded-xl border border-neutral-600 bg-neutral-900 p-4 text-lg text-white" />
       </label>
       <p role="alert" className="min-h-6 text-base font-semibold text-red-400">
         {error}

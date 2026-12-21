@@ -30,7 +30,7 @@ export async function NewEventView({ initPageResult, params, searchParams }: Adm
       visibleEntities={visibleEntities}
     >
       <Gutter>
-        <div className="cirque-wizard-page">
+        <main className="cirque-wizard-page">
           <Link href="/admin" className="cirque-muted">
             Back to home
           </Link>
@@ -39,7 +39,7 @@ export async function NewEventView({ initPageResult, params, searchParams }: Adm
           <p className="cirque-muted">
             Prefer the full form? <Link href="/admin/collections/events/create">Open the event form</Link>.
           </p>
-        </div>
+        </main>
       </Gutter>
     </DefaultTemplate>
   )

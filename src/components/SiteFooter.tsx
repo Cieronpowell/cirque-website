@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { getSiteSettings } from '@/lib/data'
+import { MotionToggle } from './MotionToggle'
 import { Socials } from './Socials'
 
 export async function SiteFooter() {
@@ -22,7 +23,10 @@ export async function SiteFooter() {
         </nav>
         <Socials links={settings.socials} className="[&_a]:text-cream" />
       </div>
-      <p className="mt-8 text-center text-xs text-dust/70">© {new Date().getFullYear()} Cirque Whistler</p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs text-dust/80">
+        <p>© {new Date().getFullYear()} Cirque Whistler</p>
+        <MotionToggle className="underline" />
+      </div>
     </footer>
   )
 }

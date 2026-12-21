@@ -63,7 +63,7 @@ export default async function EventsPage({
           <MarqueeSign bulbs={12} className="mx-auto mt-14 max-w-xl px-5 pb-6 pt-7 md:mt-20">
             <p className="font-display text-2xl text-cream md:text-3xl">Never miss a show</p>
             <p className="mt-2 text-sm text-dust">Presale links land in your inbox first.</p>
-            <Link href="/signup" className="tracked mt-4 inline-block bg-circus px-6 py-3 text-xs font-bold text-cream hover:bg-ember">
+            <Link href="/signup" className="tracked mt-4 inline-block bg-circus px-6 py-3 text-xs font-bold text-cream hover:bg-flare">
               Sign up →
             </Link>
           </MarqueeSign>

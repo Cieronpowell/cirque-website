@@ -15,8 +15,10 @@ export const TicketTiers: CollectionConfig = {
       'Prices and quantities for each event (Early bird, Tier 1, Door...). An event sells tickets on the site once it has an active tier.',
   },
   access: {
-    // Active tiers are public (prices are on the site); hidden ones only for admins.
-    read: ({ req }) => (isAdminUser(req.user) ? true : { active: { equals: true } }),
+    // Active tiers of published events are public (prices are on the site). Hidden tiers, and the
+    // tiers of an event that hasn't been announced, are only for admins.
+    read: ({ req }) =>
+      isAdminUser(req.user) || { active: { equals: true }, 'event._status': { equals: 'published' } },
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,

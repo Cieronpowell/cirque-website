@@ -7,15 +7,15 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 
 | Task | Where in the admin |
 | --- | --- |
-| Put an event on sale | **Ticketing → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
+| Put an event on sale | **Tickets & sales → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out or its sale has ended. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
 | Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. While a limited tier is still on sale, later tiers stay closed as usual, so give both the same **Sort order** if people should be able to add full-price tickets for friends. |
-| Promo codes | **Ticketing → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
-| Booking fee, GST, refund policy | **Ticketing → Ticketing settings**. GST is off until Cirque is registered; when on it's added at checkout. |
-| See or fix an order | **Ticketing → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
-| Void a ticket | **Ticketing → Tickets**, set its status to Void. |
-| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
-| Costs and other income | **Accounting → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
+| Promo codes | **Tickets & sales → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
+| Booking fee, GST, refund policy | **Tickets & sales → Ticketing settings**. GST is off until Cirque is registered; when on it's added at checkout. |
+| See or fix an order | **Tickets & sales → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
+| Void a ticket | **Tickets & sales → Tickets**, set its status to Void. |
+| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
+| Costs and other income | **Money → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
 | Profit per event | **Accounts** in the sidebar (`/admin/accounting`). Filter by dates and download a CSV for the accountant. |
 
 ### The door app
@@ -36,7 +36,7 @@ checked with the server so the same one can't get in twice. With no signal it op
 "No connection" page and comes back by itself. If the camera ever misbehaves in the app,
 `/door` in Safari works the same way.
 
-Door staff get their own login: **Users → Create**, set **Role** to *Door staff*. A door login can
+Door staff get their own login: **Team logins → Create**, set **Role** to *Door staff*. A door login can
 only use `/door` to check tickets in. It can't open the admin, see orders or accounts, or change
 content. Everyone else is an admin.
 

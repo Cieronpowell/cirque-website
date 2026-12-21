@@ -3,7 +3,9 @@
  * "Coming up" rows and the month's date range. No database access here; see homeData.ts.
  */
 import { hasEnded } from '../eventQueries'
-import { startOfDayIn } from '../ticketing/accounting'
+import { dayIn, startOfDayIn } from '../ticketing/accounting'
+
+export { dayIn }
 
 export const TZ = 'America/Vancouver'
 
@@ -58,11 +60,6 @@ export function greeting(now: Date, email?: string | null, timeZone = TZ) {
 export function dateLine(now: Date, timeZone = TZ) {
   const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-CA', { timeZone, ...o }).format(now)
   return `${part({ weekday: 'long' })} ${part({ day: 'numeric' })} ${part({ month: 'long' })}`.toUpperCase()
-}
-
-/** The calendar day of an instant in Whistler, as YYYY-MM-DD. */
-export function dayIn(at: Date, timeZone = TZ) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
 }
 
 /** Whole Whistler days from today until an event's day: 0 today, 1 tomorrow. */

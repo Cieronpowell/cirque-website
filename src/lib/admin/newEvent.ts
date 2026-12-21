@@ -37,6 +37,36 @@ export type Errors = Record<string, string>
 const isCategory = (v: unknown): v is NewEventInput['category'] => EVENT_CATEGORIES.some((c) => c.value === v)
 const validDate = (v: unknown) => typeof v === 'string' && !Number.isNaN(new Date(v).getTime())
 
+const isText = (v: unknown) => typeof v === 'string'
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const textOrEmpty = (v: unknown) => v == null || isText(v)
+
+/** Whether the data has the right types all the way down, so the checks below can trust it. */
+export function isNewEventShape(v: unknown): v is Partial<NewEventInput> {
+  if (!isObject(v)) return false
+  if (![v.title, v.date, v.endDate, v.category, v.summary].every(textOrEmpty)) return false
+  if (v.image != null && !Number.isInteger(v.image)) return false
+  if (v.venue != null) {
+    if (!isObject(v.venue)) return false
+    if ('newVenue' in v.venue) {
+      const n = v.venue.newVenue
+      if (!isObject(n) || !textOrEmpty(n.name) || !textOrEmpty(n.address)) return false
+    }
+  }
+  const { lineup, tickets } = v
+  if (lineup != null) {
+    if (!Array.isArray(lineup)) return false
+    const ok = (e: unknown) =>
+      isObject(e) && (!('newDj' in e) || (isObject(e.newDj) && textOrEmpty(e.newDj.name) && textOrEmpty(e.newDj.link)))
+    if (!lineup.every(ok)) return false
+  }
+  if (tickets != null) {
+    if (!isObject(tickets) || !textOrEmpty(tickets.url)) return false
+    if (tickets.tiers != null && !(Array.isArray(tickets.tiers) && tickets.tiers.every((t) => isObject(t) && textOrEmpty(t.name)))) return false
+  }
+  return true
+}
+
 /** Plain-language problems, keyed by field (tier fields as `tiers.0.price`). Empty when all good. */
 export function validateNewEvent(input: Partial<NewEventInput>): Errors {
   const e: Errors = {}

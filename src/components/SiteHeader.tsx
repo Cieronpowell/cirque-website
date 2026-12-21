@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import { ArrowIcon } from './Icons'
 
@@ -46,10 +46,31 @@ export function SiteHeader() {
     if (menuRef.current) menuRef.current.open = false
   }, [pathname])
 
-  // Escape closes the menu too.
+  // The menu covers the page, so while it's open the page behind doesn't scroll or take focus.
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!menuOpen) return
+    const behind = document.querySelectorAll<HTMLElement>('main, footer')
+    behind.forEach((el) => el.setAttribute('inert', ''))
+    document.documentElement.style.overflow = 'hidden'
+    // Turning a tablet can switch to the desktop header, which has no menu to close.
+    const close = () => menuRef.current && (menuRef.current.open = false)
+    const desktop = window.matchMedia?.('(min-width: 48rem)')
+    desktop?.addEventListener('change', close)
+    return () => {
+      behind.forEach((el) => el.removeAttribute('inert'))
+      document.documentElement.style.overflow = ''
+      desktop?.removeEventListener('change', close)
+    }
+  }, [menuOpen])
+
+  // Escape closes the menu too, and goes back to its button.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && menuRef.current?.open) menuRef.current.open = false
+      if (e.key === 'Escape' && menuRef.current?.open) {
+        menuRef.current.open = false
+        menuRef.current.querySelector('summary')?.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -100,11 +121,11 @@ export function SiteHeader() {
         <div className="flex items-center gap-1">
           <Link
             href="/events"
-            className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-ember"
+            className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-flare"
           >
             Tickets
           </Link>
-          <details ref={menuRef} className="group">
+          <details ref={menuRef} className="group" onToggle={(e) => setMenuOpen(e.currentTarget.open)}>
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 [&::-webkit-details-marker]:hidden">
               <svg viewBox="0 0 24 24" aria-hidden className="h-6 w-6 text-cream" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                 <path className="group-open:hidden" d="M4 7h16M4 12h16M4 17h16" />

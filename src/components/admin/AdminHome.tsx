@@ -40,7 +40,7 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
   const next = nextUpLine(data.comingUp[0], now)
   const m = data.month
   return (
-    <div className="cirque-home">
+    <main className="cirque-home">
       <header className="cirque-home__header">
         <p className="cirque-home__eyebrow">{dateLine(now)}</p>
         <h1 className="cirque-home__hello">{greeting(now, email)}</h1>
@@ -175,7 +175,7 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
         <Stat label="Profit so far" value={formatCents(m.profit)} href="/admin/accounting" />
         <Stat label="New newsletter signups" value={String(m.signups)} />
       </section>
-    </div>
+    </main>
   )
 }
 

@@ -51,6 +51,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/react": "16.3.0",
@@ -69,7 +70,7 @@
     "tsx": "4.23.15",
     "typescript": "5.7.3",
     "vite-tsconfig-paths": "6.0.5",
-    "vitest": "4.0.18",
+    "vitest": "4.1.12",
     "wrangler": "~4.176.0"
   },
   "engines": {
@@ -81,7 +82,10 @@
       "sharp",
       "esbuild",
       "unrs-resolver"
-    ]
+    ],
+    "overrides": {
+      "dompurify": "^3.5.0"
+    }
   },
   "packageManager": "pnpm@10.28.0"
 }

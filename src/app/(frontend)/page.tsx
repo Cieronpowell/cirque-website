@@ -76,12 +76,12 @@ export default async function HomePage() {
       {/* UPCOMING + NEWSLETTER on aged paper */}
       <section className="paper px-5 pb-14 pt-10 md:px-6 md:pb-20 md:pt-16">
         <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_300px]">
-          <div>
-            <div className="mb-5 flex items-center justify-between gap-4 md:mb-7">
+          <div className="min-w-0">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 md:mb-7">
               <h2 className="rough font-display text-4xl text-circus md:text-6xl">Upcoming</h2>
               <Link
                 href="/events"
-                className="tracked inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-2 border-circus px-3 py-2 text-xs font-bold text-circus hover:bg-circus hover:text-cream md:px-5 md:py-3"
+                className="tracked inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-2 border-circus px-2 py-2 text-xs font-bold text-circus hover:bg-circus hover:text-cream md:px-5 md:py-3"
               >
                 All events <ArrowIcon className="h-4 w-4" />
               </Link>
