@@ -1,5 +1,6 @@
 import { headers } from 'next/headers'
 
+import { InstallTip } from '@/components/tickets/DoorApp'
 import { DoorLogin, DoorLogout } from '@/components/tickets/DoorLogin'
 import { Scanner } from '@/components/tickets/Scanner'
 import { getClient } from '@/lib/data'
@@ -24,6 +25,7 @@ export default async function DoorPage() {
         <h1 className="text-3xl font-bold">Door</h1>
         <p className="mb-8 mt-1 text-lg text-neutral-300">Staff only. Log in to scan tickets.</p>
         <DoorLogin />
+        <InstallTip />
       </div>
     )
   }
@@ -49,6 +51,7 @@ export default async function DoorPage() {
         events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
         defaultEventId={tonight ? String(tonight.id) : undefined}
       />
+      <InstallTip />
     </div>
   )
 }
