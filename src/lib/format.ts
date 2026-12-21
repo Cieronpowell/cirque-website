@@ -34,3 +34,38 @@ export function formatPrice(amount: number | null | undefined) {
 export function eventLocation(venue?: string | null, city?: string | null) {
   return [venue, city].filter((v) => v && v.trim()).join(' • ')
 }
+
+/** Minutes the zone is ahead of UTC at this instant (negative for Whistler). */
+function zoneOffsetMinutes(at: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(at))
+  const n = (type: string) => Number(parts.find((p) => p.type === type)!.value)
+  const wall = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
+  return Math.round((wall - Math.floor(at / 1000) * 1000) / 60000)
+}
+
+/**
+ * Reads a `datetime-local` value ("2027-01-16T22:00") as Whistler wall-clock time
+ * and returns the matching ISO instant, whatever zone the browser is in.
+ * Returns '' for an empty or unreadable value.
+ */
+export function wallTimeToIso(local: string, timeZone = TZ) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local)
+  if (!m) return ''
+  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
+  // Near a clock change the offset at the first guess can be off by an hour, so try both.
+  const first = guess - zoneOffsetMinutes(guess, timeZone) * 60000
+  const second = guess - zoneOffsetMinutes(first, timeZone) * 60000
+  const fits = (at: number) => at + zoneOffsetMinutes(at, timeZone) * 60000 === guess
+  // A time skipped when clocks spring forward doesn't exist; use the later reading.
+  const at = fits(first) ? first : fits(second) ? second : Math.max(first, second)
+  return new Date(at).toISOString()
+}

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 export const QUICK_NAV = [
-  { href: '/admin/collections/events/create', label: '+ Add an event', primary: true },
+  { href: '/admin/new-event', label: '+ Add an event', primary: true },
   { href: '/admin', label: 'Home' },
   { href: '/door', label: 'Door scanner' },
   { href: '/admin/accounting', label: 'Accounts' },
