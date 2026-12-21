@@ -125,6 +125,23 @@ export async function seedLinkedEvent({ dj, title }: { dj: string; title: string
   })
 }
 
+/** A published event with an active, limited tier and a hidden one, for the event's ticket tiers table. */
+export async function seedTieredEvent(title: string) {
+  const payload = await getPayload({ config })
+  const event = await payload.create({
+    collection: 'events',
+    data: { title, slug: `e2e-${slugPart(title)}`, date: inDays(40), category: 'club-nights', _status: 'published' },
+  })
+  const tiers = [
+    { name: 'E2E Early bird', price: 20, capacity: 60, maxPerBuyer: 2, sortOrder: 0 },
+    { name: 'E2E Final release', price: 42.5, capacity: 120, active: false, sortOrder: 1 },
+  ]
+  for (const tier of tiers) {
+    await payload.create({ collection: 'ticket-tiers', data: { event: event.id, ...tier } })
+  }
+  return event.id
+}
+
 /** A venue with one published event at it, for the venue's Events here list. */
 export async function seedVenueEvent({ venue, title }: { venue: string; title: string }) {
   const payload = await getPayload({ config })
