@@ -24,6 +24,24 @@ test.describe('Public site', () => {
     await expect(page.getByText('E2E Secret Draft')).toHaveCount(0)
   })
 
+  test('homepage scrolls upcoming shows in the red band and shows the residents', async ({ page }) => {
+    await page.goto('/')
+    const band = page.getByRole('region', { name: 'Cirque news' })
+    await expect(band).toContainText('Sign up for presale')
+    await expect(band).toContainText(e2eEvents[0].title)
+    const residents = page.getByRole('heading', { level: 2, name: 'Residents' }).locator('xpath=ancestor::section[1]')
+    await expect(residents.getByRole('link', { name: /E2E Tightrope/ })).toBeVisible()
+    await expect(residents.getByText('E2E Zz Juggler')).toHaveCount(0)
+  })
+
+  test('homepage on a phone: sign, categories and the next show fit the screen width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+
   test('main navigation reaches every section', async ({ page }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
