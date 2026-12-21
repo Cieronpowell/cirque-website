@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { DjOverviewBody } from '@/components/admin/DjOverviewBody'
 import { EventOverviewBody } from '@/components/admin/EventOverviewBody'
 import { slotLabel, splitGigs, type DjGig } from '@/lib/admin/djOverview'
-import { eventChecklist, eventStage, tierRows, type EventOverview } from '@/lib/admin/eventOverview'
+import { eventChecklist, eventStage, salesTotals, tierRows, type EventOverview } from '@/lib/admin/eventOverview'
 import type { Dj, Event, TicketTier } from '@/payload-types'
 
 const now = new Date('2027-01-01T12:00:00Z')
@@ -30,6 +30,9 @@ describe('eventStage', () => {
     expect(eventStage({ ...base, ticketUrl: 'https://x.test' }, { now, tiersOnSale: false })).toBe('on-sale')
     expect(eventStage(base, { now, tiersOnSale: false })).toBe('listed')
   })
+  it('calls a past draft ended, since it can no longer go on sale', () => {
+    expect(eventStage({ ...base, _status: 'draft', date: '2026-12-01T06:00:00Z' }, { now, tiersOnSale: false })).toBe('ended')
+  })
   it('has ended once the end (or start) time has passed', () => {
     expect(eventStage({ ...base, date: '2026-12-31T06:00:00Z' }, { now, tiersOnSale: true })).toBe('ended')
     expect(eventStage({ ...base, date: '2026-12-31T06:00:00Z', endDate: '2027-01-02T06:00:00Z' }, { now, tiersOnSale: true })).toBe('on-sale')
@@ -49,6 +52,13 @@ describe('tierRows', () => {
       ['Tier 2', 10, 'on-sale', 10],
       ['Tier 3', 0, 'hidden', 0],
     ])
+  })
+})
+
+describe('salesTotals', () => {
+  it('leaves hidden tiers out of both sold and capacity', () => {
+    const rows = tierRows([tier(1, { capacity: 10 }), tier(2, { capacity: 5, active: false })], { '1': 4, '2': 3 }, { '1': 4, '2': 3 }, { now })
+    expect(salesTotals(rows)).toEqual({ capacity: 10, sold: 4 })
   })
 })
 
@@ -74,7 +84,7 @@ describe('eventChecklist', () => {
 })
 
 describe('DJ gigs', () => {
-  const gig = (id: number, date: string): DjGig => ({ id, title: `Night ${id}`, date, venue: 'The GLC', _status: 'published', slot: 1, ofSlots: 2 })
+  const gig = (id: number, date: string, endDate: string | null = null): DjGig => ({ id, title: `Night ${id}`, date, endDate, venue: 'The GLC', _status: 'published', slot: 1, ofSlots: 2 })
   it('puts the soonest gig first and the latest played first', () => {
     const { upcoming, played } = splitGigs(
       [gig(1, '2026-11-01T00:00:00Z'), gig(2, '2027-03-01T00:00:00Z'), gig(3, '2027-02-01T00:00:00Z'), gig(4, '2026-12-01T00:00:00Z')],
@@ -82,6 +92,11 @@ describe('DJ gigs', () => {
     )
     expect(upcoming.map((g) => g.id)).toEqual([3, 2])
     expect(played.map((g) => g.id)).toEqual([4, 1])
+  })
+  it('keeps a night that has started but not ended under coming up', () => {
+    const { upcoming, played } = splitGigs([gig(5, '2026-12-31T20:00:00Z', '2027-01-02T06:00:00Z')], now)
+    expect(upcoming.map((g) => g.id)).toEqual([5])
+    expect(played).toEqual([])
   })
   it('names the set from the running order', () => {
     expect(slotLabel(1, 1)).toBe('Only DJ')
@@ -149,7 +164,7 @@ describe('DjOverviewBody', () => {
       <DjOverviewBody
         data={{
           dj: { ...dj, links: { soundcloud: 'https://soundcloud.com/ring' } },
-          upcoming: [{ id: 1, title: 'Big Top Night', date: '2027-02-01T06:00:00Z', venue: 'The GLC', _status: 'draft', slot: 1, ofSlots: 2 }],
+          upcoming: [{ id: 1, title: 'Big Top Night', date: '2027-02-01T06:00:00Z', endDate: null, venue: 'The GLC', _status: 'draft', slot: 1, ofSlots: 2 }],
           played: [],
           photoCount: 3,
         }}
