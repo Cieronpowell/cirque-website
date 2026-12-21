@@ -5,14 +5,18 @@ import { tierAvailability, type TierAvailability } from './availability'
 import { buyerKey, buyerSearch, limitError } from './buyer'
 import { compareAndSetStatus, setColumns, setColumnsIf } from './cas'
 import { newAccessToken, newOrderNumber, newTicketCode } from './codes'
+import { chargeCard } from './charge'
 import { ticketEmail } from './email'
 import type { PaymentMode } from './env'
+import { hashIp } from './hash'
 import { toCents } from './money'
 import { computeTotals, type PriceLine } from './pricing'
 import { checkPromo, normalizePromoCode } from './promo'
-import { cardErrorMessage, processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
-import { DEFAULT_REFUND_POLICY } from '../../globals/TicketingSettings'
+import { getTicketingSettings } from './settings'
+import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
 import { placeOf } from '../venues'
+
+export { getTicketingSettings, hashIp }
 
 export type TicketingDeps = {
   payload: Payload
@@ -28,20 +32,6 @@ const nowOf = (deps: Pick<TicketingDeps, 'now'>) => (deps.now ? deps.now() : new
 const dollars = (cents: number) => cents / 100
 const idOf = (v: unknown): number | string | null =>
   v == null ? null : typeof v === 'object' ? ((v as { id: number | string }).id ?? null) : (v as number | string)
-
-export async function getTicketingSettings(payload: Payload) {
-  const s = await payload.findGlobal({ slug: 'ticketing-settings', overrideAccess: true })
-  return {
-    bookingFeePerTicket: toCents(s.bookingFee ?? 0),
-    maxTicketsPerOrder: s.maxTicketsPerOrder || 10,
-    holdMinutes: s.holdMinutes || 10,
-    supportEmail: s.supportEmail || null,
-    gstEnabled: Boolean(s.gst?.enabled),
-    gstRate: s.gst?.rate ?? 5,
-    gstNumber: s.gst?.number || null,
-    refundPolicy: s.refundPolicy?.trim() || DEFAULT_REFUND_POLICY,
-  }
-}
 
 /** Tickets that count against capacity: sold, checked in, or held by a checkout that hasn't timed out. */
 function takenWhere(now: Date): Where {
@@ -135,13 +125,6 @@ export async function expireStaleOrders(payload: Payload, now: Date) {
     overrideAccess: true,
   })
   for (const o of docs) await releaseOrder(payload, o.id)
-}
-
-/** One-way hash of an IP address, so we can limit holds per address without storing it. */
-export async function hashIp(ip: string, secret = process.env.PAYLOAD_SECRET ?? '') {
-  const data = new TextEncoder().encode(`${secret}:${ip}`)
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', data)
-  return Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** Unpaid checkouts one person (email) or one address may have open at once. */
@@ -394,24 +377,15 @@ export async function payOrder(deps: TicketingDeps, input: { token: string; sour
   }
   if (!deps.square || !order.square?.orderId) return { ok: false, error: 'Online ticket sales are not open yet.' }
 
-  let payment: SquarePayment
-  try {
-    payment = await deps.square.createPayment({
-      sourceId,
-      // One key per card token: a retry of the same token can't charge twice, a new card is a new try.
-      idempotencyKey: `pay-${order.orderNumber}-${(await sha256Hex(sourceId)).slice(0, 24)}`,
-      amount: toCents(order.total),
-      squareOrderId: order.square.orderId,
-      orderNumber: order.orderNumber,
-      buyerEmail: order.buyerEmail,
-    })
-  } catch (err) {
-    payload.logger.warn({ err, order: order.orderNumber }, 'Card payment failed')
-    return { ok: false, error: cardErrorMessage(err) }
-  }
-  if (payment.status === 'FAILED' || payment.status === 'CANCELED') {
-    return { ok: false, error: 'The payment did not go through. Please try again.' }
-  }
+  const charge = await chargeCard(deps.square, payload.logger, {
+    sourceId,
+    amount: toCents(order.total),
+    squareOrderId: order.square.orderId,
+    orderNumber: order.orderNumber,
+    buyerEmail: order.buyerEmail,
+  })
+  if (!charge.ok) return charge
+  const { payment } = charge
   // From here the card may have been charged, so never ask the fan to pay again. If finishing the
   // order fails, the order page keeps checking Square and the webhook completes it too.
   try {
@@ -420,11 +394,6 @@ export async function payOrder(deps: TicketingDeps, input: { token: string; sour
     payload.logger.error({ err, order: order.orderNumber, payment: payment.id }, 'Card charged but the order was not completed yet')
   }
   return { ok: true, redirectUrl: orderPage }
-}
-
-async function sha256Hex(text: string) {
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 async function promoUses(payload: Payload, promoId: number | string, now: Date) {
