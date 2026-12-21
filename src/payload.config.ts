@@ -65,8 +65,8 @@ export default buildConfig({
       // Home screen above Payload's own cards, which stay below as "Everything else".
       beforeDashboard: ['/components/admin/AdminHome#AdminHome'],
       views: {
-        accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting' },
-        newEvent: { Component: '/components/admin/NewEventView#NewEventView', path: '/new-event' },
+        accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting', meta: { title: 'Accounts' } },
+        newEvent: { Component: '/components/admin/NewEventView#NewEventView', path: '/new-event', meta: { title: 'Add an event' } },
       },
     },
     importMap: {
