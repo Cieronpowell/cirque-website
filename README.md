@@ -36,6 +36,7 @@ pnpm seed:sample          # optional: a full sample season (see below)
 content is sample content to replace.
 
 `pnpm seed:sample` adds a lot more: 10 DJs with photos, 6 venues, 18 events either side of today (plus a
+`pnpm seed:sample` adds a lot more: 10 DJs with photos, 18 events either side of today (plus a
 draft), filled galleries, ticket tiers with ~115 orders and checked-in tickets, accounting
 entries, merch and 40 newsletter signups. `--reset` replaces it with fresh dates, `--remove`
 deletes it. It only ever touches sample content (slugs and photos starting `sample-`), and it

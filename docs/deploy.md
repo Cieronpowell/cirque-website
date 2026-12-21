@@ -119,3 +119,5 @@ NODE_ENV=production CLOUDFLARE_ENV=dev pnpm seed:sample
 Easier: GitHub → Actions → **Seed dev site** → Run workflow (branch `develop`) and pick add,
 reset or remove. It uses the repository secrets, so nothing needs installing. `seed:sample`
 refuses to run against production.
+refuses to run against production. If a run fails half way, run it again with **reset**.
+Removing samples also clears the homepage hero image if it is one of the sample photos.

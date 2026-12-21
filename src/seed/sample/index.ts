@@ -124,6 +124,7 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
         date: e.date,
         endDate: e.endDate,
         venue: venues.get(e.venue) ?? null,
+        venue: e.venue,
         city: 'Whistler, BC',
         summary: e.summary,
         description: rich(...e.description),
@@ -298,6 +299,12 @@ export async function removeSampleData(payload: Payload, { log = (m: string) => 
   const { docs: venues } = await payload.find({ collection: 'venues', where: { slug: { like: SAMPLE_PREFIX } }, pagination: false, depth: 0, ...opts })
   const venueIds = venues.filter((v) => v.slug?.startsWith(SAMPLE_PREFIX)).map((v) => v.id)
   for (const ids of chunks(venueIds)) await deleteAll(payload, 'venues', { id: { in: ids } })
+
+  // Only codes the seed made (their notes start "Sample:"), never a real code with the same name.
+  await deleteAll(payload, 'promo-codes', {
+    and: [{ code: { in: SAMPLE_PROMO_CODES.map((p) => p.code) } }, { notes: { like: 'Sample:' } }],
+  })
+  for (const ids of chunks(eventIds)) await deleteAll(payload, 'events', { id: { in: ids } })
 
   const { docs: djs } = await payload.find({ collection: 'djs', where: { slug: { like: SAMPLE_PREFIX } }, pagination: false, depth: 0, ...opts })
   const djIds = djs.filter((d) => d.slug?.startsWith(SAMPLE_PREFIX)).map((d) => d.id)

@@ -11,6 +11,9 @@ import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
 
 export const getClient = cache(async () => getPayload({ config }))
 
+// Reads of events and DJs pass `joins: false`: the admin-only join fields (an event's tiers, gallery and
+// money, a DJ's events) would otherwise cost extra queries per document for data the site never shows.
+
 export const getSiteSettings = cache(async () => {
   const payload = await getClient()
   const s = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
@@ -36,6 +39,7 @@ export async function getUpcomingEvents(opts: { limit?: number; category?: Event
   const and: Where[] = [{ _status: { equals: 'published' } }, upcomingWhere()]
   if (opts.category) and.push({ category: { equals: opts.category } })
   const res = await payload.find({
+    joins: false,
     collection: 'events',
     where: { and },
     sort: 'date',
@@ -49,6 +53,7 @@ export async function getUpcomingEvents(opts: { limit?: number; category?: Event
 export async function getPastEvents(limit = 12) {
   const payload = await getClient()
   const res = await payload.find({
+    joins: false,
     collection: 'events',
     where: { and: [{ _status: { equals: 'published' } }, pastWhere()] },
     sort: '-date',
@@ -62,6 +67,7 @@ export async function getPastEvents(limit = 12) {
 export async function getEventBySlug(slug: string) {
   const payload = await getClient()
   const res = await payload.find({
+    joins: false,
     collection: 'events',
     where: { slug: { equals: slug } },
     limit: 1,
@@ -128,13 +134,14 @@ export async function getHomepageEvents(limit = 3) {
 /** Every DJ for the DJs page, residents first. */
 export async function getDJs() {
   const payload = await getClient()
-  const res = await payload.find({ collection: 'djs', limit: 500, depth: 1, overrideAccess: false })
+  const res = await payload.find({ joins: false, collection: 'djs', limit: 500, depth: 1, overrideAccess: false })
   return sortDJs(res.docs)
 }
 
 export async function getDJBySlug(slug: string) {
   const payload = await getClient()
   const res = await payload.find({
+    joins: false,
     collection: 'djs',
     where: { slug: { equals: slug } },
     limit: 1,
@@ -149,8 +156,8 @@ export async function getEventsForDJ(djId: number) {
   const payload = await getClient()
   const base: Where[] = [{ _status: { equals: 'published' } }, { djs: { in: [djId] } }]
   const [upcoming, past] = await Promise.all([
-    payload.find({ collection: 'events', where: { and: [...base, upcomingWhere()] }, sort: 'date', limit: 20, depth: 1, overrideAccess: false }),
-    payload.find({ collection: 'events', where: { and: [...base, pastWhere()] }, sort: '-date', limit: 12, depth: 1, overrideAccess: false }),
+    payload.find({ joins: false, collection: 'events', where: { and: [...base, upcomingWhere()] }, sort: 'date', limit: 20, depth: 1, overrideAccess: false }),
+    payload.find({ joins: false, collection: 'events', where: { and: [...base, pastWhere()] }, sort: '-date', limit: 12, depth: 1, overrideAccess: false }),
   ])
   return { upcoming: upcoming.docs, past: past.docs }
 }
@@ -211,6 +218,7 @@ export async function getPhotosOfDJ(djId: number, page = 1, perPage = DJ_PHOTOS_
   const [galleries, events] = await Promise.all([
     payload.find({ collection: 'galleries', where: { 'photos.image': { in: ids } }, limit: 200, depth: 1, overrideAccess: false }),
     payload.find({
+      joins: false,
       collection: 'events',
       where: { and: [{ _status: { equals: 'published' } }, { image: { in: ids } }] },
       limit: 200,
