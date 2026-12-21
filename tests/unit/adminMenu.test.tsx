@@ -26,7 +26,7 @@ describe('admin menu', () => {
 
   it('keeps related things together', () => {
     const slugsIn = (g: string) => collections.filter((c) => groupOf(c) === g).map((c) => c.slug)
-    expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'galleries'])
+    expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'venues', 'galleries'])
     expect(slugsIn(GROUPS.money)).toEqual(['ledger-entries'])
   })
 

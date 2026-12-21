@@ -13,6 +13,7 @@ festival, promotions and pop-ups.
 | Section | What it does |
 | --- | --- |
 | Events | Dates, venue, category, image, lineup, ticket link. Draft or published. |
+| Venues | Name, address, capacity, map link and photo. Each gets a page at `/venues/<slug>` listing its events. Team notes (contact, load-in, curfew) are for logged-in staff only. |
 | Pages | Simple pages. The page with slug `about` is the About page. |
 | Galleries | One photo gallery per event, created automatically once the event has ended (hourly Worker cron, `custom-worker.ts`). Add photos after the night; it shows at the bottom of the event page and on the Gallery page. |
 | Merch | Products with price, sizes, stock and a buy link. |
@@ -28,10 +29,18 @@ cp .env.example .env      # then set PAYLOAD_SECRET to a long random string
 pnpm install
 pnpm dev                  # http://localhost:3000, admin at /admin
 pnpm seed                 # optional: sample events, About page and merch
+pnpm seed:sample          # optional: a full sample season (see below)
 ```
 
 `pnpm seed` creates an admin login from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. All seeded
 content is sample content to replace.
+
+`pnpm seed:sample` adds a lot more: 10 DJs with photos, 6 venues, 18 events either side of today (plus a
+draft), filled galleries, ticket tiers with ~115 orders and checked-in tickets, accounting
+entries, merch and 40 newsletter signups. `--reset` replaces it with fresh dates, `--remove`
+deletes it. It only ever touches sample content (slugs and photos starting `sample-`), and it
+refuses to run against the production database. To seed the dev site, run the **Seed dev site**
+workflow in GitHub Actions from `develop`.
 
 To try the real Worker locally: `pnpm build:worker && pnpm preview:test`. It runs at
 http://localhost:8787 using the local `test` database.

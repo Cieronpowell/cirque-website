@@ -15,7 +15,7 @@ const event: Event = {
   title: 'Cirque Takeover',
   slug: 'cirque-takeover',
   date: '2027-02-06T22:00:00-08:00',
-  venue: 'The GLC',
+  venue: { id: 7, name: 'The GLC', slug: 'the-glc', city: 'Whistler, BC', updatedAt: '', createdAt: '' },
   city: 'Whistler, BC',
   category: 'club-nights',
   updatedAt: '',

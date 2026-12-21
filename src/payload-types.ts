@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     events: Event;
     djs: Dj;
+    venues: Venue;
     galleries: Gallery;
     'ticket-tiers': TicketTier;
     'promo-codes': PromoCode;
@@ -94,10 +95,14 @@ export interface Config {
     djs: {
       events: 'events';
     };
+    venues: {
+      events: 'events';
+    };
   };
   collectionsSelect: {
     events: EventsSelect<false> | EventsSelect<true>;
     djs: DjsSelect<false> | DjsSelect<true>;
+    venues: VenuesSelect<false> | VenuesSelect<true>;
     galleries: GalleriesSelect<false> | GalleriesSelect<true>;
     'ticket-tiers': TicketTiersSelect<false> | TicketTiersSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
@@ -173,7 +178,13 @@ export interface Event {
   title: string;
   date: string;
   endDate?: string | null;
-  venue?: string | null;
+  /**
+   * Pick a venue, or press + to add a new one.
+   */
+  venue?: (number | null) | Venue;
+  /**
+   * Shown when the venue has no city, or there's no venue.
+   */
   city?: string | null;
   category: 'club-nights' | 'festival' | 'promotions' | 'events';
   image?: (number | null) | Media;
@@ -234,6 +245,50 @@ export interface Event {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Places Cirque puts on events. Each one gets its own page listing what is on there.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "venues".
+ */
+export interface Venue {
+  id: number;
+  name: string;
+  /**
+   * Used in the URL. Leave blank to generate it.
+   */
+  slug?: string | null;
+  photo?: (number | null) | Media;
+  address?: string | null;
+  city?: string | null;
+  /**
+   * How many people the room holds.
+   */
+  capacity?: number | null;
+  /**
+   * Leave blank to search the map for the address.
+   */
+  mapUrl?: string | null;
+  /**
+   * Only the team sees these. They never appear on the site.
+   */
+  teamNotes?: {
+    /**
+     * Who to call, and how.
+     */
+    contact?: string | null;
+    loadIn?: string | null;
+    curfew?: string | null;
+    notes?: string | null;
+  };
+  events?: {
+    docs?: (number | Event)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Every photo and file on the site. Tag the DJs in a photo and it shows on their profile.
@@ -674,6 +729,10 @@ export interface PayloadLockedDocument {
         value: number | Dj;
       } | null)
     | ({
+        relationTo: 'venues';
+        value: number | Venue;
+      } | null)
+    | ({
         relationTo: 'galleries';
         value: number | Gallery;
       } | null)
@@ -812,6 +871,30 @@ export interface DjsSelect<T extends boolean = true> {
         mixcloud?: T;
         residentAdvisor?: T;
         website?: T;
+      };
+  events?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "venues_select".
+ */
+export interface VenuesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  photo?: T;
+  address?: T;
+  city?: T;
+  capacity?: T;
+  mapUrl?: T;
+  teamNotes?:
+    | T
+    | {
+        contact?: T;
+        loadIn?: T;
+        curfew?: T;
+        notes?: T;
       };
   events?: T;
   updatedAt?: T;
