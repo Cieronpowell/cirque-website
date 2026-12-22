@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: '#000000', colorScheme: 'dark' }
 export default function DoorLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-black text-white antialiased">
+      <body className="min-h-dvh bg-black text-white antialiased">
         {/* Not metadata.manifest: that leaves out the login cookie, and the dev site is behind a login. */}
         <link rel="manifest" href="/door.webmanifest" crossOrigin="use-credentials" />
         <DoorApp />
