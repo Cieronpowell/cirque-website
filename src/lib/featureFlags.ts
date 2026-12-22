@@ -10,6 +10,11 @@ export const FEATURES = {
     description:
       'Fans on an iPhone can add their tickets to Apple Wallet. Also needs the Apple certificate to be set up.',
   },
+  doorLookup: {
+    label: 'Find tickets by name at the door',
+    description:
+      'Door staff can look someone up by name, email or order number and let them in without their QR code. Staff see names and part of each email.',
+  },
   contacts: {
     label: 'Contacts book',
     description:

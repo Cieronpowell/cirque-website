@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 import { ticketingEndpoints } from '@/lib/ticketing/endpoints'
-import { completeOrder, orderTickets, startCheckout } from '@/lib/ticketing/service'
+import type { DoorTicket } from '@/lib/ticketing/doorSearch'
+import { completeOrder, orderTickets, releaseOrder, startCheckout } from '@/lib/ticketing/service'
 
 let payload: Payload
 let staff: User
@@ -52,6 +53,8 @@ async function paidOrder() {
   return { event, order, tickets: await orderTickets(payload, order.id) }
 }
 
+const switchLookup = (on: boolean) => payload.updateGlobal({ slug: 'feature-flags', data: { enabled: on ? ['doorLookup'] : [] } })
+
 describe('ticketing endpoints', () => {
   const env = { ...process.env }
   beforeAll(async () => {
@@ -61,14 +64,16 @@ describe('ticketing endpoints', () => {
     staff = await payload.create({ collection: 'users', data: { email: `staff-${tag}@example.com`, password: 'pw-123456' } })
     Object.assign(process.env, { SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1', SITE_URL: 'http://localhost:3000' })
     delete process.env.SQUARE_ACCESS_TOKEN
+    await switchLookup(true)
   })
   afterAll(async () => {
     process.env = env
+    await switchLookup(false)
     await cleanup()
   })
 
   it('needs a logged-in user for check-in, refunds, resends and exports', async () => {
-    for (const path of ['/door/check-in', '/orders-admin/:id/refund', '/orders-admin/:id/resend', '/accounting/export.csv']) {
+    for (const path of ['/door/check-in', '/door/search', '/orders-admin/:id/refund', '/orders-admin/:id/resend', '/accounting/export.csv']) {
       const res = await endpoint(path).handler(req({ user: null, params: { id: '1' } }))
       expect(res.status, path).toBe(401)
     }
@@ -97,6 +102,71 @@ describe('ticketing endpoints', () => {
     expect(await (await scan()).json()).toMatchObject({ result: 'already' })
     const junk = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: '<script>' } }))
     expect(await junk.json()).toMatchObject({ result: 'invalid' })
+  })
+
+  it('finds a ticket by name, email or order number, for door staff, on that event only', async () => {
+    const door = await payload.create({ collection: 'users', data: { email: `find-${tag}@example.com`, password: 'pw-123456', role: 'door' } })
+    const { event, order, tickets } = await paidOrder()
+    const other = await paidOrder()
+    const find = async (query: unknown, eventId: unknown = event.id) => {
+      const res = await endpoint('/door/search').handler(req({ user: door, body: { query, eventId } }))
+      return { status: res.status, body: (await res.json()) as { tickets: DoorTicket[]; more: boolean } }
+    }
+    for (const query of ['bo', ' BO ', `${tag}@EXAMPLE`, order.orderNumber]) {
+      const { body } = await find(query)
+      expect(body.tickets.map((t) => t.id), query).toEqual([String(tickets[0].id)])
+    }
+    const { body } = await find('bo')
+    expect(body).toEqual({ more: false, tickets: [{ id: String(tickets[0].id), name: 'Bo', email: 't•••@example.com', tier: 'GA', status: 'valid' }] })
+    expect((await find('nobody')).body.tickets).toEqual([])
+    expect((await find('%%%')).status).toBe(400)
+    expect((await find('b')).status).toBe(400)
+    expect((await find('bo', null)).status).toBe(400)
+
+    // Let in from the list: once, and only on the event the scanner is set to.
+    const letIn = async (eventId: unknown) =>
+      (await endpoint('/door/check-in').handler(req({ user: door, body: { ticketId: String(tickets[0].id), eventId } }))).json()
+    expect(await letIn(other.event.id)).toMatchObject({ result: 'invalid' })
+    expect(await letIn(event.id)).toMatchObject({ result: 'ok' })
+    expect(await letIn(event.id)).toMatchObject({ result: 'already' })
+    expect((await find('bo')).body.tickets[0].status).toBe('checked-in')
+  })
+
+  it('refuses the name search, and letting in from it, while the feature is off', async () => {
+    const { event, tickets } = await paidOrder()
+    await switchLookup(false)
+    try {
+      const find = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+      expect(find.status).toBe(404)
+      const letIn = await endpoint('/door/check-in').handler(req({ user: staff, body: { ticketId: tickets[0].id, eventId: event.id } }))
+      expect(letIn.status).toBe(404)
+      // Scanning the QR code is not part of the feature.
+      const scan = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))
+      expect(await scan.json()).toMatchObject({ result: 'ok' })
+    } finally {
+      await switchLookup(true)
+    }
+  })
+
+  it('shows a refunded ticket as void, but not the leftovers of an abandoned checkout', async () => {
+    const { event, order, tickets } = await paidOrder()
+    const tier = (await payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } } })).docs[0]
+    const deps = { payload, square: null, mode: 'fake' as const, siteUrl: 'http://localhost:3000' }
+    const res = await startCheckout(deps, { eventId: event.id, quantities: { [tier.id]: 2 }, name: 'Bo', email: `${tag}@example.com`, acceptPolicy: true })
+    if (!res.ok) throw new Error(res.error)
+    const abandoned = (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
+    await releaseOrder(payload, abandoned.id)
+    await endpoint('/orders-admin/:id/refund').handler(req({ user: staff, body: { reason: 'Storm' }, params: { id: String(order.id) } }))
+
+    const found = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+    expect(await found.json()).toMatchObject({ tickets: [{ id: String(tickets[0].id), status: 'void' }] })
+  })
+
+  it('leaves unpaid tickets out of the name search', async () => {
+    const { event, tickets } = await paidOrder()
+    await payload.update({ collection: 'tickets', id: tickets[0].id, data: { status: 'held' }, overrideAccess: true })
+    const res = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+    expect(await res.json()).toMatchObject({ tickets: [] })
   })
 
   it('refuses a scan with no event picked and leaves the ticket unused', async () => {

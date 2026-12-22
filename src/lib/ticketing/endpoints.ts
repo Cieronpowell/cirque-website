@@ -1,14 +1,19 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
+import { isFeatureOn } from '../featureFlags'
 import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
+import { cleanQuery, searchDoorTickets } from './doorSearch'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const unauthorized = () => json({ error: 'Please log in.' }, 401)
 const forbidden = () => json({ error: 'Admins only.' }, 403)
+const lookupOff = () => json({ error: 'Finding tickets by name is switched off.' }, 404)
+/** An id sent as a string or a number, else ''. */
+const idFrom = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
 /** null when allowed, else the response to send. */
 const requireAdmin = (req: PayloadRequest) => (!req.user ? unauthorized() : !isAdminUser(req.user) ? forbidden() : null)
 
@@ -46,12 +51,30 @@ export const ticketingEndpoints: Endpoint[] = [
       if (!req.user) return unauthorized()
       const data = await body(req)
       const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
-      if (!isTicketCode(code)) return json({ result: 'invalid', message: 'Not a ticket for the Cirque.' })
+      // From the name lookup, which knows the ticket but never its code.
+      const ticketId = idFrom(data.ticketId)
+      if (ticketId && !(await isFeatureOn(req.payload, 'doorLookup'))) return lookupOff()
+      if (!ticketId && !isTicketCode(code)) return json({ result: 'invalid', message: 'Not a ticket for the Cirque.' })
       // A scan only counts for the event the scanner is set to, so a ticket for another night is never used up.
-      const eventId = typeof data.eventId === 'string' || typeof data.eventId === 'number' ? String(data.eventId) : ''
+      const eventId = idFrom(data.eventId)
       if (!eventId) return json({ result: 'invalid', message: 'Pick the event first.' })
-      const res = await checkInTicket(req.payload, { code, eventId, user: req.user })
+      const res = await checkInTicket(req.payload, { ...(ticketId ? { ticketId } : { code }), eventId, user: req.user })
       return json({ result: res.result, message: res.message })
+    },
+  },
+  {
+    // Finds tickets by name or email. POST, so names and emails stay out of addresses and logs.
+    path: '/door/search',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      if (!(await isFeatureOn(req.payload, 'doorLookup'))) return lookupOff()
+      const data = await body(req)
+      const eventId = idFrom(data.eventId)
+      if (!eventId) return json({ error: 'Pick the event first.' }, 400)
+      const query = cleanQuery(data.query)
+      if (!query) return json({ error: 'Type at least 2 letters.' }, 400)
+      return json(await searchDoorTickets(req.payload, { eventId, query }))
     },
   },
   {

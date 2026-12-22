@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { expectAccessible } from '../helpers/axe'
 import { login } from '../helpers/login'
 import { cleanupContent, e2ePastEvent, seedContent } from '../helpers/seedContent'
-import { cleanupTickets, doorUser, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
+import { cleanupTickets, doorUser, seedTicketedEvent, switchFeatures, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
 const PAGES = [
@@ -32,6 +32,7 @@ test.describe('Accessibility', () => {
     await seedTestUser()
   })
   test.afterAll(async () => {
+    await switchFeatures([])
     await cleanupTickets()
     await cleanupContent()
     await cleanupTestUser()
@@ -105,6 +106,7 @@ test.describe('Accessibility', () => {
   })
 
   test('the door scanner passes the checks once logged in', async ({ page }) => {
+    await switchFeatures(['doorLookup'])
     await page.goto('/door')
     await page.getByLabel('Email').fill(doorUser.email)
     await page.getByLabel('Password').fill(doorUser.password)
@@ -112,6 +114,11 @@ test.describe('Accessibility', () => {
     await page.getByLabel('Ticket code').fill('ZZZZZZZZZZZZZZZZZZZZ')
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toBeVisible()
+    await expectAccessible(page, 'door scanner result')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('searchbox').fill('nobody')
+    await page.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(page.getByText(/No tickets found/)).toBeVisible()
     await expectAccessible(page, 'door scanner')
   })
 

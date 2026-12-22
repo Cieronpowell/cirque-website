@@ -21,6 +21,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.setExtraHTTPHeaders({ 'cf-connecting-ip': `10.${part()}.${part()}.${part()}` })
   })
   test.afterAll(async () => {
+    await switchFeatures([])
     await cleanupTickets()
     await cleanupTestUser()
   })
@@ -195,14 +196,34 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
     await expect(page.getByTestId('scan-result')).toContainText('E2E Fan')
+    // The green screen clears itself, ready for the next person.
+    await expect(page.getByTestId('scan-result')).toHaveCount(0)
 
     await page.getByLabel('Ticket code').fill(codes[0])
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'already')
+    await page.getByRole('button', { name: 'Next' }).click()
 
     await page.getByLabel('Ticket code').fill('ZZZZZZZZZZZZZZZZZZZZ')
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'invalid')
+    await page.getByRole('button', { name: 'Next' }).click()
+
+    // Someone without their QR code is found by email and let in from the list.
+    const lookup = page.getByRole('region', { name: 'Find a ticket' })
+    await expect(lookup).toHaveCount(0)
+    await switchFeatures(['doorLookup'])
+    await page.reload()
+    await lookup.getByRole('searchbox').fill('e2e-fan@example')
+    await lookup.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(lookup.getByText('Already in')).toHaveCount(1)
+    await expect(lookup.getByText('e2e-fan@example.com')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+    await lookup.getByRole('button', { name: /^Let in E2E Fan/ }).first().click()
+    await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(lookup.getByText('Already in')).toHaveCount(2)
+    await switchFeatures([])
 
     // Door staff can't get into the admin or the accounts.
     await page.goto('/admin')
@@ -259,6 +280,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
       expect((await request.get(path)).status(), path).toBe(403)
     }
     expect((await request.get('/api/accounting/export.csv')).status()).toBe(401)
+    expect((await request.post('/api/door/search', { data: { query: 'fan', eventId: 1 } })).status()).toBe(401)
     expect((await request.post('/api/door/check-in', { data: { code: codes[0] } })).status()).toBe(401)
   })
 })
