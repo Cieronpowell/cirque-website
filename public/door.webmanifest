@@ -1,8 +1,8 @@
 {
   "id": "/door",
-  "name": "Cirque Door",
-  "short_name": "Cirque Door",
-  "description": "Ticket scanner for Cirque door staff.",
+  "name": "The Cirque Door",
+  "short_name": "The Cirque",
+  "description": "Ticket scanner for the Cirque's door staff.",
   "start_url": "/door",
   "scope": "/door",
   "display": "standalone",

@@ -57,7 +57,7 @@ export const ticketingEndpoints: Endpoint[] = [
       const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
       // From the name lookup, which knows the ticket but never its code.
       const ticketId = idFrom(data.ticketId)
-      if (!ticketId && !isTicketCode(code)) return json({ result: 'invalid', message: 'Not a Cirque ticket.' })
+      if (!ticketId && !isTicketCode(code)) return json({ result: 'invalid', message: 'Not a ticket for the Cirque.' })
       // A scan only counts for the event the scanner is set to, so a ticket for another night is never used up.
       const eventId = idFrom(data.eventId)
       if (!eventId) return json({ result: 'invalid', message: 'Pick the event first.' })

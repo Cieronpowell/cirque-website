@@ -162,7 +162,7 @@ export function paymentLinkBody(input: CheckoutInput, locationId: string) {
       enable_loyalty: false,
     },
     pre_populated_data: { buyer_email: input.buyerEmail },
-    payment_note: `Cirque order ${input.orderNumber}`,
+    payment_note: `The Cirque order ${input.orderNumber}`,
   }
 }
 
@@ -228,7 +228,7 @@ export function createSquareClient(config: SquareConfig) {
         autocomplete: true,
         buyer_email_address: input.buyerEmail,
         reference_id: input.orderNumber,
-        note: `Cirque order ${input.orderNumber}`,
+        note: `The Cirque order ${input.orderNumber}`,
       })
       return json.payment
     },

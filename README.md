@@ -1,6 +1,6 @@
-# Cirque Whistler
+# The Cirque Whistler
 
-Website and CMS for Cirque, a Whistler, BC music and events crew: club nights, the annual circus
+Website and CMS for the Cirque, a Whistler, BC music and events crew: club nights, the annual circus
 festival, promotions and pop-ups.
 
 - **Site:** Next.js (App Router), React, TypeScript, Tailwind CSS v4

@@ -247,11 +247,11 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
     await payload.create({
       collection: 'pages',
       data: {
-        title: 'About Cirque',
+        title: 'About the Cirque',
         slug: 'about',
         intro: 'Vintage circus meets rave, at the foot of the mountains.',
         content: rich(
-          'Cirque is a Whistler music and events crew. We throw club nights, a summer series, guest DJ takeovers and pop-ups.',
+          'The Cirque is a Whistler music and events crew. We throw club nights, a summer series, guest DJ takeovers and pop-ups.',
           'Sample text. Edit this page in the admin under Pages.',
         ),
         _status: 'published',
