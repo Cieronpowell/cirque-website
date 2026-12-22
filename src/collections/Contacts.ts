@@ -8,7 +8,7 @@ import { validateUrl } from '../lib/validators'
 const LINK_LABELS = { venues: 'Venues', djs: 'DJs', teamMembers: 'Team members' } as const
 
 /**
- * The contacts book: how to reach the people and companies Cirque works with. Private to admins.
+ * The contacts book: how to reach the people and companies the Cirque works with. Private to admins.
  * A contact can be linked to any number of venues, DJs and team members, or to nothing at all
  * (a production company, a supplier).
  */

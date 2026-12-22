@@ -1,4 +1,4 @@
-/** What a contact is to Cirque. The first three also have their own pages in the admin. */
+/** What a contact is to the Cirque. The first three also have their own pages in the admin. */
 export const CONTACT_KINDS = [
   { value: 'venue', label: 'Venue', plural: 'Venues' },
   { value: 'dj', label: 'DJ', plural: 'DJs' },
