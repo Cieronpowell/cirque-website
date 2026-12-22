@@ -18,17 +18,14 @@ export function resetPasswordEmail(token: string) {
 const manageLogins: Access = ({ req }) =>
   isSuperAdmin(req.user) ? true : isAdminUser(req.user) ? { role: { not_equals: 'superadmin' } } : false
 
-/** Without a super admin nobody could switch features or make another one. */
-async function keepOneSuperAdmin(req: PayloadRequest, id: number | string) {
-  // Scripts and tests run without a logged-in person and may clear logins.
-  if (!req.user) return
-  const { totalDocs } = await req.payload.count({
-    collection: 'users',
-    where: { and: [{ role: { equals: 'superadmin' } }, { id: { not_equals: id } }] },
-    req,
-  })
-  if (totalDocs === 0) {
-    throw new APIError('This is the only super admin. Make someone else a super admin first.', 400, undefined, true)
+/**
+ * Nobody can delete or downgrade their own super admin login. Only a super admin can do it to another
+ * one, so whoever is doing it is always still there, even when several logins are changed at once.
+ * Scripts and tests run without a logged-in person and may clear logins.
+ */
+function keepOwnSuperAdmin(req: PayloadRequest, id: number | string) {
+  if (isSuperAdmin(req.user) && req.user?.id === id) {
+    throw new APIError('You can’t remove your own super admin login. Ask another super admin to do it.', 400, undefined, true)
   }
 }
 
@@ -39,16 +36,12 @@ const superAdminRules: CollectionBeforeChangeHook = async ({ data, operation, or
       data.role = 'superadmin'
     }
   } else if (isSuperAdmin(originalDoc) && data.role !== undefined && data.role !== 'superadmin') {
-    await keepOneSuperAdmin(req, originalDoc.id)
+    keepOwnSuperAdmin(req, originalDoc.id)
   }
   return data
 }
 
-const protectLastSuperAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  if (!req.user) return
-  const doc = await req.payload.findByID({ collection: 'users', id, depth: 0, disableErrors: true, req })
-  if (isSuperAdmin(doc)) await keepOneSuperAdmin(req, id)
-}
+const protectOwnSuperAdmin: CollectionBeforeDeleteHook = ({ id, req }) => keepOwnSuperAdmin(req, id)
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -78,7 +71,7 @@ export const Users: CollectionConfig = {
       isAdminUser(args.req.user) ? manageLogins(args) : args.req.user ? { id: { equals: args.req.user.id } } : false,
     delete: manageLogins,
   },
-  hooks: { beforeChange: [superAdminRules], beforeDelete: [protectLastSuperAdmin] },
+  hooks: { beforeChange: [superAdminRules], beforeDelete: [protectOwnSuperAdmin] },
   fields: [
     // Email added by default
     {
