@@ -123,7 +123,12 @@ export function PhotoUploader({
     try {
       const res = await fetch('/api/media', { method: 'POST', body: form, credentials: 'same-origin' })
       if (res.status === 401 || res.status === 403) return { error: LOGGED_OUT, loggedOut: true }
-      if (!res.ok) return { error: 'This one didn’t upload.' }
+      if (res.status === 413) return { error: 'This one is too big.' }
+      if (res.status >= 500) return { error: 'The site had a problem. Try again.' }
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { errors?: Array<{ message?: string }> }
+        return { error: body.errors?.[0]?.message ?? 'This one didn’t upload.' }
+      }
       return { id: ((await res.json()) as { doc: { id: number } }).doc.id }
     } catch {
       return { error: 'No connection.' }
@@ -235,7 +240,7 @@ export function PhotoUploader({
         onDrop={onDrop}
       >
         <strong>{items.length ? 'Add more photos' : 'Choose photos'}</strong>
-        <span className="cirque-muted">or drag them in here, as many as you like. JPEG, PNG or WebP, up to 20 MB each.</span>
+        <span className="cirque-muted">or drag them in here, as many as you like. JPEG, PNG, WebP, AVIF or GIF, up to 20 MB each.</span>
         <input
           type="file"
           multiple

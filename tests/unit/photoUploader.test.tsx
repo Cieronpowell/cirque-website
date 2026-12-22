@@ -35,7 +35,7 @@ beforeEach(() => {
       const status = mediaStatus(name)
       if (status === 0) throw new TypeError('offline')
       if (status === 201) sent.push({ name, ...JSON.parse(form.get('_payload') as string) })
-      return Response.json({ doc: { id: 100 + sent.length } }, { status })
+      return Response.json(status === 400 ? { errors: [{ message: 'Invalid file type' }] } : { doc: { id: 100 + sent.length } }, { status })
     }),
   )
 })
@@ -103,6 +103,18 @@ describe('PhotoUploader', () => {
     expect(await screen.findByText('3 photos added to Sawdust Session.')).toBeTruthy()
     expect(sent.map((s) => s.name)).toEqual(['a.jpg', 'c.jpg', 'b.jpg'])
     expect(added.at(-1)).toEqual({ gallery: 5, photos: [101, 103, 102] })
+  })
+
+  it('says why a photo failed', async () => {
+    const status: Record<string, number> = { 'a.jpg': 413, 'b.jpg': 500, 'c.jpg': 400 }
+    mediaStatus = (name) => status[name]
+    render(<PhotoUploader galleries={galleries} djs={djs} initialGalleryId={5} />)
+    pick(photo('a.jpg'), photo('b.jpg'), photo('c.jpg'))
+    click('Upload 3 photos')
+    await screen.findByRole('button', { name: 'Try 3 photos again' })
+    expect(cards()[0].textContent).toContain('too big')
+    expect(cards()[1].textContent).toContain('The site had a problem')
+    expect(cards()[2].textContent).toContain('Invalid file type')
   })
 
   it('stops when logged out instead of failing every photo in turn', async () => {
