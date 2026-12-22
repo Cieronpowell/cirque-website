@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from 'fflate'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
-import { cleanupTickets, doorUser, limitTier, seedTicketedEvent, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
+import { cleanupTickets, doorUser, limitTier, seedTicketedEvent, switchFeatures, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
 
 // Runs with SQUARE_ENVIRONMENT=fake, so the card form on the event page is a plain test field.
 test.describe.serial('Buying tickets and scanning them at the door', () => {
@@ -105,9 +105,16 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(page.getByRole('link', { name: /Apple Wallet/ })).toHaveCount(0)
 
     const { userAgent, viewport } = devices['iPhone 15']
+    await switchFeatures([])
     const phone = await browser.newContext({ userAgent, viewport, baseURL })
     const mobile = await phone.newPage()
     await mobile.goto(orderUrl)
+    await expect(mobile.getByTestId('ticket')).toHaveCount(2)
+    await expect(mobile.getByRole('link', { name: /Apple Wallet/ })).toHaveCount(0)
+
+    // Switched on, it shows on the next visit.
+    await switchFeatures(['appleWallet'])
+    await mobile.reload()
     const links = mobile.getByRole('link', { name: /Add to Apple Wallet: ticket \d/ })
     await expect(links).toHaveCount(2)
 
@@ -119,6 +126,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     expect(JSON.parse(strFromU8(files['pass.json'])).barcodes[0].message).toBe(codes[0])
     expect((await mobile.request.get('/tickets/wallet/ZZZZZZZZZZZZZZZZZZZZ')).status()).toBe(404)
     await phone.close()
+    await switchFeatures([])
   })
 
   test('a bad promo code is refused on the event page', async ({ page }) => {

@@ -5,6 +5,7 @@ import { collections } from '@/collections'
 import { AdminIcon, AdminLogo } from '@/components/admin/Brand'
 import { hasNoThemeChoice } from '@/lib/admin/theme'
 import { QUICK_NAV, QuickNav } from '@/components/admin/QuickNav'
+import { FeatureFlags } from '@/globals/FeatureFlags'
 import { SiteSettings } from '@/globals/SiteSettings'
 import { TicketingSettings } from '@/globals/TicketingSettings'
 import { GROUPS } from '@/lib/admin/groups'
@@ -14,7 +15,7 @@ const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group
 describe('admin menu', () => {
   it('puts every collection and setting in a named section', () => {
     const known = Object.values(GROUPS) as unknown[]
-    for (const c of [...collections, SiteSettings, TicketingSettings]) {
+    for (const c of [...collections, SiteSettings, TicketingSettings, FeatureFlags]) {
       expect(known, `${c.slug} has no menu section`).toContain(groupOf(c))
     }
   })
@@ -28,6 +29,13 @@ describe('admin menu', () => {
     const slugsIn = (g: string) => collections.filter((c) => groupOf(c) === g).map((c) => c.slug)
     expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'venues', 'galleries'])
     expect(slugsIn(GROUPS.money)).toEqual(['ledger-entries'])
+  })
+
+  it('shows Features to super admins only', () => {
+    const hidden = FeatureFlags.admin?.hidden as (args: { user: unknown }) => boolean
+    expect(hidden({ user: { role: 'superadmin' } })).toBe(false)
+    expect(hidden({ user: { role: 'admin' } })).toBe(true)
+    expect(hidden({ user: null })).toBe(true)
   })
 
   it('uses plain names for photos and logins', () => {
