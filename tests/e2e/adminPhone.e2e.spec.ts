@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { login } from '../helpers/login'
 import { cleanupContent, seedLinkedEvent, seedTieredEvent } from '../helpers/seedContent'
+import { switchFeatures } from '../helpers/seedTickets'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
-const LISTS = ['events', 'djs', 'venues', 'galleries', 'promo-codes', 'orders', 'tickets', 'ledger-entries', 'pages', 'team-members', 'merch', 'media', 'subscribers', 'users']
+const LISTS = ['events', 'djs', 'venues', 'galleries', 'promo-codes', 'orders', 'tickets', 'ledger-entries', 'pages', 'team-members', 'merch', 'media', 'subscribers', 'users', 'guests', 'contacts', 'merch-orders']
 
 test.describe('Admin on a phone', () => {
   let page: Page
@@ -15,6 +16,8 @@ test.describe('Admin on a phone', () => {
 
   test.beforeAll(async ({ browser }) => {
     await seedTestUser()
+    // The last three lists only exist while their feature is on.
+    await switchFeatures(['guestList', 'contacts', 'merchShop'])
     await seedLinkedEvent({ dj, title })
     tieredId = await seedTieredEvent(`E2E Phone Tiers ${stamp}`)
     page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage()
@@ -22,6 +25,7 @@ test.describe('Admin on a phone', () => {
   })
 
   test.afterAll(async () => {
+    await switchFeatures([])
     await cleanupTestUser()
     await cleanupContent()
   })
