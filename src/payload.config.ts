@@ -62,7 +62,8 @@ export default buildConfig({
     meta: { titleSuffix: ' · The Cirque' },
     components: {
       // Dark by default; anyone can still pick Light under Account → Theme.
-      providers: ['/components/admin/DefaultDarkTheme#DefaultDarkTheme'],
+      // AdminApp makes the admin installable, while that feature is on.
+      providers: ['/components/admin/DefaultDarkTheme#DefaultDarkTheme', '/components/admin/AdminApp#AdminApp'],
       graphics: {
         Logo: '/components/admin/Brand#AdminLogo',
         Icon: '/components/admin/Brand#AdminIcon',

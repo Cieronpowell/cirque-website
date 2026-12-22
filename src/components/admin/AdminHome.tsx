@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import type { Payload } from 'payload'
+import type { ReactNode } from 'react'
 
+import { InstallAdminTip } from '@/components/admin/AdminAppSetup'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { eventDateParts } from '@/lib/format'
 import {
   dateLine,
@@ -24,8 +27,8 @@ type Props = { payload: Payload; user?: { email?: string | null; role?: string |
 export async function AdminHome({ payload, user }: Props) {
   if (!isAdminUser(user)) return null
   const now = new Date()
-  const data = await loadHomeData(payload, now)
-  return <HomeView data={data} now={now} email={user?.email} />
+  const [data, adminApp] = await Promise.all([loadHomeData(payload, now), isFeatureOn(payload, 'adminApp')])
+  return <HomeView data={data} now={now} email={user?.email} installTip={adminApp && <InstallAdminTip />} />
 }
 
 const STATUS_CLASS: Record<ComingUpRow['status'], string> = {
@@ -36,7 +39,9 @@ const STATUS_CLASS: Record<ComingUpRow['status'], string> = {
   'No tickets yet': 'warn',
 }
 
-export function HomeView({ data, now, email }: { data: HomeData; now: Date; email?: string | null }) {
+type HomeViewProps = { data: HomeData; now: Date; email?: string | null; installTip?: ReactNode }
+
+export function HomeView({ data, now, email, installTip }: HomeViewProps) {
   const next = nextUpLine(data.comingUp[0], now)
   const m = data.month
   return (
@@ -69,6 +74,8 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
           ))}
         </div>
       </section>
+
+      {installTip}
 
       <section aria-labelledby="home-needs" className="cirque-home__section">
         <h2 id="home-needs" className="cirque-home__label">
