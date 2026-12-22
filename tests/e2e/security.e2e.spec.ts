@@ -49,7 +49,7 @@ test.describe('Links, headers and what the public can reach', () => {
   })
 
   test('keeps private collections and the photo library closed to visitors', async ({ request }) => {
-    for (const path of ['orders', 'tickets', 'promo-codes', 'ledger-entries', 'subscribers', 'users', 'media', 'globals/ticketing-settings']) {
+    for (const path of ['orders', 'tickets', 'promo-codes', 'ledger-entries', 'subscribers', 'contacts', 'users', 'media', 'globals/ticketing-settings']) {
       expect((await request.get(`/api/${path}`)).status(), path).toBe(403)
     }
     const venues = await (await request.get('/api/venues?limit=50')).text()
