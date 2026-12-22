@@ -3,6 +3,7 @@ import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
+import { contactsJoin } from '../lib/admin/contactsField'
 import { validateUrl } from '../lib/validators'
 
 export const TeamMembers: CollectionConfig = {
@@ -24,5 +25,6 @@ export const TeamMembers: CollectionConfig = {
     { name: 'photo', type: 'upload', relationTo: 'media', admin: { description: 'Shown as a square. Without one, their initials are shown.' } },
     { name: 'bio', type: 'textarea', maxLength: 300, admin: { description: 'A couple of lines about them.' } },
     { name: 'instagram', type: 'text', label: 'Instagram link', validate: validateUrl, admin: { placeholder: 'https://www.instagram.com/...' } },
+    contactsJoin('teamMembers'),
   ],
 }

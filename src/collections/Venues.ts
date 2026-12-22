@@ -3,6 +3,7 @@ import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly, anyStaff } from '../lib/ticketing/access'
 
+import { contactsJoin } from '../lib/admin/contactsField'
 import { slugField } from '../lib/slugField'
 import { validateUrl } from '../lib/validators'
 
@@ -66,7 +67,7 @@ export const Venues: CollectionConfig = {
       admin: { description: 'Only the team sees these. They never appear on the site.' },
       access: { read: staffOnly },
       fields: [
-        { name: 'contact', type: 'textarea', admin: { description: 'Who to call, and how.' } },
+        { name: 'contact', type: 'textarea', admin: { description: 'A quick note. Full details can go in Contacts.' } },
         {
           type: 'row',
           fields: [
@@ -77,6 +78,7 @@ export const Venues: CollectionConfig = {
         { name: 'notes', type: 'textarea', label: 'Anything else' },
       ],
     },
+    contactsJoin('venues'),
     {
       name: 'events',
       type: 'join',
