@@ -286,7 +286,7 @@ export interface Venue {
    */
   teamNotes?: {
     /**
-     * A quick note. Full details can go in Contacts.
+     * Who to call, and how.
      */
     contact?: string | null;
     loadIn?: string | null;

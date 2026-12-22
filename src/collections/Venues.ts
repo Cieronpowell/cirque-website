@@ -67,7 +67,7 @@ export const Venues: CollectionConfig = {
       admin: { description: 'Only the team sees these. They never appear on the site.' },
       access: { read: staffOnly },
       fields: [
-        { name: 'contact', type: 'textarea', admin: { description: 'A quick note. Full details can go in Contacts.' } },
+        { name: 'contact', type: 'textarea', admin: { description: 'Who to call, and how.' } },
         {
           type: 'row',
           fields: [

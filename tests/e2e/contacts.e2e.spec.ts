@@ -97,4 +97,16 @@ test.describe('Contacts book', () => {
     await expect(row('E2E Sam Bookings')).toBeVisible()
     await expect(row('E2E Big Rig Lighting')).toHaveCount(0)
   })
+
+  test('shows names and numbers side by side on a phone', async () => {
+    await switchFeatures(['contacts'])
+    const original = page.viewportSize()!
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/admin/collections/contacts')
+    const phone = page.getByRole('link', { name: '604-555-0142' })
+    await expect(phone).toBeVisible()
+    const box = (await phone.boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+    await page.setViewportSize(original)
+  })
 })

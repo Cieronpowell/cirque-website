@@ -18,7 +18,7 @@ export const Contacts: CollectionConfig = {
   admin: {
     group: GROUPS.people,
     useAsTitle: 'name',
-    defaultColumns: ['name', 'kind', 'phone', 'email', 'related'],
+    defaultColumns: ['name', 'phone', 'kind', 'email', 'related'],
     listSearchableFields: ['name', 'company', 'role', 'email', 'phone'],
     components: { beforeListTable: ['/components/admin/ContactKinds#ContactKinds'] },
     description:
