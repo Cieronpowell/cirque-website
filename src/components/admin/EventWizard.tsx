@@ -491,7 +491,7 @@ export function EventWizard({
               <button type="button" className="cirque-pill cirque-pill--dashed" onClick={() => setTiers((ts) => [...ts, { name: `Tier ${ts.length}`, price: '', capacity: '', limit: '' }])}>
                 + Another ticket type
               </button>
-              <p className="cirque-muted">When one sells out, the next one opens.</p>
+              <p className="cirque-muted">When one sells out, the next one opens. If a ticket has a limit per person, the next one opens alongside it, so people can add tickets for friends.</p>
             </div>
           )}
           {mode === 'link' && (

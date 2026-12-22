@@ -219,9 +219,8 @@ describe('ticketing', () => {
       expect(await buy(d, { [early.id]: 1 }, b)).toMatchObject({ ok: false, error: expect.stringContaining('already has 1') })
     })
 
-    it('limits only the tier it is set on', async () => {
+    it('lets one person add tickets from the next tier for friends', async () => {
       await limit(1)
-      await payload.update({ collection: 'ticket-tiers', id: tier1.id, data: { sortOrder: 1 } })
       const d = deps()
       await payFor(d, await buy(d, { [early.id]: 1, [tier1.id]: 3 }))
       expect(await buy(d, { [tier1.id]: 2 })).toMatchObject({ ok: true })
