@@ -12,8 +12,8 @@ test.describe('Public site', () => {
 
   test('homepage shows the brand, category cards and upcoming events', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/Cirque Whistler/)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Cirque')
+    await expect(page).toHaveTitle(/The Cirque Whistler/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('The Cirque')
     for (const name of ['Underground Events', 'Summer Series', 'Guest DJs', 'Pop Ups']) {
       await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
     }
@@ -26,7 +26,7 @@ test.describe('Public site', () => {
 
   test('homepage scrolls upcoming shows in the red band and shows the residents', async ({ page }) => {
     await page.goto('/')
-    const band = page.getByRole('region', { name: 'Cirque news' })
+    const band = page.getByRole('region', { name: 'News from the Cirque' })
     await expect(band).toContainText('Sign up for presale')
     await expect(band).toContainText(e2eEvents[0].title)
     const residents = page.getByRole('heading', { level: 2, name: 'Residents' }).locator('xpath=ancestor::section[1]')
@@ -47,16 +47,23 @@ test.describe('Public site', () => {
     const nav = page.getByRole('navigation', { name: 'Main' })
     for (const [label, path, heading] of [
       ['Events', '/events', 'Events'],
-      ['About', '/about', 'About Cirque|About'],
+      ['About', '/about', 'About the Cirque|About'],
       ['DJs', '/djs', 'DJs'],
       ['Gallery', '/gallery', 'Gallery'],
       ['Merch', '/merch', 'Merch'],
-      ['Sign up', '/signup', 'Sign up'],
     ] as const) {
       await nav.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(heading, 'i'))
     }
+  })
+
+  test('sign up is not in the nav bar but is still in the footer', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /sign up/i })).toHaveCount(0)
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Sign up' }).click()
+    await expect(page).toHaveURL('/signup')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/sign up/i)
   })
 
   test('events page filters by category', async ({ page }) => {
@@ -327,6 +334,32 @@ test.describe('Public site', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow, path).toBeLessThanOrEqual(0)
     }
-    await expect(page.getByText('Cirque resident')).toBeVisible()
+    await expect(page.getByText('Resident DJ')).toBeVisible()
+  })
+})
+
+test.describe('Brand name', () => {
+  for (const width of [320, 360, 390, 768, 1024, 1280]) {
+    test(`"The Cirque" fits on one line in the header at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/events')
+      const header = page.getByRole('banner')
+      const name = header.getByRole('link', { name: 'The Cirque', exact: true }).filter({ visible: true })
+      const box = (await name.boundingBox())!
+      expect(box.height).toBeLessThan(45)
+      // Clear of the link after it, which still fits on the screen.
+      const next = header.getByRole('link', { name: width < 768 ? 'Tickets' : 'DJs', exact: true }).filter({ visible: true }).first()
+      expect((await next.boundingBox())!.x).toBeGreaterThanOrEqual(box.x + box.width + 8)
+      const last = width < 768 ? header.locator('summary') : header.getByRole('link', { name: 'Merch' }).filter({ visible: true })
+      const end = (await last.boundingBox())!
+      expect(end.x + end.width).toBeLessThanOrEqual(width)
+    })
+  }
+
+  test('titles, footer and social links use it', async ({ page }) => {
+    await page.goto('/djs')
+    await expect(page).toHaveTitle('DJs · The Cirque Whistler')
+    await expect(page.getByRole('contentinfo')).toContainText('The Cirque Whistler')
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'The Cirque on Instagram' })).toBeVisible()
   })
 })

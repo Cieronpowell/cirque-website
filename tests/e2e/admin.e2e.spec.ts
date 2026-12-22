@@ -18,7 +18,7 @@ test.describe('Admin panel', () => {
     await cleanupContent()
   })
 
-  test('dashboard lists the Cirque collections', async () => {
+  test('dashboard lists the collections', async () => {
     await page.goto('/admin')
     for (const name of ['Events', 'DJs', 'Pages', 'Team members', 'Galleries', 'Merch', 'Signups', 'Site settings']) {
       await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible()

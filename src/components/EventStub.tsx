@@ -10,7 +10,7 @@ export function lineupNames(event: Pick<Event, 'djs' | 'lineup'>) {
   return [...populated(event.djs).map((d) => d.name), ...(event.lineup ?? []).map((l) => l.name)].filter(Boolean)
 }
 
-/** Whether an event sells tickets, on Cirque or elsewhere. */
+/** Whether an event sells tickets, on our site or elsewhere. */
 export function sellsTickets(event: Pick<Event, 'ticketUrl' | 'ticketTiers'>) {
   return Boolean(event.ticketUrl) || (event.ticketTiers?.docs?.length ?? 0) > 0
 }

@@ -72,7 +72,7 @@ export const SAMPLE_IMAGES: SampleImage[] = [
   { file: 'dj-5.jpg', alt: '50Cal in the spotlight', djs: ['50cal'] },
   { file: 'dj-6.jpg', alt: 'Jallen warming up the room', djs: ['jallen'] },
   { file: 'merch-1.jpg', alt: 'Red Big Top tee', djs: [] },
-  { file: 'merch-2.jpg', alt: 'Black Cirque toque', djs: [] },
+  { file: 'merch-2.jpg', alt: 'Black toque from the Cirque', djs: [] },
   { file: 'merch-3.jpg', alt: 'Sepia Ringmaster tee', djs: [] },
 ]
 
@@ -606,7 +606,7 @@ export function buildLedger(events: SampleEvent[], now: Date): SampleLedgerEntry
 
 export const SAMPLE_MERCH = [
   { name: 'Big Top Tee', price: 40, sizes: ['S', 'M', 'L', 'XL'], image: 'merch-1.jpg', description: 'Red and cream big top on heavyweight cotton.', available: true },
-  { name: 'Cirque Toque', price: 30, sizes: ['One size'], image: 'merch-2.jpg', description: 'Keeps your ears warm on the walk home.', available: true },
+  { name: 'The Cirque Toque', price: 30, sizes: ['One size'], image: 'merch-2.jpg', description: 'Keeps your ears warm on the walk home.', available: true },
   { name: 'Ringmaster Tee', price: 45, sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], image: 'merch-3.jpg', description: 'Limited run, sepia print.', available: true },
   { name: 'Festival Tote', price: 25, sizes: ['One size'], image: 'merch-2.jpg', description: 'Sold out, back next summer.', available: false },
 ] as const

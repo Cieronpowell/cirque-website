@@ -249,7 +249,7 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Places Cirque puts on events. Each one gets its own page listing what is on there.
+ * Places the Cirque puts on events. Each one gets its own page listing what is on there.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "venues".
@@ -405,11 +405,11 @@ export interface TicketTier {
    */
   capacity: number;
   /**
-   * Lower shows first. The next tier opens when one sells out.
+   * Lower sells first. The next opens when this sells out or has a limit per person.
    */
   sortOrder?: number | null;
   /**
-   * The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. Blank = no limit.
+   * The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. The next tier opens alongside it, so they can add tickets for friends. Blank = no limit.
    */
   maxPerBuyer?: number | null;
   /**
@@ -1271,7 +1271,7 @@ export interface SiteSetting {
 export interface TicketingSetting {
   id: number;
   /**
-   * CAD added per ticket. 0 = Cirque covers card fees.
+   * CAD added per ticket. 0 = the Cirque covers card fees.
    */
   bookingFee?: number | null;
   maxTicketsPerOrder?: number | null;

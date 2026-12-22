@@ -9,7 +9,7 @@ export default async function DJsPage() {
   const djs = await getDJs()
   return (
     <>
-      <PageHero title="DJs" kicker="Residents & guests" intro="The people behind the decks at Cirque." />
+      <PageHero title="DJs" kicker="Residents & guests" intro="The people behind the decks at the Cirque." />
       <section className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
         <div className="mx-auto max-w-6xl">
           {djs.length ? (

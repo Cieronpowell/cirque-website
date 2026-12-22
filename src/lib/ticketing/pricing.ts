@@ -13,7 +13,7 @@ export type PromoRule = {
 }
 
 export type FeeSettings = {
-  /** Booking fee per ticket, in cents. 0 means Cirque absorbs card fees. */
+  /** Booking fee per ticket, in cents. 0 means the Cirque absorbs card fees. */
   bookingFeePerTicket: number
   gstEnabled: boolean
   /** e.g. 5 for 5%. */

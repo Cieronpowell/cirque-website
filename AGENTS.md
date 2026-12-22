@@ -13,4 +13,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md): feature branches into `develop` (dev site), release PRs into `master` (production), small commits, tests for every change (unit, integration, e2e), agent review on every PR, owner merges.
 - Payload CMS config is in `src/payload.config.ts`; collections in `src/collections`. After a schema change run `pnpm generate:types` and add a migration (`pnpm payload migrate:create <name>`).
 - Hosted on Cloudflare Workers (D1 + R2). See docs/deploy.md. Don't add Node-only dependencies (e.g. sharp) without checking they run on Workers.
-- Brand: vintage circus meets rave. Colours and fonts live in `src/app/(frontend)/globals.css`.
+- Brand name is "the Cirque", never just "Cirque": "The Cirque" in logos, titles and at the start of a sentence, "the Cirque" mid-sentence, "The Cirque Whistler" in full. `tests/unit/brandName.test.ts` checks this.
+- Brand look: vintage circus meets rave. Colours and fonts live in `src/app/(frontend)/globals.css`.
