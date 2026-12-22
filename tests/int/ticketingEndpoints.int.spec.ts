@@ -135,14 +135,17 @@ describe('ticketing endpoints', () => {
   it('refuses the name search, and letting in from it, while the feature is off', async () => {
     const { event, tickets } = await paidOrder()
     await switchLookup(false)
-    const find = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
-    expect(find.status).toBe(404)
-    const letIn = await endpoint('/door/check-in').handler(req({ user: staff, body: { ticketId: tickets[0].id, eventId: event.id } }))
-    expect(letIn.status).toBe(404)
-    // Scanning the QR code is not part of the feature.
-    const scan = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))
-    expect(await scan.json()).toMatchObject({ result: 'ok' })
-    await switchLookup(true)
+    try {
+      const find = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+      expect(find.status).toBe(404)
+      const letIn = await endpoint('/door/check-in').handler(req({ user: staff, body: { ticketId: tickets[0].id, eventId: event.id } }))
+      expect(letIn.status).toBe(404)
+      // Scanning the QR code is not part of the feature.
+      const scan = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))
+      expect(await scan.json()).toMatchObject({ result: 'ok' })
+    } finally {
+      await switchLookup(true)
+    }
   })
 
   it('shows a refunded ticket as void, but not the leftovers of an abandoned checkout', async () => {

@@ -32,6 +32,7 @@ test.describe('Accessibility', () => {
     await seedTestUser()
   })
   test.afterAll(async () => {
+    await switchFeatures([])
     await cleanupTickets()
     await cleanupContent()
     await cleanupTestUser()
@@ -119,7 +120,6 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Find', exact: true }).click()
     await expect(page.getByText(/No tickets found/)).toBeVisible()
     await expectAccessible(page, 'door scanner')
-    await switchFeatures([])
   })
 
   // Payload's own forms and tables have problems of their own that we can't fix here, so these

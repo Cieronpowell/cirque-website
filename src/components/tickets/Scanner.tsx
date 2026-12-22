@@ -76,6 +76,8 @@ export function Scanner({
           body: JSON.stringify({ ...ticket, eventId }),
         })
         if (res.status === 401) return couldNotCheck('You have been logged out. Refresh this page and log in again.')
+        // The name lookup was switched off while its results were on screen.
+        if (res.status === 404) return couldNotCheck('Finding tickets by name was switched off. Scan their QR code.')
         if (!res.ok) return couldNotCheck('Something went wrong. Try the ticket again.')
         const data = (await res.json()) as Result
         setResult(data)
@@ -258,7 +260,7 @@ export function Scanner({
       </form>
       {!lookup && (
         <p className="text-sm text-neutral-400">
-          Lost their email? Find them in the admin under Tickets &amp; sales → Tickets by name, then type their code here.
+          Lost their email? An admin can find them under Tickets &amp; sales → Tickets by name, then type their code here.
         </p>
       )}
     </div>
