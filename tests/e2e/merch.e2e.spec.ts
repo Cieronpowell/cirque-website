@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectAccessible } from '../helpers/axe'
 import { login } from '../helpers/login'
 import { cleanupMerch, MERCH_EVENT, MERCH_FAN, MERCH_TEE, seedMerch } from '../helpers/seedMerch'
+import { switchFeatures } from '../helpers/seedTickets'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
 // Runs with SQUARE_ENVIRONMENT=fake, so the card form is a plain test field.
@@ -42,7 +43,9 @@ test.describe.serial('Buying merch', () => {
     await form.getByLabel(/^Email/).fill(MERCH_FAN)
     await form.getByRole('checkbox').check()
     await expectAccessible(page, 'cart')
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await page.setViewportSize({ width: 320, height: 640 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await page.setViewportSize({ width: 390, height: 844 })
     await form.getByRole('button', { name: /Continue to payment/ }).click()
 
     const pay = page.getByRole('region', { name: 'Pay for merch' })
@@ -99,5 +102,16 @@ test.describe.serial('Buying merch', () => {
     expect((await request.get('/api/merch-orders')).status()).toBe(403)
     expect((await request.post('/api/merch-orders-admin/1/refund')).status()).toBe(401)
     expect((await request.get(`/merch/order/${'Z'.repeat(32)}`)).status()).toBe(404)
+  })
+
+  test('with the feature off, merch is shown but cannot be bought', async ({ page }) => {
+    await switchFeatures([])
+    await page.goto('/merch')
+    await expect(card(page)).toBeVisible()
+    await expect(card(page).getByRole('button')).toHaveCount(0)
+    expect((await page.goto('/merch/cart'))!.status()).toBe(404)
+    await login({ page, user: testUser })
+    await expect(page.locator('a[href="/admin/collections/merch"]').first()).toBeAttached()
+    await expect(page.locator('a[href="/admin/collections/merch-orders"]')).toHaveCount(0)
   })
 })

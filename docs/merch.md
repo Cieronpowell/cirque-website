@@ -4,6 +4,10 @@ The Cirque sells merch on its own site, through the same Square account as ticke
 `/merch`, pay by card at `/merch/cart`, and collect their order at an event. There is nothing extra to set
 up: if tickets can be sold (see [ticketing.md](ticketing.md)), so can merch.
 
+**The shop ships switched off.** A super admin turns it on under **People → Features → Merch shop** (see
+[feature-flags.md](feature-flags.md)). While it's off, the Merch page only shows products and their outside buy links, and stock,
+Merch orders and Merch settings are hidden. Orders already placed keep their order page, and Square refunds still count.
+
 ## Day to day
 
 | Task | Where in the admin |

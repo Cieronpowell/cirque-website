@@ -15,6 +15,7 @@ import { checkPromo, normalizePromoCode } from './promo'
 import { getTicketingSettings } from './settings'
 import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
 import { applyMerchPayment, applyMerchRefund } from '../merch/service'
+import { isFeatureOn } from '../featureFlags'
 import { placeOf } from '../venues'
 
 export { getTicketingSettings, hashIp }
@@ -588,7 +589,7 @@ export async function sendTicketsEmail(
     refundPolicy: settings.refundPolicy,
     supportEmail: settings.supportEmail,
     gstNumber: settings.gstEnabled ? settings.gstNumber : null,
-    appleWallet: deps.appleWallet,
+    appleWallet: Boolean(deps.appleWallet) && (await isFeatureOn(payload, 'appleWallet')),
   })
   try {
     await payload.sendEmail({

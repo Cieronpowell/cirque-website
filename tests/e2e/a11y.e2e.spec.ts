@@ -16,7 +16,6 @@ const PAGES = [
   '/venues/e2e-glc',
   '/gallery',
   '/merch',
-  '/merch/cart',
   '/about',
   '/signup',
   '/no-such-page',

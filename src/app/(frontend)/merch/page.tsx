@@ -2,6 +2,7 @@ import { CartBar } from '@/components/merch/CartBar'
 import { MerchItem } from '@/components/MerchItem'
 import { PageHero } from '@/components/PageHero'
 import { getClient, getMerch } from '@/lib/data'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { shopProducts } from '@/lib/merch/stock'
 import { cardFormConfig } from '@/lib/ticketing/env'
 
@@ -10,8 +11,10 @@ export const metadata = { title: 'Merch' }
 
 export default async function MerchPage() {
   const items = await getMerch()
-  // With card payments off (no Square keys yet) the page only shows the merch.
-  const shop = cardFormConfig() ? await shopProducts(await getClient(), items) : []
+  const payload = await getClient()
+  // With the shop switched off, or no Square keys yet, the page only shows the merch.
+  const open = cardFormConfig() !== null && (await isFeatureOn(payload, 'merchShop'))
+  const shop = open ? await shopProducts(payload, items) : []
   return (
     <>
       <PageHero title="Merch" kicker="Official Cirque merch" />

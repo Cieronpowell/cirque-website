@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { GROUPS } from '../lib/admin/groups'
+import { whenFeatureOn } from '../lib/featureFlags'
 import { adminOnly } from '../lib/ticketing/access'
 
 export const DEFAULT_MERCH_POLICY =
@@ -11,7 +12,7 @@ export const MerchSettings: GlobalConfig = {
   slug: 'merch-settings',
   label: 'Merch settings',
   admin: { group: GROUPS.tickets, description: 'GST, hold time and the support email come from Ticketing settings.' },
-  access: { read: adminOnly, update: adminOnly },
+  access: { read: whenFeatureOn('merchShop', adminOnly), update: whenFeatureOn('merchShop', adminOnly) },
   fields: [
     {
       name: 'pickupNote',

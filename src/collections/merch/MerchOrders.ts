@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 
 import { GROUPS } from '../../lib/admin/groups'
+import { whenFeatureOn } from '../../lib/featureFlags'
 import { MERCH_SIZES } from '../../lib/merch/sizes'
 import { adminOnly } from '../../lib/ticketing/access'
 
@@ -31,10 +32,10 @@ export const MerchOrders: CollectionConfig = {
       'Merch bought on the site. For a pickup list, filter by Pickup event and Handover. Only hand over orders whose status is Paid.',
   },
   access: {
-    read: adminOnly,
+    read: whenFeatureOn('merchShop', adminOnly),
     // Orders only come from the checkout. Staff can change the pickup event, handover and notes.
     create: () => false,
-    update: adminOnly,
+    update: whenFeatureOn('merchShop', adminOnly),
     delete: () => false,
   },
   timestamps: true,

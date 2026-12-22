@@ -86,6 +86,7 @@ describe('merch shop', () => {
   beforeEach(async () => {
     vi.mocked(payload.sendEmail).mockClear()
     await cleanup()
+    await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: ['merchShop'] } })
     await payload.updateGlobal({ slug: 'merch-settings', data: { shippingEnabled: false, shippingPrice: 15 } })
     event = await payload.create({
       collection: 'events',
@@ -99,6 +100,7 @@ describe('merch shop', () => {
   afterAll(async () => {
     await cleanup()
     await payload.updateGlobal({ slug: 'merch-settings', data: { shippingEnabled: false, shippingPrice: 0 } })
+    await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: [] } })
   })
 
   it('holds the stock, then sells it once and emails the buyer', async () => {
@@ -301,15 +303,41 @@ describe('merch shop', () => {
     expect((await orderOf(a.token)).handover).toBe('done')
   })
 
+  const api = async (path: string, token?: string, method = 'GET', body?: object) =>
+    handleEndpoints({
+      config,
+      request: new Request(`http://localhost:3000/api${path}`, {
+        method,
+        body: body && JSON.stringify(body),
+        headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { Authorization: `JWT ${token}` } : {}) },
+      }),
+    })
+  async function loginAs(role: 'admin' | 'door') {
+    const login = { email: `${role}-${tag}@example.com`, password: 'a-long-pass-1' }
+    await payload.create({ collection: 'users', data: { ...login, role } })
+    return (await payload.login({ collection: 'users', data: login })).token!
+  }
+
+  it('sells nothing while the feature is off, but keeps stock and finishes what was started', async () => {
+    const { d } = deps()
+    const admin = await loginAs('admin')
+    const held = await hold(d)
+    await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: [] } })
+    expect(await startMerchCheckout(d, input([line('M', 1)]))).toMatchObject({ ok: false, error: 'The shop is not open yet.' })
+    expect(await payMerchOrder(d, { token: held.token, sourceId: 'cnon:ok' })).toMatchObject({ ok: true })
+    expect((await orderOf(held.token)).status).toBe('paid')
+
+    expect((await api('/merch-orders', admin)).status).toBe(403)
+    expect((await api('/globals/merch-settings', admin)).status).toBe(403)
+    expect((await api('/merch-orders-admin/1/refund', admin, 'POST')).status).toBe(403)
+    // Editing an item while the stock field is hidden must not wipe its stock.
+    expect((await api(`/merch/${tee.id}`, admin, 'PATCH', { description: 'New words' })).status).toBe(200)
+    const after = await payload.findByID({ collection: 'merch', id: tee.id })
+    expect(after).toMatchObject({ description: 'New words', stock: [{ size: 'S', quantity: 0 }, { size: 'M', quantity: 3 }] })
+  })
+
   it('keeps orders and stock numbers private, and order buttons for admins', async () => {
-    const api = async (path: string, token?: string, method = 'GET') =>
-      handleEndpoints({ config, request: new Request(`http://localhost:3000/api${path}`, { method, headers: token ? { Authorization: `JWT ${token}` } : {} }) })
-    const tokens: Record<string, string> = {}
-    for (const role of ['admin', 'door'] as const) {
-      const login = { email: `${role}-${tag}@example.com`, password: 'a-long-pass-1' }
-      await payload.create({ collection: 'users', data: { ...login, role } })
-      tokens[role] = (await payload.login({ collection: 'users', data: login })).token!
-    }
+    const tokens = { admin: await loginAs('admin'), door: await loginAs('door') }
     expect((await api('/merch-orders')).status).toBe(403)
     expect((await api('/merch-orders', tokens.door)).status).toBe(403)
     expect((await api('/merch-orders', tokens.admin)).status).toBe(200)

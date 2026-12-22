@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 import type { Event, Merch, MerchOrder } from '@/payload-types'
 import { DEFAULT_MERCH_POLICY, DEFAULT_PICKUP_NOTE } from '../../globals/MerchSettings'
 import { upcomingWhere } from '../eventQueries'
+import { isFeatureOn } from '../featureFlags'
 import { formatEventDateTime } from '../format'
 import { compareAndSetStatus, setColumns, setColumnsIf } from '../ticketing/cas'
 import { chargeCard } from '../ticketing/charge'
@@ -88,7 +89,8 @@ export type MerchCheckoutResult =
 export async function startMerchCheckout(deps: TicketingDeps, input: MerchCheckoutInput): Promise<MerchCheckoutResult> {
   const { payload } = deps
   const now = nowOf(deps)
-  if (deps.mode === 'off') return { ok: false, error: 'The shop is not open yet.' }
+  // Checked here only: a checkout already holding stock when the shop is switched off can still be paid for.
+  if (deps.mode === 'off' || !(await isFeatureOn(payload, 'merchShop'))) return { ok: false, error: 'The shop is not open yet.' }
 
   const cart = parseCart(input.cart)
   if (!cart.length) return { ok: false, error: 'Your cart is empty.', field: 'cart' }

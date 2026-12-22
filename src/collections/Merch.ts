@@ -1,9 +1,13 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
+import { isFeatureOn } from '../lib/featureFlags'
 import { MERCH_SIZES } from '../lib/merch/sizes'
 import { adminOnly, isAdminUser } from '../lib/ticketing/access'
 import { validateStock, validateUrl } from '../lib/validators'
+
+/** Stock is for the team, and only while the shop is switched on. The shop works out what's left on the server. */
+const stockAccess: FieldAccess = async ({ req }) => isAdminUser(req.user) && (await isFeatureOn(req.payload, 'merchShop'))
 
 export const Merch: CollectionConfig = {
   slug: 'merch',
@@ -13,7 +17,7 @@ export const Merch: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'price', 'available'],
     description:
-      'Products on the Merch page. Add a price and stock to sell one on the site. Orders are under Tickets & sales → Merch orders.',
+      'Products shown on the Merch page.',
   },
   access: { read: () => true, create: adminOnly, update: adminOnly, delete: adminOnly },
   fields: [
@@ -38,11 +42,10 @@ export const Merch: CollectionConfig = {
       label: 'Stock to sell on the site',
       labels: { singular: 'Size', plural: 'Sizes' },
       validate: validateStock,
-      // Stock levels are for the team; the shop works out what's left on the server.
-      access: { read: ({ req }) => isAdminUser(req.user) },
+      access: { read: stockAccess, create: stockAccess, update: stockAccess },
       admin: {
         description:
-          'One line per size. Enter the total for sale online, including any already sold online: the site takes sales off by itself. Got 10 more? Add 10. Sold some at a show? Take them off.',
+          'Add a price and stock to sell this on the site. One line per size. Enter the total for sale online, including any already sold online: the site takes sales off by itself. Got 10 more? Add 10. Sold some at a show? Take them off.',
       },
       fields: [
         {
@@ -56,10 +59,9 @@ export const Merch: CollectionConfig = {
     },
     {
       type: 'collapsible',
-      label: 'Sold somewhere else instead',
+      label: 'Sizes and buy link',
       admin: {
-        initCollapsed: true,
-        description: 'Only used while there is no stock above.',
+        description: "For items that aren't sold on this site: the sizes to list and where to buy it.",
       },
       fields: [
         { name: 'sizes', type: 'select', hasMany: true, options: [...MERCH_SIZES] },

@@ -1,6 +1,9 @@
+import { notFound } from 'next/navigation'
+
 import { MerchCheckout } from '@/components/merch/MerchCheckout'
 import { PageHero } from '@/components/PageHero'
 import { getClient, getMerch } from '@/lib/data'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { formatEventDateTime } from '@/lib/format'
 import { getMerchSettings, pickupEvents } from '@/lib/merch/service'
 import { shopProducts } from '@/lib/merch/stock'
@@ -11,6 +14,7 @@ export const metadata = { title: 'Your cart', robots: { index: false } }
 
 export default async function CartPage() {
   const payload = await getClient()
+  if (!(await isFeatureOn(payload, 'merchShop'))) notFound()
   const [items, events, settings] = await Promise.all([getMerch(), pickupEvents(payload), getMerchSettings(payload)])
   return (
     <>

@@ -1,5 +1,6 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
+import { isFeatureOn } from '../featureFlags'
 import { isAdminUser } from '../ticketing/access'
 import { ticketingDeps } from '../ticketing/deps'
 import { refundMerchOrder, sendMerchEmail, setHandover } from './service'
@@ -13,6 +14,7 @@ const orderAction = (name: string, run: (req: PayloadRequest, id: string, body: 
   handler: async (req) => {
     if (!req.user) return Response.json({ ok: false, error: 'Please log in.' }, { status: 401 })
     if (!isAdminUser(req.user)) return Response.json({ ok: false, error: 'Admins only.' }, { status: 403 })
+    if (!(await isFeatureOn(req.payload, 'merchShop'))) return Response.json({ ok: false, error: 'The merch shop is switched off.' }, { status: 403 })
     let body: unknown
     try {
       body = await req.json?.()

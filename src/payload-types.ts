@@ -131,11 +131,13 @@ export interface Config {
     'site-settings': SiteSetting;
     'ticketing-settings': TicketingSetting;
     'merch-settings': MerchSetting;
+    'feature-flags': FeatureFlag;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
     'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
+    'feature-flags': FeatureFlagsSelect<false> | FeatureFlagsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -616,14 +618,14 @@ export interface Ticket {
   createdAt: string;
 }
 /**
- * Admin logins. Door staff logins can only use the door scanner at /door.
+ * Admin logins. Super admins can also switch features on and off. Door staff logins can only use the door scanner at /door.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
-  role?: ('admin' | 'door') | null;
+  role?: ('superadmin' | 'admin' | 'door') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -704,7 +706,7 @@ export interface MerchOrder {
   createdAt: string;
 }
 /**
- * Products on the Merch page. Add a price and stock to sell one on the site. Orders are under Tickets & sales → Merch orders.
+ * Products shown on the Merch page.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "merch".
@@ -723,7 +725,7 @@ export interface Merch {
   image?: (number | null) | Media;
   description?: string | null;
   /**
-   * One line per size. Enter the total for sale online, including any already sold online: the site takes sales off by itself. Got 10 more? Add 10. Sold some at a show? Take them off.
+   * Add a price and stock to sell this on the site. One line per size. Enter the total for sale online, including any already sold online: the site takes sales off by itself. Got 10 more? Add 10. Sold some at a show? Take them off.
    */
   stock?:
     | {
@@ -1481,6 +1483,18 @@ export interface MerchSetting {
   createdAt?: string | null;
 }
 /**
+ * Switch features on or off for this site. Changes go live when you save. Only super admins see this page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature-flags".
+ */
+export interface FeatureFlag {
+  id: number;
+  enabled?: ('appleWallet' | 'merchShop')[] | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1544,6 +1558,16 @@ export interface MerchSettingsSelect<T extends boolean = true> {
   policy?: T;
   shippingEnabled?: T;
   shippingPrice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature-flags_select".
+ */
+export interface FeatureFlagsSelect<T extends boolean = true> {
+  enabled?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -58,7 +58,7 @@ describe('accountingCsv', () => {
     const lines = csv.trim().split('\n')
     expect(lines[0]).toMatch(/^Event,Date,Orders,Tickets sold,Ticket sales/)
     expect(lines[1]).toMatch(/^"'=Big Top",2027-02-19,1,2,0\.00/)
-    expect(lines[2]).toMatch(/^Night Circus,2027-01-15,3,3,109\.50,0\.00,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
+    expect(lines[2]).toMatch(/^Night Circus,2027-01-15,3,3,109\.50,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
     expect(lines.at(-1)).toMatch(/^Total,/)
   })
 })
@@ -104,5 +104,6 @@ describe('online merch', () => {
 
   it('has no row when nothing was sold', () => {
     expect(summarize([], [], {}, [{ status: 'expired', total: 10 }]).rows).toHaveLength(0)
+    expect(accountingCsv(summarize(orders, entries, titles))).not.toContain('Merch')
   })
 })
