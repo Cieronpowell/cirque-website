@@ -77,11 +77,21 @@ describe('categoryLabel', () => {
 })
 
 describe('Ticker', () => {
+  const items = [
+    { text: 'Tickets on sale', href: '/events/takeover' },
+    { text: 'Sign up for presale', href: '/signup' },
+  ]
   it('reads each item once to screen readers, though it is printed twice for the loop', () => {
-    render(<Ticker items={['Tickets on sale', 'Sign up for presale']} label="News from the Cirque" />)
+    render(<Ticker items={items} label="News from the Cirque" />)
     const band = screen.getByRole('region', { name: 'News from the Cirque' })
     expect(band.querySelectorAll('li')).toHaveLength(4)
     expect(band.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(2)
+  })
+  it('links each item, and keeps the keyboard out of the second copy', () => {
+    render(<Ticker items={items} />)
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/events/takeover', '/signup'])
+    const copies = [...document.querySelectorAll('li[aria-hidden="true"] a')]
+    expect(copies.map((a) => [a.getAttribute('href'), a.getAttribute('tabindex')])).toEqual([['/events/takeover', '-1'], ['/signup', '-1']])
   })
   it('renders nothing with no items', () => {
     const { container } = render(<Ticker items={[]} />)

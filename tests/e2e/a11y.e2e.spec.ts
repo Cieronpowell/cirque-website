@@ -94,6 +94,32 @@ test.describe('Accessibility', () => {
     await expect(page.locator('#main')).not.toHaveAttribute('inert', '')
   })
 
+  test('the ticker links work by mouse and by keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const links = page.getByRole('region', { name: 'News from the Cirque' }).getByRole('link')
+    // Tabbing to a link brings it into view, wherever the band had scrolled to.
+    await links.last().evaluate((el) => {
+      const before = el.closest('ul')!.parentElement!.previousElementSibling!.querySelectorAll('a')
+      before[before.length - 1].focus()
+    })
+    for (let i = 0; i < (await links.count()); i++) {
+      await page.keyboard.press('Tab')
+      await expect(links.nth(i)).toBeFocused()
+      await expect(links.nth(i)).toBeInViewport({ ratio: 0.9 })
+    }
+    // Moving on sets it going again, from the start of the band.
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.animate-ticker')).not.toHaveCSS('animation-name', 'none')
+    expect(await page.locator('.animate-ticker').evaluate((el) => el.parentElement!.scrollLeft)).toBe(0)
+
+    // The band waits under the mouse, so a link can be clicked.
+    await page.locator('.animate-ticker').hover()
+    await expect(page.locator('.animate-ticker')).toHaveCSS('animation-play-state', 'paused')
+    await links.last().evaluate((el: HTMLElement) => el.click())
+    await expect(page).toHaveURL(/\/signup$/)
+  })
+
   test('Pause motion stops the ticker and stays off on the next page', async ({ page }) => {
     await page.goto('/')
     const ticker = page.locator('.animate-ticker')
