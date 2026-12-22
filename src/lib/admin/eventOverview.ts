@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import type { Dj, Event, LedgerEntry, Media, TicketTier } from '@/payload-types'
 import { summarize, type EntryRow, type EventSummary, type OrderRow } from '@/lib/ticketing/accounting'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { guestTotals, type GuestTotals } from '@/lib/ticketing/guestList'
 import { tierAvailability, type TierState } from '@/lib/ticketing/availability'
 
 /** Where an event stands, in the words the team uses. */
@@ -109,6 +110,8 @@ export type EventOverview = {
   capacity: number
   sold: number
   checkedIn: number
+  /** Null while the guest list feature is off. */
+  guests: GuestTotals | null
   money: EventSummary
   entries: LedgerEntry[]
   gallery: { id: number; photoCount: number } | null
@@ -131,7 +134,8 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     .catch(() => null)
   if (!event) return null
 
-  const [tiers, tickets, orders, entries, galleries, bulkUpload] = await Promise.all([
+  const guestListOn = await isFeatureOn(payload, 'guestList')
+  const [tiers, tickets, orders, entries, galleries, guests, bulkUpload] = await Promise.all([
     payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } }, pagination: false, depth: 0, overrideAccess: true }),
     payload.find({
       collection: 'tickets',
@@ -150,6 +154,14 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     }),
     payload.find({ collection: 'ledger-entries', where: { event: { equals: event.id } }, pagination: false, depth: 0, sort: 'date', overrideAccess: true }),
     payload.find({ collection: 'galleries', where: { event: { equals: event.id } }, limit: 1, depth: 0, overrideAccess: true }),
+    guestListOn && payload.find({
+      collection: 'guests',
+      where: { event: { equals: event.id } },
+      pagination: false,
+      depth: 0,
+      select: { plusOnes: true, arrived: true },
+      overrideAccess: true,
+    }),
     isFeatureOn(payload, 'bulkPhotoUpload'),
   ])
 
@@ -176,6 +188,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     tiers: rows,
     ...salesTotals(rows),
     checkedIn: tickets.docs.filter((t) => t.status === 'checked-in').length,
+    guests: guests ? guestTotals(guests.docs) : null,
     money: totals,
     entries: entries.docs,
     gallery,

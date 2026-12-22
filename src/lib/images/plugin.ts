@@ -89,7 +89,7 @@ export const shrinkPhotos =
       const files: Record<string, Buffer> = {}
       if (images && data.filename && data.width && data.height && canShrink(file) && (await enabled(req))) {
         try {
-          // Made from the shrunk file, not the original, and one at a time, to save memory. Shrinking
+          // Made from the stored file (the shrunk one, unless it was small already), and one at a time, to save memory. Shrinking
           // further hides any loss from compressing twice.
           for (const { name, width } of IMAGE_SIZES) {
             if (width >= data.width) continue

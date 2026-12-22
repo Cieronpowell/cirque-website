@@ -396,7 +396,8 @@ html[data-theme='dark'] {
     margin-bottom: 8px;
   }
 
-  input {
+  input,
+  textarea {
     min-height: 46px;
     padding: 10px 14px;
     border-radius: 10px;
@@ -435,6 +436,21 @@ html[data-theme='dark'] {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.cirque-add-guests {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin-bottom: 24px;
+
+  textarea {
+    resize: vertical;
+  }
+
+  p {
+    margin: 0;
+  }
 }
 
 .cirque-pills {
@@ -679,6 +695,223 @@ button.cirque-button {
   dd {
     margin: 0;
     white-space: pre-line;
+  }
+}
+
+// Accounts: profit first, then what it is made of, then each event.
+.cirque-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+  padding: 24px 0 64px;
+
+  h1 {
+    margin: 0 0 8px;
+    font-family: Rye, Georgia, serif;
+    font-weight: 400;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &__header,
+  &__filter {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 24px;
+  }
+
+  &__header > div:first-child {
+    flex: 1 1 320px;
+  }
+
+  &__actions,
+  &__dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  // Same height with or without a border.
+  &__actions .cirque-button {
+    border: 1px solid transparent;
+
+    &.cirque-button--ghost {
+      border-color: var(--theme-elevation-250);
+    }
+  }
+
+  &__dates .cirque-button {
+    min-height: 46px;
+    border: 1px solid var(--theme-elevation-250);
+  }
+
+  .cirque-pill {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--theme-elevation-100);
+    }
+
+    &[aria-current='page'] {
+      background: var(--cirque-red);
+      border-color: var(--cirque-red);
+      color: #fff;
+    }
+  }
+
+  &__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+  }
+
+  &__profit > strong {
+    font-size: 2.75rem;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__loss {
+    color: #a30f1a;
+
+    html[data-theme='dark'] & {
+      color: #ff8a8d;
+    }
+  }
+
+  &__lines {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 10px;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    // Totals line up along the bottom of both cards, however many lines each has.
+    > div:last-child {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--theme-elevation-150);
+      font-weight: 700;
+    }
+
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+      padding: 14px 0 14px 16px;
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    td {
+      white-space: nowrap;
+    }
+
+    th:first-child {
+      padding-left: 0;
+      text-align: left;
+    }
+
+    thead th {
+      padding-top: 0;
+      vertical-align: bottom;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--theme-elevation-600);
+    }
+
+    tbody tr,
+    tfoot tr {
+      border-top: 1px solid var(--theme-elevation-150);
+    }
+
+    tbody th {
+      font-weight: 600;
+
+      .cirque-muted {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 400;
+      }
+    }
+
+    tfoot {
+      font-weight: 700;
+    }
+  }
+
+  &__note {
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 900px) {
+    &__optional {
+      display: none;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .cirque-card {
+      padding: 16px;
+    }
+
+    &__filter > *,
+    &__dates > .cirque-button {
+      width: 100%;
+    }
+
+    .cirque-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .cirque-pill {
+      justify-content: center;
+    }
+
+    &__dates .cirque-field {
+      flex: 1 1 130px;
+    }
+
+    &__table {
+      font-size: 0.85rem;
+
+      th,
+      td {
+        padding-left: 8px;
+      }
+
+      thead th {
+        font-size: 0.7rem;
+        letter-spacing: 0.02em;
+      }
+    }
   }
 }
 
@@ -1058,6 +1291,11 @@ button.cirque-button {
   }
 }
 
+// Guests are listed by name; the columns shown are the ones that matter.
+#field-guests .relationship-table__toggle-columns {
+  display: none;
+}
+
 // An event has a handful of tiers, always in selling order: no sorting or column picking needed.
 #field-ticketTiers {
   .sort-column__buttons,
@@ -1172,6 +1410,61 @@ button.cirque-button {
       opacity: 0.5;
     }
   }
+}
+
+// Contacts book: type filters above the table, links in its cells, and the card on Overview tabs.
+.cirque-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  &__link {
+    padding: 6px 14px;
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 999px;
+    color: var(--theme-text);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--theme-elevation-100);
+    }
+
+    &[aria-current] {
+      background: var(--cirque-red);
+      border-color: var(--cirque-red);
+      color: #fff;
+    }
+  }
+}
+
+.cirque-related,
+.cirque-contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cirque-contacts {
+  gap: 14px;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cirque-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
 }
 
 // Add photos: many at once.
