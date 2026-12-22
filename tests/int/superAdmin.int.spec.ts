@@ -89,19 +89,29 @@ describe('super admins and feature switches', () => {
     expect((await api(`/users/${users.admin.id}`, tokens.admin, 'PATCH', { email: users.admin.email })).status).toBe(200)
   })
 
-  it('always keeps one super admin', async () => {
-    const path = `/users/${users.superadmin.id}`
-    const others = await payload.count({
+  it('always keeps one super admin, even when all of them are changed at once', async () => {
+    const mine = `/users/${users.superadmin.id}`
+    const second = await payload.create({
       collection: 'users',
-      where: { and: [{ role: { equals: 'superadmin' } }, { id: { not_equals: users.superadmin.id } }] },
+      data: { email: `second-${tag}@example.com`, password, role: 'superadmin' },
     })
-    expect(others.totalDocs, 'leftover super admins in the test database').toBe(0)
-    expect((await api(path, tokens.superadmin, 'PATCH', { role: 'admin' })).status).toBe(400)
-    expect((await api(path, tokens.superadmin, 'DELETE')).status).toBe(400)
+    const both = `/users?where[id][in]=${users.superadmin.id},${second.id}`
 
-    // With a second one, the first can step down.
-    expect((await api(`/users/${users.admin.id}`, tokens.superadmin, 'PATCH', { role: 'superadmin' })).status).toBe(200)
-    expect((await api(path, tokens.superadmin, 'PATCH', { role: 'admin' })).status).toBe(200)
-    expect(await roleOf(users.superadmin.id)).toBe('admin')
+    expect((await api(mine, tokens.superadmin, 'PATCH', { role: 'admin' })).status).toBe(400)
+    expect((await api(mine, tokens.superadmin, 'DELETE')).status).toBe(400)
+    await api(both, tokens.superadmin, 'PATCH', { role: 'admin' })
+    expect(await roleOf(users.superadmin.id)).toBe('superadmin')
+    await payload.update({ collection: 'users', id: second.id, data: { role: 'superadmin' } })
+    await api(both, tokens.superadmin, 'DELETE')
+    expect(await roleOf(users.superadmin.id)).toBe('superadmin')
+  })
+
+  it('lets one super admin downgrade another', async () => {
+    const other = await payload.create({
+      collection: 'users',
+      data: { email: `other-${tag}@example.com`, password, role: 'superadmin' },
+    })
+    expect((await api(`/users/${other.id}`, tokens.superadmin, 'PATCH', { role: 'admin' })).status).toBe(200)
+    expect(await roleOf(other.id)).toBe('admin')
   })
 })
