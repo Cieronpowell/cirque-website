@@ -354,6 +354,22 @@ test.describe('Admin panel', () => {
     await expect(page.getByRole('link', { name: title })).toHaveCount(0)
   })
 
+  test('a receipt is closed to visitors as soon as it is uploaded, and shows on the entry', async ({ request }) => {
+    const pdf = `e2e-receipt-${Date.now()}.pdf`
+    await page.goto('/admin/collections/ledger-entries/create')
+    const uploaded = page.waitForResponse((r) => r.url().endsWith('/api/media') && r.request().method() === 'POST')
+    await page.getByLabel(/Add a receipt/).setInputFiles({ name: pdf, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') })
+    const { doc } = await (await uploaded).json()
+    // Not saved yet, but the address already refuses anyone who isn't logged in.
+    expect((await request.get(doc.url)).status()).toBe(403)
+    expect((await page.request.get(doc.url)).status()).toBe(200)
+
+    await expect(page.locator('#field-receipt').getByText(pdf)).toBeVisible()
+    await expect(page.getByLabel(/Add a receipt/)).toHaveCount(0)
+    const res = await page.request.delete(`/api/media/${doc.id}`)
+    expect(res.ok()).toBe(true)
+  })
+
   test('a DJ added in the admin gets a profile and appears on the DJs page', async () => {
     const name = `E2E Admin DJ ${Date.now()}`
     await page.goto('/admin/collections/djs/create')
