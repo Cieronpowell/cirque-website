@@ -47,7 +47,7 @@ export function ticketPass(input: TicketPassInput) {
     teamIdentifier: input.teamId,
     // One pass per ticket: adding it again replaces it, e.g. after the event time changes.
     serialNumber: input.code,
-    organizationName: 'Cirque Whistler',
+    organizationName: 'The Cirque Whistler',
     description: `Ticket to ${event.title}`,
     // Site colours: burgundy, cream and dust (globals.css).
     backgroundColor: 'rgb(42, 10, 12)',

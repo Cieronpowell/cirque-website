@@ -583,7 +583,7 @@ async function refundLatePayment(
     await payload.sendEmail({
       to: order.buyerEmail,
       subject: `Sorry, those tickets sold out (${order.orderNumber})`,
-      text: `Hi ${order.buyerName},\n\nYour payment came through after your ticket hold ran out, and the tickets sold to someone else in the meantime. We've refunded your payment in full; it can take a few days to show on your card.\n\nSorry about that. Cirque`,
+      text: `Hi ${order.buyerName},\n\nYour payment came through after your ticket hold ran out, and the tickets sold to someone else in the meantime. We've refunded your payment in full; it can take a few days to show on your card.\n\nSorry about that. The Cirque`,
     })
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Sold-out email failed')
@@ -838,7 +838,7 @@ export async function checkInTicket(
     overrideAccess: true,
   })
   const ticket = docs[0]
-  if (!ticket) return { result: 'invalid', message: 'Not a Cirque ticket.' }
+  if (!ticket) return { result: 'invalid', message: 'Not a ticket for the Cirque.' }
   const who = `${ticket.holderName ?? 'Guest'} · ${(ticket.tier as TicketTier)?.name ?? ''}`
   if (String(idOf(ticket.event)) !== String(input.eventId))
     return { result: 'invalid', message: `Ticket is for another event: ${(ticket.event as Event)?.title ?? ''}` }

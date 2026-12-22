@@ -12,7 +12,7 @@ export function DjOverviewBody({ data }: { data: Data }) {
   return (
     <main className="cirque-overview" data-testid="dj-overview">
       <div className="cirque-overview__chips">
-        {dj.resident && <span className="cirque-chip cirque-chip--listed">Cirque resident</span>}
+        {dj.resident && <span className="cirque-chip cirque-chip--listed">Resident DJ</span>}
         {(dj.genres ?? []).map((g) => (
           <span key={g} className="cirque-chip">
             {g}
@@ -32,7 +32,7 @@ export function DjOverviewBody({ data }: { data: Data }) {
       </div>
 
       <div className="cirque-stats">
-        <Stat label="Cirque nights" value={String(upcoming.length + played.length)} note={`${played.length} played`} />
+        <Stat label="Nights with us" value={String(upcoming.length + played.length)} note={`${played.length} played`} />
         <Stat label="Next set" value={next ? dayMonth(next.date) : 'None booked'} note={next ? next.title : 'Add them to an event lineup'} />
         <Stat label="Photos tagged" value={String(data.photoCount)} note="Shown on their profile" />
       </div>
@@ -40,7 +40,7 @@ export function DjOverviewBody({ data }: { data: Data }) {
       <div className="cirque-overview__grid">
         <div className="cirque-overview__main">
           <Gigs id="dj-upcoming" title="Coming up" gigs={upcoming} empty="Not booked for anything yet." />
-          <Gigs id="dj-played" title="Played at Cirque" gigs={played} empty="No Cirque nights yet." />
+          <Gigs id="dj-played" title="Played at the Cirque" gigs={played} empty="No nights with us yet." />
         </div>
         <aside className="cirque-overview__side">
           <section className="cirque-card" aria-labelledby="dj-bio">
