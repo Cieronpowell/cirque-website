@@ -1099,3 +1099,77 @@ button.cirque-button {
     }
   }
 }
+
+// Features page (super admins)
+.cirque-features {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  max-width: 720px;
+
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--theme-elevation-150);
+    cursor: pointer;
+
+    > span {
+      display: grid;
+      gap: 4px;
+    }
+  }
+
+  input[role='switch'] {
+    appearance: none;
+    flex: none;
+    width: 52px;
+    height: 30px;
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--theme-elevation-500);
+    border-radius: 999px;
+    background: var(--theme-elevation-100);
+    cursor: pointer;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--theme-elevation-500);
+      transition: transform 0.15s;
+    }
+
+    &:checked {
+      background: var(--cirque-red);
+      border-color: var(--cirque-red);
+
+      &::before {
+        transform: translateX(22px);
+        background: #fff;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--theme-text);
+      outline-offset: 3px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+}
