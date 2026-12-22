@@ -80,6 +80,7 @@ describe('Sample data seed', () => {
       media: expected.images.length,
       orders: expected.orders.length,
       subscribers: expected.subscribers.length,
+      // The real SAMPLEGUEST made above counts as one: seeding reuses a code that already exists.
       promos: 2,
     })
     const tickets = await payload.count({ collection: 'tickets', where: { 'order.buyerEmail': { like: 'sample-' } }, overrideAccess: true })

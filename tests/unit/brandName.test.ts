@@ -26,4 +26,12 @@ describe('brand name', () => {
     const found = files.flatMap((f) => bareNames(readFileSync(f, 'utf8')).map((where) => `${f}: ${where}`))
     expect(found).toEqual([])
   })
+  it('is "the Cirque" in the docs too', () => {
+    // AGENTS.md is left out: it quotes the wrong name to explain the rule.
+    const files = execFileSync('git', ['ls-files', 'docs/*.md', 'README.md', 'CONTRIBUTING.md'], { encoding: 'utf8' })
+      .split('\n')
+      .filter(Boolean)
+    expect(files.length).toBeGreaterThan(4)
+    expect(files.flatMap((f) => bareNames(readFileSync(f, 'utf8')).map((where) => `${f}: ${where}`))).toEqual([])
+  })
 })

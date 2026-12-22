@@ -480,6 +480,15 @@ describe('ticketing', () => {
       }
     })
 
+    it('leaves the reply-to address out when there is no support email', async () => {
+      const order = await pendingOrder()
+      await completeOrder(deps(), order.id, { paymentId: 'PAY-NO-REPLY' })
+      const sent = vi.mocked(payload.sendEmail).mock.calls.map((c) => c[0] as { to: string })
+      const mail = sent.find((m) => m.to === order.buyerEmail)
+      expect(mail).toBeTruthy()
+      expect(mail).not.toHaveProperty('replyTo')
+    })
+
     it('does not issue tickets when Square was paid less than the total', async () => {
       const order = await pendingOrder()
       await handleSquareWebhook(deps(), signed(paymentEvent(order.square!.orderId!, 100)))

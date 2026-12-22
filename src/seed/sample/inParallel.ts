@@ -3,6 +3,7 @@
  * the ones already running are left to finish, and then the first error is thrown.
  */
 export async function inParallel<T>(items: readonly T[], work: (item: T) => Promise<unknown>, limit = 8): Promise<void> {
+  // One shared iterator: every worker takes its next item from it, so no item is done twice.
   const queue = items.values()
   const errors: unknown[] = []
   const worker = async () => {

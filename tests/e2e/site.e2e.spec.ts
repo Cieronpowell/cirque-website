@@ -18,7 +18,7 @@ test.describe('Public site', () => {
       await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
     }
     // The old "Music ✶ Events ✶ Promotions ✶ Whistler" strip is gone.
-    await expect(page.getByText('Music', { exact: true })).toHaveCount(0)
+    await expect(page.getByText(/Promotions\s*✶/)).toHaveCount(0)
     const cards = page.getByTestId('event-card')
     await expect(cards).toHaveCount(3)
     await expect(page.getByText('E2E Secret Draft')).toHaveCount(0)
@@ -61,7 +61,7 @@ test.describe('Public site', () => {
   test('sign up is not in the nav bar but is still in the footer', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /sign up/i })).toHaveCount(0)
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Sign up' }).click()
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Sign up', exact: true }).click()
     await expect(page).toHaveURL('/signup')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/sign up/i)
   })
