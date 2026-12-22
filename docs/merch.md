@@ -1,7 +1,7 @@
 # Merch shop
 
 The Cirque sells merch on its own site, through the same Square account as tickets. Fans fill a cart on
-`/merch`, pay by card at `/merch/cart`, and collect their order at an event. There is nothing extra to set
+`/merch`, pay by card at `/merch/cart`, and collect their order at an event or get it delivered in Whistler. There is nothing extra to set
 up: if tickets can be sold (see [ticketing.md](ticketing.md)), so can merch.
 
 **The shop ships switched off.** A super admin turns it on under **People → Features → Merch shop** (see
