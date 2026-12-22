@@ -24,7 +24,7 @@ test.describe.serial('Buying merch', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/merch')
     await expect(page.getByTestId('cart-bar')).toHaveCount(0)
-    await expect(card(page).locator('option', { hasText: 'L (sold out)' })).toBeDisabled()
+    await expect(card(page).locator('option', { hasText: 'L (sold out)' })).toHaveAttribute('disabled', '')
     await card(page).getByLabel(`Size of ${MERCH_TEE}`).selectOption('M')
     await card(page).getByRole('button', { name: /Add to cart/ }).click()
     await expect(page.getByTestId('cart-bar')).toContainText('1 item · $40.00')
@@ -86,7 +86,10 @@ test.describe.serial('Buying merch', () => {
     await page.goBack()
     await page.getByRole('button', { name: 'Refund order' }).click()
     await page.getByLabel('Refund reason').fill('Faulty')
+    // The page reloads to show the refund.
+    const reloaded = page.waitForEvent('load')
     await page.getByRole('button', { name: 'Confirm full refund' }).click()
+    await reloaded
     await expect(page.getByRole('button', { name: 'Refund order' })).toHaveCount(0)
     await page.goto('/merch')
     await expect(card(page).getByRole('button', { name: /Add to cart/ })).toBeVisible()
