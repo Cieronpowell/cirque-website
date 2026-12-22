@@ -106,7 +106,7 @@ test.describe('Accessibility', () => {
   })
 
   test('the door scanner passes the checks once logged in', async ({ page }) => {
-    await switchFeatures(['doorLookup'])
+    await switchFeatures(['doorLookup', 'guestList'])
     await page.goto('/door')
     await page.getByLabel('Email').fill(doorUser.email)
     await page.getByLabel('Password').fill(doorUser.password)
@@ -118,7 +118,7 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('searchbox').fill('nobody')
     await page.getByRole('button', { name: 'Find', exact: true }).click()
-    await expect(page.getByText(/No tickets found/)).toBeVisible()
+    await expect(page.getByText(/No tickets or guests found/)).toBeVisible()
     await expectAccessible(page, 'door scanner')
   })
 

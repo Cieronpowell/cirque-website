@@ -10,6 +10,10 @@ export const FEATURES = {
     description:
       'Fans on an iPhone can add their tickets to Apple Wallet. Also needs the Apple certificate to be set up.',
   },
+  guestList: {
+    label: 'Guest list',
+    description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
+  },
   doorLookup: {
     label: 'Find tickets by name at the door',
     description:

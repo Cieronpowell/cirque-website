@@ -7,7 +7,7 @@
  *
  * Only ever touches sample content: events and DJs whose slug starts with "sample-", photos named
  * "sample-…" (and the merch that uses them), the sample-… signups at example.com, and the sample
- * promo codes. Orders, tickets, tiers, galleries and ledger entries go with their sample event. Real content is left alone.
+ * promo codes. Orders, tickets, guests, tiers, galleries and ledger entries go with their sample event. Real content is left alone.
  */
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -287,7 +287,7 @@ export async function removeSampleData(payload: Payload, { log = (m: string) => 
   if (eventIds.length) log(`Removing ${eventIds.length} sample events and their tickets, orders and galleries`)
   for (const ids of chunks(eventIds)) {
     const byEvent = { event: { in: ids } }
-    for (const collection of ['tickets', 'orders', 'ledger-entries', 'ticket-tiers', 'galleries'] as const) {
+    for (const collection of ['tickets', 'guests', 'orders', 'ledger-entries', 'ticket-tiers', 'galleries'] as const) {
       await deleteAll(payload, collection, byEvent)
     }
   }

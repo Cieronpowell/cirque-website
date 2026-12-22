@@ -117,7 +117,7 @@ describe('ticketing endpoints', () => {
       expect(body.tickets.map((t) => t.id), query).toEqual([String(tickets[0].id)])
     }
     const { body } = await find('bo')
-    expect(body).toEqual({ more: false, tickets: [{ id: String(tickets[0].id), name: 'Bo', email: 't•••@example.com', tier: 'GA', status: 'valid' }] })
+    expect(body).toEqual({ more: false, guests: [], tickets: [{ id: String(tickets[0].id), name: 'Bo', email: 't•••@example.com', tier: 'GA', status: 'valid' }] })
     expect((await find('nobody')).body.tickets).toEqual([])
     expect((await find('%%%')).status).toBe(400)
     expect((await find('b')).status).toBe(400)
@@ -138,6 +138,10 @@ describe('ticketing endpoints', () => {
     try {
       const find = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
       expect(find.status).toBe(404)
+      // The guest list shares the search, and must not find tickets.
+      await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: ['guestList'] } })
+      const guestsOnly = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+      expect(await guestsOnly.json()).toEqual({ tickets: [], guests: [], more: false })
       const letIn = await endpoint('/door/check-in').handler(req({ user: staff, body: { ticketId: tickets[0].id, eventId: event.id } }))
       expect(letIn.status).toBe(404)
       // Scanning the QR code is not part of the feature.

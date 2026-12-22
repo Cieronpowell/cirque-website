@@ -42,6 +42,7 @@ export default async function DoorPage() {
   })
   const tonight = pickDoorEvent(docs)
   const lookup = await isFeatureOn(payload, 'doorLookup')
+  const guestList = await isFeatureOn(payload, 'guestList')
 
   return (
     <div className="mx-auto max-w-xl px-4 pb-16 pt-4">
@@ -53,6 +54,7 @@ export default async function DoorPage() {
       <StayLoggedIn />
       <Scanner
         lookup={lookup}
+        guestList={guestList}
         events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
         defaultEventId={tonight ? String(tonight.id) : undefined}
       />
