@@ -16,6 +16,7 @@ describe('door search helpers', () => {
     ['李娜', '李娜'],
     ['b', null],
     ['%%%', null],
+    ['__', null],
     ['@.', null],
     [undefined, null],
     [{ like: 'x' }, null],

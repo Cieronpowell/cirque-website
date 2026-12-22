@@ -37,8 +37,14 @@ export async function searchDoorTickets(
     where: {
       and: [
         { event: { equals: input.eventId } },
-        // Not 'held': those were never paid for.
-        { status: { in: ['valid', 'checked-in', 'void'] } },
+        {
+          or: [
+            { status: { in: ['valid', 'checked-in'] } },
+            // Refunded or voided by an admin, so staff can explain it. An abandoned checkout leaves
+            // void tickets too, but nobody paid for those: they would only bury the real ones.
+            { and: [{ status: { equals: 'void' } }, { 'order.status': { in: ['paid', 'comp', 'refunded'] } }] },
+          ],
+        },
         {
           or: [
             { holderName: { contains: input.query } },
