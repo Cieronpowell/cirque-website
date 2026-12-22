@@ -11,7 +11,7 @@ import type { Dj, Event } from '@/payload-types'
 const dj = { id: 7, name: 'Tightrope', slug: 'tightrope' } as Dj
 const event: Event = {
   id: 1,
-  title: 'Cirque Takeover',
+  title: 'The Cirque Takeover',
   slug: 'cirque-takeover',
   date: '2027-02-06T22:00:00-08:00',
   venue: { id: 7, name: 'The GLC', slug: 'the-glc', city: 'Whistler, BC', updatedAt: '', createdAt: '' },
@@ -31,13 +31,13 @@ describe('EventStub', () => {
     expect(link.className).toContain('stub')
     expect(screen.getByText('06')).toBeTruthy()
     expect(screen.getByText('Underground · The GLC')).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 3, name: 'Cirque Takeover' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: 'The Cirque Takeover' })).toBeTruthy()
     expect(screen.getByText('Tightrope · Fire Dancers')).toBeTruthy()
   })
 
   it('can nest its title under a month heading', () => {
     render(<EventStub event={event} headingLevel={4} />)
-    expect(screen.getByRole('heading', { level: 4, name: 'Cirque Takeover' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 4, name: 'The Cirque Takeover' })).toBeTruthy()
   })
 
   it('says Tickets only when the event sells them', () => {
@@ -63,7 +63,7 @@ describe('lineupNames and sellsTickets', () => {
   it('lists populated DJs then name-only artists, skipping unpopulated ids', () => {
     expect(lineupNames(event)).toEqual(['Tightrope', 'Fire Dancers'])
   })
-  it('counts Cirque ticket tiers as selling tickets', () => {
+  it('counts our own ticket tiers as selling tickets', () => {
     expect(sellsTickets({ ticketUrl: null, ticketTiers: { docs: [1] } })).toBe(true)
     expect(sellsTickets({ ticketUrl: null, ticketTiers: { docs: [] } })).toBe(false)
   })
@@ -78,8 +78,8 @@ describe('categoryLabel', () => {
 
 describe('Ticker', () => {
   it('reads each item once to screen readers, though it is printed twice for the loop', () => {
-    render(<Ticker items={['Tickets on sale', 'Sign up for presale']} label="Cirque news" />)
-    const band = screen.getByRole('region', { name: 'Cirque news' })
+    render(<Ticker items={['Tickets on sale', 'Sign up for presale']} label="News from the Cirque" />)
+    const band = screen.getByRole('region', { name: 'News from the Cirque' })
     expect(band.querySelectorAll('li')).toHaveLength(4)
     expect(band.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(2)
   })
@@ -91,8 +91,8 @@ describe('Ticker', () => {
 
 describe('MarqueeSign', () => {
   it('frames its content with decorative bulbs top and bottom', () => {
-    const { container } = render(<MarqueeSign bulbs={5}>Cirque</MarqueeSign>)
+    const { container } = render(<MarqueeSign bulbs={5}>The Cirque</MarqueeSign>)
     expect(container.querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(10)
-    expect(screen.getByText('Cirque')).toBeTruthy()
+    expect(screen.getByText('The Cirque')).toBeTruthy()
   })
 })

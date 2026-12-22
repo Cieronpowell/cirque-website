@@ -66,7 +66,7 @@ export function VenueOverviewBody({ data, contacts = null }: { data: Data; conta
 
       <div className="cirque-stats">
         <Stat
-          label="Cirque nights here"
+          label="Our nights here"
           value={String(stats.nights)}
           note={`${stats.played} played`}
         />

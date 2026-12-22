@@ -47,7 +47,7 @@ export const DJs: CollectionConfig = {
         {
           name: 'resident',
           type: 'checkbox',
-          label: 'Cirque resident',
+          label: 'Resident DJ',
           defaultValue: false,
           admin: { width: '50%', description: 'Residents are listed first and get a badge.' },
         },

@@ -4,13 +4,16 @@
 // page instead of the browser's error. It never stores pages or answers ticket checks itself: a
 // ticket must be checked with the server, or the same one could get in on two phones.
 
+// The page reloads when the phone says it's back online, or 2 seconds after opening if it
+// already is: the first try can fail while the signal is still settling, and no second "online" event
+// would come. One reload per page, so a slow one isn't cut short.
 const OFFLINE_PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>No connection · Cirque Door</title>
+<title>No connection · The Cirque Door</title>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 16px; padding: 24px;
     box-sizing: border-box; background: #000; color: #fff; text-align: center;
@@ -25,7 +28,7 @@ const OFFLINE_PAGE = `<!doctype html>
 <h1>No connection</h1>
 <p>Tickets can't be checked without signal. Check Wi-Fi or mobile data.</p>
 <button type="button" onclick="location.reload()">Try again</button>
-<script>addEventListener('online', () => location.reload())</script>
+<script>let going = false; const go = () => { if (!going) { going = true; location.reload() } }; addEventListener('online', go); setInterval(() => navigator.onLine && go(), 2000)</script>
 </body>
 </html>`
 
