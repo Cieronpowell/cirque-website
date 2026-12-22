@@ -132,12 +132,10 @@ test.describe('Public site', () => {
     const photos = page.getByRole('region', { name: 'Photos' })
     await expect(photos).toContainText('25 photos')
     await expect(photos.getByTestId('dj-photo')).toHaveCount(24)
-    // Newest first: the gallery photo leads page 1, with its caption on hover and its event linked.
+    // Newest first: the gallery photo leads page 1, with its caption and its event underneath.
     await expect(photos.getByTestId('dj-photo').first().getByAltText(e2ePhoto.alt)).toBeVisible()
-    await expect(photos.getByRole('link', { name: `Open photo: ${e2ePhoto.caption}` })).toHaveAttribute(
-      'title',
-      `${e2ePhoto.caption} · ${e2ePastEvent.title}`,
-    )
+    await expect(photos.getByRole('link', { name: `Open photo: ${e2ePhoto.caption}` })).toBeVisible()
+    await expect(photos.getByText(e2ePhoto.caption, { exact: true })).toBeVisible()
 
     const pages = photos.getByRole('navigation', { name: 'Photo pages' })
     await expect(pages).toContainText('Page 1 of 2')

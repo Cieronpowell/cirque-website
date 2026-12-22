@@ -14,7 +14,7 @@ type Props = {
 
 /**
  * Photos a DJ is tagged in, as a grid of small square thumbnails with page links underneath.
- * Each thumbnail opens the photo full size; the event it was taken at is linked beneath it.
+ * Each thumbnail opens the photo full size; its caption and a link to its event sit beneath it.
  */
 export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p) => `?photos=${p}` }: Props) {
   if (!photos.length) return null
@@ -29,7 +29,6 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open photo: ${p.caption || p.alt || name}`}
-                title={[p.caption, p.event?.title].filter(Boolean).join(' · ') || undefined}
                 className="relative block aspect-square overflow-hidden rounded-md ring-1 ring-cream/10"
               >
                 <Photo
@@ -41,11 +40,18 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
                   className="object-cover transition-transform duration-300 hover:scale-105"
                 />
               </a>
-              {p.event && (
-                <figcaption className="tracked text-xs text-cream/70">
-                  <Link href={`/events/${p.event.slug}`} className="block truncate py-1 leading-5 hover:text-cream hover:underline">
-                    {p.event.title}
-                  </Link>
+              {(p.caption || p.event) && (
+                <figcaption className="text-xs text-cream/70">
+                  {p.caption && <span className="block break-words pt-1.5 leading-4 text-cream/90">{p.caption}</span>}
+                  {p.event && (
+                    <Link
+                      href={`/events/${p.event.slug}`}
+                      title={p.event.title}
+                      className="tracked block truncate py-1 leading-5 hover:text-cream hover:underline"
+                    >
+                      {p.event.title}
+                    </Link>
+                  )}
                 </figcaption>
               )}
             </figure>
