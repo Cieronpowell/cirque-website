@@ -1240,7 +1240,7 @@ export interface SiteSetting {
    */
   heroImage?: (number | null) | Media;
   /**
-   * The four cards under the hero.
+   * The cards under the Cirque sign on the homepage, up to four. Remove them all to hide the row.
    */
   categories?:
     | {
@@ -1251,10 +1251,16 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Text above the signup form. Leave a line blank to hide it.
+   */
   newsletter?: {
     heading?: string | null;
     subheading?: string | null;
   };
+  /**
+   * Icons on the homepage, sign up page and footer. Leave one blank to hide it.
+   */
   socials?: {
     instagram?: string | null;
     soundcloud?: string | null;
