@@ -1371,7 +1371,7 @@ export interface TicketingSetting {
  */
 export interface FeatureFlag {
   id: number;
-  enabled?: ('appleWallet' | 'shrinkPhotos')[] | null;
+  enabled?: ('appleWallet' | 'shrinkPhotos' | 'bulkPhotoUpload')[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }

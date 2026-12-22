@@ -15,6 +15,11 @@ export const FEATURES = {
     description:
       'New photos are shrunk as they are uploaded, so pages load faster and take up less space. The original is not kept.',
   },
+  bulkPhotoUpload: {
+    label: 'Upload lots of photos at once',
+    description:
+      'Adds an Add photos page: drop in a whole night of photos, tag the DJs and put them straight into a gallery.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
