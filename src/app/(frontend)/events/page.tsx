@@ -6,7 +6,7 @@ import { PageHero } from '@/components/PageHero'
 import { EVENT_CATEGORIES } from '@/collections/Events'
 import type { Event } from '@/payload-types'
 import { getPastEvents, getUpcomingEvents } from '@/lib/data'
-import { groupByMonth } from '@/lib/eventDisplay'
+import { groupByMonth, monthHeading } from '@/lib/eventDisplay'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Events' }
@@ -43,7 +43,7 @@ export default async function EventsPage({
             groupByMonth(upcoming).map((g) => (
               <section key={g.label} aria-label={g.label} className="mt-8 md:mt-12">
                 <div className="flex items-baseline gap-4">
-                  <h3 className="rough font-display text-3xl text-ember md:text-4xl">{g.label.split(' ')[0]}</h3>
+                  <h3 className="rough font-display text-3xl text-ember md:text-4xl">{monthHeading(g.label)}</h3>
                   <span aria-hidden className="flex-1 border-t border-dashed border-cream/30" />
                   <span className="tracked text-xs text-dust">
                     {g.events.length} {g.events.length === 1 ? 'show' : 'shows'}
