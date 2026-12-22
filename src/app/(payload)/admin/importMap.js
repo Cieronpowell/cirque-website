@@ -29,6 +29,11 @@ import { TierLimitCell as TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from 
 import { TierActiveCell as TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '../../../components/admin/OrderActions'
 import { MerchOrderActions as MerchOrderActions_d1d7203756a31b817e8c143980489e8b } from '../../../components/admin/MerchOrderActions'
+import { ContactSummary as ContactSummary_1b69888d9bea1072d28433e527918c7c } from '../../../components/admin/ContactSummary'
+import { RelatedPagesCell as RelatedPagesCell_e90a46d81b72fadb92379e1e54b52de0 } from '../../../components/admin/RelatedPagesCell'
+import { PhoneCell as PhoneCell_71ea50db028f04f5b1f798f413dbf561 } from '../../../components/admin/ContactCells'
+import { EmailCell as EmailCell_71ea50db028f04f5b1f798f413dbf561 } from '../../../components/admin/ContactCells'
+import { ContactKinds as ContactKinds_106cf179363160e83b8d30f399dfe040 } from '../../../components/admin/ContactKinds'
 import { FeatureSwitches as FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1 } from '../../../components/admin/FeatureSwitches'
 import { AdminIcon as AdminIcon_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminLogo as AdminLogo_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
@@ -73,6 +78,11 @@ export const importMap = {
   "/components/admin/TierCells#TierActiveCell": TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/OrderActions#OrderActions": OrderActions_42735e497e40d1f2d21d56bf07558f53,
   "/components/admin/MerchOrderActions#MerchOrderActions": MerchOrderActions_d1d7203756a31b817e8c143980489e8b,
+  "/components/admin/ContactSummary#ContactSummary": ContactSummary_1b69888d9bea1072d28433e527918c7c,
+  "/components/admin/RelatedPagesCell#RelatedPagesCell": RelatedPagesCell_e90a46d81b72fadb92379e1e54b52de0,
+  "/components/admin/ContactCells#PhoneCell": PhoneCell_71ea50db028f04f5b1f798f413dbf561,
+  "/components/admin/ContactCells#EmailCell": EmailCell_71ea50db028f04f5b1f798f413dbf561,
+  "/components/admin/ContactKinds#ContactKinds": ContactKinds_106cf179363160e83b8d30f399dfe040,
   "/components/admin/FeatureSwitches#FeatureSwitches": FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1,
   "/components/admin/Brand#AdminIcon": AdminIcon_81fda60f3e3709e861f40982a767707d,
   "/components/admin/Brand#AdminLogo": AdminLogo_81fda60f3e3709e861f40982a767707d,

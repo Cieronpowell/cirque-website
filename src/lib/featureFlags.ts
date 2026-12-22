@@ -13,7 +13,12 @@ export const FEATURES = {
   merchShop: {
     label: 'Merch shop',
     description:
-      'Fans buy merch on the site by card and collect it at an event. Adds stock to Merch items, and Merch orders and Merch settings to the menu. Links to orders already placed keep working when this is off.',
+      'Fans buy merch on the site by card, and collect it at an event or get it delivered in Whistler. Adds stock to Merch items, and Merch orders and Merch settings to the menu. Links to orders already placed keep working when this is off.',
+  },
+  contacts: {
+    label: 'Contacts book',
+    description:
+      'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
   },
 } as const satisfies Record<string, { label: string; description: string }>
 

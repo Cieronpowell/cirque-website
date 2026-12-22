@@ -128,6 +128,7 @@ export async function getTeamMembers() {
   const payload = await getClient()
   const res = await payload.find({
     collection: 'team-members',
+    joins: false,
     sort: '_order',
     limit: 100,
     depth: 1,
