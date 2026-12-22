@@ -921,6 +921,38 @@ button.cirque-button {
 }
 
 // Admin Home (beforeDashboard): greeting, quick actions, Needs you, Coming up, this month.
+.cirque-home__install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  > div:first-child {
+    flex: 1 1 260px;
+  }
+
+  &-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
 .cirque-home {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
+
+import { useInstall } from '@/lib/useInstall'
 
 /** After this long in the background, the door page reloads when it's opened again. */
 const STALE_AFTER_MS = 30 * 60_000
@@ -33,41 +35,18 @@ export function DoorApp({ reload = reloadPage }: { reload?: () => void }) {
   return null
 }
 
-type InstallPrompt = Event & { prompt: () => Promise<unknown> }
-
-const noSubscription = () => () => {}
-
-/** `navigator.standalone` only exists on iPhone and iPad: false in a browser, true in the app. */
-const isIosBrowser = () => (navigator as Navigator & { standalone?: boolean }).standalone === false
-
 /** How to put the scanner on the home screen. Shows nothing once it's running as an app. */
 export function InstallTip() {
-  const ios = useSyncExternalStore(noSubscription, isIosBrowser, () => false)
-  const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
-
-  useEffect(() => {
-    // Android and desktop Chrome can install from a button. iPhones have no such event.
-    const onPrompt = (e: Event) => {
-      e.preventDefault()
-      setPrompt(e as InstallPrompt)
-    }
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt)
-  }, [])
-
-  if (!ios && !prompt) return null
+  const { iosSteps, install } = useInstall()
+  if (!iosSteps && !install) return null
   return (
     <section aria-label="Install the app" className="mt-8 rounded-xl border border-neutral-700 p-4 text-base text-neutral-300">
       <h2 className="font-bold text-white">Put this on your home screen</h2>
-      {prompt ? (
+      {install ? (
         <button
           type="button"
           className="mt-3 w-full rounded-xl border-2 border-white px-6 py-4 text-lg font-bold text-white"
-          onClick={() => {
-            void prompt.prompt()
-            // The browser allows each prompt to be used once.
-            setPrompt(null)
-          }}
+          onClick={install}
         >
           Install app
         </button>

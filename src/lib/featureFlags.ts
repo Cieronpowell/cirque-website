@@ -39,6 +39,11 @@ export const FEATURES = {
     description:
       'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
   },
+  adminApp: {
+    label: 'Admin app',
+    description:
+      'Put the admin on a phone or computer like any other app, with its own icon and full screen. Home shows how to add it.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
