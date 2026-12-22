@@ -6,7 +6,7 @@ import { siteUrl } from '../lib/ticketing/env'
 
 export function resetPasswordEmail(token: string) {
   const link = `${siteUrl()}/admin/reset/${encodeURIComponent(token)}`
-  return `<p>Someone asked to reset the password for your Cirque team login. To choose a new one, open this link within an hour:</p>
+  return `<p>Someone asked to reset the password for your team login at the Cirque. To choose a new one, open this link within an hour:</p>
 <p><a href="${link}">${link}</a></p>
 <p>If it wasn't you, ignore this email and your password stays the same.</p>`
 }
@@ -58,7 +58,7 @@ export const Users: CollectionConfig = {
     // Payload's own email leaves the site address off the link unless `serverURL` is set, and that
     // setting also blocks logins from browsers that send no Origin header, so build the link here.
     forgotPassword: {
-      generateEmailSubject: () => 'Reset your Cirque password',
+      generateEmailSubject: () => 'Reset your password for the Cirque',
       generateEmailHTML: (args) => resetPasswordEmail(args?.token ?? ''),
     },
   },
