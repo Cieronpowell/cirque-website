@@ -31,7 +31,16 @@ function onVisibilityChange(callback: () => void) {
  * Door scanner for phones. Uses the rear camera and jsQR (iPhone Safari has no built-in
  * barcode reader). Codes can also be typed in by hand.
  */
-export function Scanner({ events, defaultEventId }: { events: EventOption[]; defaultEventId?: string }) {
+export function Scanner({
+  events,
+  defaultEventId,
+  lookup = false,
+}: {
+  events: EventOption[]
+  defaultEventId?: string
+  /** Show the search by name or email (the `doorLookup` feature). */
+  lookup?: boolean
+}) {
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [eventId, setEventId] = useState(defaultEventId ?? events[0]?.id ?? '')
@@ -224,7 +233,7 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
         </p>
       )}
 
-      <TicketLookup key={eventId} eventId={eventId} onLetIn={(ticketId) => check({ ticketId })} />
+      {lookup && <TicketLookup key={eventId} eventId={eventId} onLetIn={(ticketId) => check({ ticketId })} />}
 
       <form
         onSubmit={(e) => {
@@ -247,6 +256,11 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
           Check
         </button>
       </form>
+      {!lookup && (
+        <p className="text-sm text-neutral-400">
+          Lost their email? Find them in the admin under Tickets &amp; sales → Tickets by name, then type their code here.
+        </p>
+      )}
     </div>
   )
 }

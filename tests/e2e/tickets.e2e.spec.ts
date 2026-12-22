@@ -21,6 +21,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.setExtraHTTPHeaders({ 'cf-connecting-ip': `10.${part()}.${part()}.${part()}` })
   })
   test.afterAll(async () => {
+    await switchFeatures([])
     await cleanupTickets()
     await cleanupTestUser()
   })
@@ -210,6 +211,9 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
 
     // Someone without their QR code is found by email and let in from the list.
     const lookup = page.getByRole('region', { name: 'Find a ticket' })
+    await expect(lookup).toHaveCount(0)
+    await switchFeatures(['doorLookup'])
+    await page.reload()
     await lookup.getByRole('searchbox').fill('e2e-fan@example')
     await lookup.getByRole('button', { name: 'Find', exact: true }).click()
     await expect(lookup.getByText('Already in')).toHaveCount(1)
@@ -219,6 +223,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(lookup.getByText('Already in')).toHaveCount(2)
+    await switchFeatures([])
 
     // Door staff can't get into the admin or the accounts.
     await page.goto('/admin')

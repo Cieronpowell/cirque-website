@@ -1,5 +1,6 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
+import { isFeatureOn } from '../featureFlags'
 import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
@@ -10,6 +11,7 @@ import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } fro
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const unauthorized = () => json({ error: 'Please log in.' }, 401)
 const forbidden = () => json({ error: 'Admins only.' }, 403)
+const lookupOff = () => json({ error: 'Finding tickets by name is switched off.' }, 404)
 /** An id sent as a string or a number, else ''. */
 const idFrom = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
 /** null when allowed, else the response to send. */
@@ -51,6 +53,7 @@ export const ticketingEndpoints: Endpoint[] = [
       const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
       // From the name lookup, which knows the ticket but never its code.
       const ticketId = idFrom(data.ticketId)
+      if (ticketId && !(await isFeatureOn(req.payload, 'doorLookup'))) return lookupOff()
       if (!ticketId && !isTicketCode(code)) return json({ result: 'invalid', message: 'Not a ticket for the Cirque.' })
       // A scan only counts for the event the scanner is set to, so a ticket for another night is never used up.
       const eventId = idFrom(data.eventId)
@@ -65,6 +68,7 @@ export const ticketingEndpoints: Endpoint[] = [
     method: 'post',
     handler: async (req) => {
       if (!req.user) return unauthorized()
+      if (!(await isFeatureOn(req.payload, 'doorLookup'))) return lookupOff()
       const data = await body(req)
       const eventId = idFrom(data.eventId)
       if (!eventId) return json({ error: 'Pick the event first.' }, 400)
