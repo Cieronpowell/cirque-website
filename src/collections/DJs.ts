@@ -38,7 +38,7 @@ export const DJs: CollectionConfig = {
       name: 'genres',
       type: 'text',
       hasMany: true,
-      admin: { description: 'Type a genre and press Enter, e.g. House, Techno, Drum & Bass.' },
+      admin: { description: 'Type a genre and press Enter, e.g. House, Techno, Drum & Bass.', components: { Cell: '/components/admin/PlainCells#ListCell' } },
     },
     {
       type: 'row',
@@ -49,7 +49,7 @@ export const DJs: CollectionConfig = {
           type: 'checkbox',
           label: 'Resident DJ',
           defaultValue: false,
-          admin: { width: '50%', description: 'Residents are listed first and get a badge.' },
+          admin: { width: '50%', description: 'Residents are listed first and get a badge.', components: { Cell: '/components/admin/PlainCells#YesNoCell' } },
         },
       ],
     },

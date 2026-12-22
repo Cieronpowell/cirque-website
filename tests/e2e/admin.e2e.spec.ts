@@ -188,6 +188,46 @@ test.describe('Admin panel', () => {
     await expect(tiers.getByRole('row').filter({ hasText: 'E2E Added tier' })).toContainText('$30.00')
   })
 
+  test('lists show plain words and prices, not code', async () => {
+    const stamp = Date.now()
+    const dj = `E2E Plain DJ ${stamp}`
+    const title = `E2E Plain Night ${stamp}`
+    await seedLinkedEvent({ dj, title })
+    const row = async (list: string, search: string) => {
+      await page.goto(`/admin/collections/${list}?search=${encodeURIComponent(search)}`)
+      const found = page.locator('tbody tr').filter({ hasText: search })
+      await expect(found).toHaveCount(1)
+      return found
+    }
+    await expect((await row('djs', dj)).locator('.cell-resident')).toHaveText('No')
+    await expect((await row('events', title)).locator('.cell-venue')).toHaveText('No Venue')
+
+    const code = `E2EPLAIN${stamp}`
+    const made = await page.request.post('/api/promo-codes', { data: { code, discountType: 'percent', amount: 10, active: true } })
+    const { doc } = await made.json()
+    try {
+      const promo = await row('promo-codes', code)
+      await expect(promo.locator('.cell-amount')).toHaveText('10%')
+      await expect(promo.locator('.cell-maxUses')).toHaveText('Unlimited')
+      await expect(promo.locator('.cell-active')).toHaveText('Yes')
+    } finally {
+      await page.request.delete(`/api/promo-codes/${doc.id}`)
+    }
+
+    const shirt = `E2E Plain Tee ${stamp}`
+    const merch = await (await page.request.post('/api/merch', { data: { name: shirt, price: 37.5, available: true } })).json()
+    try {
+      const item = await row('merch', shirt)
+      await expect(item.locator('.cell-price')).toHaveText('$37.50')
+      await expect(item.locator('.cell-available')).toHaveText('Yes')
+    } finally {
+      await page.request.delete(`/api/merch/${merch.doc.id}`)
+    }
+
+    await page.goto('/admin/collections/ledger-entries')
+    await expect(page.locator('tbody tr').filter({ hasText: 'E2E room hire' }).first().locator('.cell-amount')).toHaveText('$400.00')
+  })
+
   test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {
     const stamp = Date.now()
     const venue = `E2E Admin Venue ${stamp}`

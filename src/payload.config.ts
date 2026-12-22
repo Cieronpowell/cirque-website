@@ -80,6 +80,8 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
+  // Payload writes empty list cells as "<No Venue>", which reads like code.
+  i18n: { translations: { en: { general: { noLabel: 'No {{label}}' } } } },
   auth: {
     // Cloudflare Workers refuse more than 100,000 PBKDF2 iterations, and Payload's default is
     // 600,000, so every password save (including the first admin signup) failed with

@@ -67,7 +67,7 @@ export const LedgerEntries: CollectionConfig = {
           type: 'number',
           required: true,
           min: 0,
-          admin: { width: '33%', step: 0.01, description: 'CAD, including any GST' },
+          admin: { width: '33%', step: 0.01, description: 'CAD, including any GST', components: { Cell: '/components/admin/PlainCells#MoneyCell' } },
         },
         {
           name: 'gst',
@@ -75,7 +75,7 @@ export const LedgerEntries: CollectionConfig = {
           min: 0,
           defaultValue: 0,
           label: 'GST included',
-          admin: { width: '33%', step: 0.01, description: 'GST part of the amount, if any' },
+          admin: { width: '33%', step: 0.01, description: 'GST part of the amount, if any', components: { Cell: '/components/admin/PlainCells#MoneyCell' } },
         },
         { name: 'party', type: 'text', label: 'Paid to / received from', admin: { width: '33%' } },
       ],

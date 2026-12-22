@@ -10,7 +10,7 @@ const money = (name: string, label: string): Field => ({
   label,
   type: 'number',
   defaultValue: 0,
-  admin: { readOnly: true, width: '20%', step: 0.01 },
+  admin: { readOnly: true, width: '20%', step: 0.01, components: { Cell: '/components/admin/PlainCells#MoneyCell' } },
 })
 
 const when = (name: string): Field => ({

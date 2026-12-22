@@ -25,12 +25,16 @@ export const Merch: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'price', type: 'number', min: 0, admin: { width: '50%', step: 0.01, description: 'CAD' } },
+        { name: 'price', type: 'number', min: 0, admin: { width: '50%', step: 0.01, description: 'CAD', components: { Cell: '/components/admin/PlainCells#MoneyCell' } } },
         {
           name: 'available',
           type: 'checkbox',
           defaultValue: true,
-          admin: { width: '50%', description: 'Untick to stop selling it and stamp it Sold out.' },
+          admin: {
+            width: '50%',
+            description: 'Untick to stop selling it and stamp it Sold out.',
+            components: { Cell: '/components/admin/PlainCells#YesNoCell' },
+          },
         },
       ],
     },
