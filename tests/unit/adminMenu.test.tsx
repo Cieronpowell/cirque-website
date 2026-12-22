@@ -9,24 +9,35 @@ import { SiteSettings } from '@/globals/SiteSettings'
 import { TicketingSettings } from '@/globals/TicketingSettings'
 import { GROUPS } from '@/lib/admin/groups'
 
+// Managed from the record they belong to, so they have no menu entry of their own.
+const OFF_MENU = ['ticket-tiers']
+const inMenu = collections.filter((c) => !OFF_MENU.includes(c.slug))
+
 const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group
 
 describe('admin menu', () => {
-  it('puts every collection and setting in a named section', () => {
+  it('puts every other collection and setting in a named section', () => {
     const known = Object.values(GROUPS) as unknown[]
-    for (const c of [...collections, SiteSettings, TicketingSettings]) {
+    for (const c of [...inMenu, SiteSettings, TicketingSettings]) {
       expect(known, `${c.slug} has no menu section`).toContain(groupOf(c))
     }
   })
 
   it('shows the sections in job order, with Events & DJs first', () => {
-    const order = [...new Set(collections.map(groupOf))]
+    const order = [...new Set(inMenu.map(groupOf))]
     expect(order).toEqual([GROUPS.events, GROUPS.tickets, GROUPS.money, GROUPS.website, GROUPS.people])
+  })
+
+  it('leaves ticket tiers out of the menu but keeps their pages, which the event Tickets tab opens', () => {
+    const tiers = collections.find((c) => c.slug === 'ticket-tiers')
+    expect(tiers?.admin?.group).toBe(false)
+    expect(tiers?.admin?.hidden).toBeFalsy()
   })
 
   it('keeps related things together', () => {
     const slugsIn = (g: string) => collections.filter((c) => groupOf(c) === g).map((c) => c.slug)
     expect(slugsIn(GROUPS.events)).toEqual(['events', 'djs', 'venues', 'galleries'])
+    expect(slugsIn(GROUPS.tickets)).toEqual(['promo-codes', 'orders', 'tickets'])
     expect(slugsIn(GROUPS.money)).toEqual(['ledger-entries'])
   })
 
