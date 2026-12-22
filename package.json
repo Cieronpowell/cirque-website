@@ -1,7 +1,7 @@
 {
   "name": "cirque",
   "version": "1.0.0",
-  "description": "Cirque Whistler website and CMS",
+  "description": "The Cirque Whistler website and CMS",
   "license": "MIT",
   "type": "module",
   "scripts": {

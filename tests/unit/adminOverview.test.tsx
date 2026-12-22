@@ -179,7 +179,7 @@ describe('DjOverviewBody', () => {
     expect(screen.getByRole('link', { name: 'Big Top Night' }).getAttribute('href')).toBe('/admin/collections/events/1/overview')
     expect(screen.getByText('The GLC · Opening set')).toBeTruthy()
     expect(screen.getByText(/Draft/)).toBeTruthy()
-    expect(screen.getByText('No Cirque nights yet.')).toBeTruthy()
+    expect(screen.getByText('No nights with us yet.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'SoundCloud' }).getAttribute('href')).toBe('https://soundcloud.com/ring')
   })
 })

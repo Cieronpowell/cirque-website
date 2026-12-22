@@ -70,7 +70,7 @@ export const SAMPLE_IMAGES: SampleImage[] = [
   { file: 'dj-5.jpg', alt: 'Fire Breather in the spotlight', djs: ['fire-breather'] },
   { file: 'dj-6.jpg', alt: 'Trapeze warming up the room', djs: ['trapeze'] },
   { file: 'merch-1.jpg', alt: 'Red Big Top tee', djs: [] },
-  { file: 'merch-2.jpg', alt: 'Black Cirque toque', djs: [] },
+  { file: 'merch-2.jpg', alt: 'Black toque from the Cirque', djs: [] },
   { file: 'merch-3.jpg', alt: 'Sepia Ringmaster tee', djs: [] },
 ]
 
@@ -93,7 +93,7 @@ export const SAMPLE_DJS: SampleDJ[] = [
     genres: ['House', 'Tech House'],
     basedIn: 'Whistler, BC',
     resident: true,
-    shortBio: 'Founding Cirque resident. Rolling grooves from warm-up to lights on.',
+    shortBio: 'Founding resident at the Cirque. Rolling grooves from warm-up to lights on.',
     bio: [
       'Ringmaster has held down the Cirque booth since the very first night in a Whistler basement.',
       'Expect long blends, deep basslines and the odd disco curveball.',
@@ -119,7 +119,7 @@ export const SAMPLE_DJS: SampleDJ[] = [
     basedIn: 'Vancouver, BC',
     resident: true,
     shortBio: 'Hypnotic, stripped-back techno for the after hours.',
-    bio: ['Velvet Rope runs a monthly warehouse series in Vancouver and brings the dark room to Cirque.'],
+    bio: ['Velvet Rope runs a monthly warehouse series in Vancouver and brings the dark room to the Cirque.'],
     photo: 'dj-3.jpg',
     links: { soundcloud: 'https://soundcloud.com/sample-velvet-rope', residentAdvisor: 'https://ra.co/dj/sample-velvet-rope' },
   },
@@ -183,7 +183,7 @@ export const SAMPLE_DJS: SampleDJ[] = [
     basedIn: 'Berlin, DE',
     resident: false,
     shortBio: 'Fast, hard and euphoric.',
-    bio: ['Strongman plays Cirque once a year and it is always loud.'],
+    bio: ['Strongman plays the Cirque once a year and it is always loud.'],
     links: { residentAdvisor: 'https://ra.co/dj/sample-strongman' },
   },
   {
@@ -232,9 +232,9 @@ export type SampleEvent = {
 export type SampleTier = { name: string; price: number; capacity: number; sortOrder: number; description?: string }
 
 const EVENT_TITLES: Record<Category, string[]> = {
-  'club-nights': ['Cirque Club Night', 'Midnight Circus', 'Under the Big Top', 'Lights Out', 'Disco Inferno'],
-  festival: ['Summer Series Opening', 'Summer Series: Sunset Sessions', 'Cirque Weekender'],
-  promotions: ['Guest DJ Takeover', 'Cirque Presents', 'Headliner Night'],
+  'club-nights': ['The Cirque Club Night', 'Midnight Circus', 'Under the Big Top', 'Lights Out', 'Disco Inferno'],
+  festival: ['Summer Series Opening', 'Summer Series: Sunset Sessions', 'The Cirque Weekender'],
+  promotions: ['Guest DJ Takeover', 'The Cirque Presents', 'Headliner Night'],
   events: ['Pop Up on the Plaza', 'Après Pop Up', 'Secret Location Pop Up'],
 }
 
@@ -290,7 +290,7 @@ export function buildEvents(now: Date, { past = 10, upcoming = 8 } = {}): Sample
       venue,
       summary: `${base} at ${venue}. ${rnd.pick(['House and techno till late.', 'Bring your dancing shoes.', 'Circus acts, confetti and big tunes.', 'Doors at 10pm, no re-entry.'])}`,
       description: [
-        `Cirque is back at ${venue} for ${base.toLowerCase()}.`,
+        `The Cirque is back at ${venue} for ${base}.`,
         'Sample event created by the dev seed. Edit or delete it in the admin under Events.',
       ],
       image: category === 'festival' ? rnd.pick(['bigtop-1.jpg', 'bigtop-2.jpg']) : `crowd-${rnd.int(1, 8)}.jpg`,
@@ -479,7 +479,7 @@ const stockOf = (quantities: Partial<Record<MerchSize, number>>) =>
 /** The first three can be bought on the site; XL Big Top tees are sold out. */
 export const SAMPLE_MERCH = [
   { name: 'Big Top Tee', price: 40, sizes: ['S', 'M', 'L', 'XL'], stock: stockOf({ S: 8, M: 12, L: 10, XL: 0 }), image: 'merch-1.jpg', description: 'Red and cream big top on heavyweight cotton.', available: true },
-  { name: 'Cirque Toque', price: 30, sizes: ['One size'], stock: stockOf({ 'One size': 20 }), image: 'merch-2.jpg', description: 'Keeps your ears warm on the walk home.', available: true },
+  { name: 'The Cirque Toque', price: 30, sizes: ['One size'], stock: stockOf({ 'One size': 20 }), image: 'merch-2.jpg', description: 'Keeps your ears warm on the walk home.', available: true },
   { name: 'Ringmaster Tee', price: 45, sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], stock: stockOf({ XS: 2, S: 4, M: 6, L: 6, XL: 4, XXL: 2 }), image: 'merch-3.jpg', description: 'Limited run, sepia print.', available: true },
   { name: 'Festival Tote', price: 25, sizes: ['One size'], stock: [], image: 'merch-2.jpg', description: 'Sold out, back next summer.', available: false },
 ] as const

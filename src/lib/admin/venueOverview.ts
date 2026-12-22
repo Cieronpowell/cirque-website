@@ -4,7 +4,7 @@ import type { Venue } from '@/payload-types'
 import { summarize, type EntryRow, type OrderRow } from '@/lib/ticketing/accounting'
 import { eventStage, type EventStage } from './eventOverview'
 
-/** One Cirque night at the venue, as a row of the venue's events table. */
+/** One of the Cirque's nights at the venue, as a row of the venue's events table. */
 export type VenueNight = {
   id: number
   title: string
