@@ -28,6 +28,7 @@ import { TierPriceCell as TierPriceCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from 
 import { TierLimitCell as TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { TierActiveCell as TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '../../../components/admin/OrderActions'
+import { FeatureSwitches as FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1 } from '../../../components/admin/FeatureSwitches'
 import { AdminIcon as AdminIcon_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminLogo as AdminLogo_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminHome as AdminHome_c8ff13fb3ed15fa560b19524fa05fa91 } from '../../../components/admin/AdminHome'
@@ -70,6 +71,7 @@ export const importMap = {
   "/components/admin/TierCells#TierLimitCell": TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/TierCells#TierActiveCell": TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/OrderActions#OrderActions": OrderActions_42735e497e40d1f2d21d56bf07558f53,
+  "/components/admin/FeatureSwitches#FeatureSwitches": FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1,
   "/components/admin/Brand#AdminIcon": AdminIcon_81fda60f3e3709e861f40982a767707d,
   "/components/admin/Brand#AdminLogo": AdminLogo_81fda60f3e3709e861f40982a767707d,
   "/components/admin/AdminHome#AdminHome": AdminHome_c8ff13fb3ed15fa560b19524fa05fa91,

@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { isAdminUser, isDoorUser } from '@/lib/ticketing/access'
+import { isAdminUser, isDoorUser, isSuperAdmin } from '@/lib/ticketing/access'
 
 describe('roles', () => {
-  it('treats only the admin role as an admin', () => {
+  it('lets super admins do everything admins do, but not the other way round', () => {
+    expect(isAdminUser({ role: 'superadmin' })).toBe(true)
+    expect(isSuperAdmin({ role: 'superadmin' })).toBe(true)
+    expect(isSuperAdmin({ role: 'admin' })).toBe(false)
+    expect(isSuperAdmin({ role: 'door' })).toBe(false)
+    expect(isSuperAdmin(null)).toBe(false)
+  })
+
+  it('treats only the admin roles as an admin', () => {
     expect(isAdminUser({ role: 'admin' })).toBe(true)
     expect(isAdminUser({ role: 'door' })).toBe(false)
     expect(isAdminUser({ role: null })).toBe(false)
