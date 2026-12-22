@@ -92,7 +92,7 @@ describe('Sample data seed', () => {
     const gallery = (await payload.find({ collection: 'galleries', where: { event: { equals: event.id } }, depth: 0 })).docs[0]
     expect(gallery.photos).toHaveLength(newest.photos.length)
 
-    const dj = (await payload.find({ collection: 'djs', where: { slug: { equals: djSlug('ringmaster') } }, depth: 0 })).docs[0]
+    const dj = (await payload.find({ collection: 'djs', where: { slug: { equals: djSlug('4shore') } }, depth: 0 })).docs[0]
     expect(dj.photo).toBeTruthy()
     const tagged = await payload.count({ collection: 'media', where: { djs: { contains: dj.id } } })
     expect(tagged.totalDocs).toBeGreaterThan(1)

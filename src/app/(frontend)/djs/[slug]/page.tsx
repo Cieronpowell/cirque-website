@@ -34,7 +34,7 @@ export default async function DJPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <PageHero title={dj.name} kicker={dj.resident ? 'Cirque resident' : 'Guest DJ'} intro={intro || null} />
+      <PageHero title={dj.name} kicker={dj.resident ? 'Resident DJ' : 'Guest DJ'} intro={intro || null} />
       <article className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
         <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1fr_1.4fr] md:gap-14">
           <div className="space-y-8">

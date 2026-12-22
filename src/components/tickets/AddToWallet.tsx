@@ -2,7 +2,7 @@ import { walletPassPath } from '@/lib/wallet/device'
 
 /**
  * A plain text link on purpose: Apple doesn't allow home-made versions of its Wallet badge, and the
- * official artwork needs Cirque to accept Apple's licence first (docs/ticketing.md).
+ * official artwork needs the Cirque to accept Apple's licence first (docs/ticketing.md).
  * Not next/link, because Safari has to open the pass file itself.
  */
 export function AddToWallet({ code, label }: { code: string; label: string }) {

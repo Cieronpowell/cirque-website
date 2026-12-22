@@ -2,7 +2,7 @@ import forge from 'node-forge'
 
 import { WWDR_G4 } from './wwdr'
 
-/** Everything needed to sign passes, read from the certificate Apple issued to Cirque. */
+/** Everything needed to sign passes, read from the certificate Apple issued to the Cirque. */
 export type WalletSigner = {
   passTypeId: string
   teamId: string

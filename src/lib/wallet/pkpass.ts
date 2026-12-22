@@ -14,7 +14,7 @@ export function manifestOf(files: Record<string, Uint8Array>) {
   return out
 }
 
-/** Detached PKCS #7 signature of the manifest, with Cirque's certificate and Apple's intermediate. */
+/** Detached PKCS #7 signature of the manifest, with the Cirque's certificate and Apple's intermediate. */
 export function signManifest(manifest: Uint8Array, signer: WalletSigner, now = new Date()): Uint8Array {
   const p7 = forge.pkcs7.createSignedData()
   p7.content = forge.util.createBuffer(binary(manifest))

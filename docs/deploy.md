@@ -1,4 +1,4 @@
-# Deploying Cirque
+# Deploying the Cirque website
 
 The site runs on **Cloudflare Workers** (Workers Paid plan, about US$5/month) using
 [OpenNext](https://opennext.js.org/cloudflare). Content is stored in **D1** (Cloudflare's SQLite

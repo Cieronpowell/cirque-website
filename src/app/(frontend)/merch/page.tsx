@@ -9,7 +9,7 @@ export default async function MerchPage() {
   const items = await getMerch()
   return (
     <>
-      <PageHero title="Merch" kicker="Official Cirque merch" />
+      <PageHero title="Merch" kicker="Official merch from the Cirque" />
       <section className="relative z-10 bg-ink px-4 pb-20 pt-10 md:px-6 md:pt-16">
         <div className="mx-auto max-w-6xl">
           {items.length ? (

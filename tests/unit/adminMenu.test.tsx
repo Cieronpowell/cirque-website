@@ -66,8 +66,8 @@ describe('Brand', () => {
         <AdminIcon />
       </>,
     )
-    expect(screen.getByRole('img', { name: 'Cirque Whistler' }).textContent).toContain('Cirque')
-    expect(screen.getByRole('img', { name: 'Cirque' }).textContent).toBe('C')
+    expect(screen.getByRole('img', { name: 'The Cirque Whistler' }).textContent).toContain('The Cirque')
+    expect(screen.getByRole('img', { name: 'The Cirque' }).textContent).toBe('C')
   })
 })
 

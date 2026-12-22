@@ -174,7 +174,7 @@ describe('paying on our own page', () => {
       autocomplete: true,
       buyer_email_address: 'fan@example.com',
       reference_id: 'CQ-ABC234',
-      note: 'Cirque order CQ-ABC234',
+      note: 'The Cirque order CQ-ABC234',
     })
   })
 

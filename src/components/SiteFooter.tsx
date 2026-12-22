@@ -10,7 +10,7 @@ export async function SiteFooter() {
     <footer className="relative z-10 border-t-[3px] border-oxblood bg-[#0a0606] px-6 py-10 text-cream/80">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
         <div>
-          <p className="font-display text-2xl text-cream">Cirque</p>
+          <p className="font-display text-2xl text-cream">The Cirque</p>
           <p className="tracked text-xs">Whistler, BC</p>
         </div>
         <nav aria-label="Footer" className="tracked flex flex-wrap justify-center gap-6 text-xs">
@@ -24,7 +24,7 @@ export async function SiteFooter() {
         <Socials links={settings.socials} className="[&_a]:text-cream" />
       </div>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs text-dust/80">
-        <p>© {new Date().getFullYear()} Cirque Whistler</p>
+        <p>© {new Date().getFullYear()} The Cirque Whistler</p>
         <MotionToggle className="underline" />
       </div>
     </footer>
