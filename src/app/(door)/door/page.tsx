@@ -34,6 +34,7 @@ export default async function DoorPage() {
 
   const { docs } = await payload.find({
     collection: 'events',
+    joins: false,
     where: { and: [{ date: { greater_than: recentCutoff() } }, { _status: { equals: 'published' } }] },
     sort: 'date',
     limit: 20,

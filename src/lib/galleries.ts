@@ -34,6 +34,7 @@ export async function ensureEventGallery(
 export async function createGalleriesForEndedEvents(payload: Payload, now?: Date, limit = 50) {
   const past = await payload.find({
     collection: 'events',
+    joins: false,
     where: { and: [{ _status: { equals: 'published' } }, pastWhere(now)] },
     sort: '-date',
     limit,
