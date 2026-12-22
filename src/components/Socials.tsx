@@ -20,7 +20,7 @@ export function Socials({ links, className = '' }: { links: Links; className?: s
             href={links[key]}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Cirque on ${label}`}
+            aria-label={`The Cirque on ${label}`}
             className="block text-circus transition-transform hover:scale-110"
           >
             <Icon className="h-8 w-8" />

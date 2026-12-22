@@ -4,7 +4,7 @@ import { Gutter } from '@payloadcms/ui'
 import { loadVenueOverview } from '@/lib/admin/venueOverview'
 import { VenueOverviewBody } from './VenueOverviewBody'
 
-/** The venue's Overview tab: its Cirque nights, how they did and the team's notes. */
+/** The venue's Overview tab: the Cirque's nights there, how they did and the team's notes. */
 export async function VenueOverview({ doc, initPageResult }: DocumentViewServerProps) {
   const data = doc?.id ? await loadVenueOverview(initPageResult.req.payload, doc.id) : null
   return (

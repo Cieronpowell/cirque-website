@@ -16,7 +16,7 @@ export async function uniqueSlug(base: string, isTaken: (slug: string) => Promis
 
 /**
  * A slug that fills itself from another field when left blank, and gets a -2, -3 ... suffix
- * when another document already uses it (e.g. a monthly "Cirque Club Night").
+ * when another document already uses it (e.g. a monthly "The Cirque Club Night").
  */
 export const slugField = (from: string, fallback = 'item'): Field => {
   const hook: FieldHook = async ({ value, data, originalDoc, req, collection }) => {
