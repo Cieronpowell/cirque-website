@@ -123,6 +123,25 @@ export function EventOverviewBody({ data }: { data: Data }) {
             </p>
           </section>
 
+          {data.guests && (
+            <section className="cirque-card" aria-labelledby="ov-guests" data-testid="event-guests">
+              <header className="cirque-card__head">
+                <h2 id="ov-guests">Guest list</h2>
+                <Link href={edit('events', event.id)}>Add guests</Link>
+              </header>
+              {data.guests.entries === 0 ? (
+                <p className="cirque-muted">No one yet. Add names on the Tickets tab.</p>
+              ) : (
+                <p>
+                  <Link href={`/admin/collections/guests?where[event][equals]=${event.id}`}>
+                    {data.guests.arrived} of {data.guests.people} in
+                  </Link>{' '}
+                  <span className="cirque-muted">{plural(data.guests.entries, 'name')}, counting everyone they can bring</span>
+                </p>
+              )}
+            </section>
+          )}
+
           <section className="cirque-card" aria-labelledby="ov-money">
             <header className="cirque-card__head">
               <h2 id="ov-money">Money for this night</h2>

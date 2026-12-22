@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { Contacts } from './Contacts'
 import { DJs } from './DJs'
 import { Events } from './Events'
 import { Galleries } from './Galleries'
@@ -10,6 +11,7 @@ import { Subscribers } from './Subscribers'
 import { TeamMembers } from './TeamMembers'
 import { Users } from './Users'
 import { Venues } from './Venues'
+import { Guests } from './ticketing/Guests'
 import { LedgerEntries } from './ticketing/LedgerEntries'
 import { Orders } from './ticketing/Orders'
 import { PromoCodes } from './ticketing/PromoCodes'
@@ -26,11 +28,13 @@ export const collections: CollectionConfig[] = [
   PromoCodes,
   Orders,
   Tickets,
+  Guests,
   LedgerEntries,
   Pages,
   TeamMembers,
   Merch,
   Media,
+  Contacts,
   Subscribers,
   Users,
 ]

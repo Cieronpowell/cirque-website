@@ -75,11 +75,13 @@ export interface Config {
     'promo-codes': PromoCode;
     orders: Order;
     tickets: Ticket;
+    guests: Guest;
     'ledger-entries': LedgerEntry;
     pages: Page;
     'team-members': TeamMember;
     merch: Merch;
     media: Media;
+    contacts: Contact;
     subscribers: Subscriber;
     users: User;
     'payload-kv': PayloadKv;
@@ -90,14 +92,20 @@ export interface Config {
   collectionsJoins: {
     events: {
       ticketTiers: 'ticket-tiers';
+      guests: 'guests';
       gallery: 'galleries';
       money: 'ledger-entries';
     };
     djs: {
+      contacts: 'contacts';
       events: 'events';
     };
     venues: {
+      contacts: 'contacts';
       events: 'events';
+    };
+    'team-members': {
+      contacts: 'contacts';
     };
   };
   collectionsSelect: {
@@ -109,11 +117,13 @@ export interface Config {
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     tickets: TicketsSelect<false> | TicketsSelect<true>;
+    guests: GuestsSelect<false> | GuestsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    contacts: ContactsSelect<false> | ContactsSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -230,6 +240,11 @@ export interface Event {
     totalDocs?: number;
   };
   ticketUrl?: string | null;
+  guests?: {
+    docs?: (number | Guest)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Made automatically once the event has ended. Open it to add photos.
    */
@@ -285,6 +300,14 @@ export interface Venue {
     loadIn?: string | null;
     curfew?: string | null;
     notes?: string | null;
+  };
+  /**
+   * Only admins see these. They never appear on the site.
+   */
+  contacts?: {
+    docs?: (number | Contact)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
   };
   events?: {
     docs?: (number | Event)[];
@@ -403,8 +426,81 @@ export interface Dj {
     residentAdvisor?: string | null;
     website?: string | null;
   };
+  /**
+   * Only admins see these. They never appear on the site.
+   */
+  contacts?: {
+    docs?: (number | Contact)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   events?: {
     docs?: (number | Event)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Phone numbers, emails and notes for venues, DJs, the team, production companies, suppliers and anyone else. Only admins see these. They never appear on the site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contacts".
+ */
+export interface Contact {
+  id: number;
+  /**
+   * A person or a company.
+   */
+  name: string;
+  /**
+   * Leave blank to set it from what they are linked to.
+   */
+  kind?: ('venue' | 'dj' | 'team' | 'production' | 'supplier' | 'agent' | 'media' | 'other') | null;
+  company?: string | null;
+  role?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  /**
+   * Best time to call, rates, anything worth remembering.
+   */
+  notes?: string | null;
+  venues?: (number | Venue)[] | null;
+  djs?: (number | Dj)[] | null;
+  teamMembers?: (number | TeamMember)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The people shown under "The team" on the About page. Drag the rows to change the order. This is not for admin logins; those are under Team logins.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  _order?: string | null;
+  /**
+   * As it should appear on the site.
+   */
+  name: string;
+  role?: string | null;
+  /**
+   * Shown as a square. Without one, their initials are shown.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * A couple of lines about them.
+   */
+  bio?: string | null;
+  instagram?: string | null;
+  /**
+   * Only admins see these. They never appear on the site.
+   */
+  contacts?: {
+    docs?: (number | Contact)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -458,6 +554,62 @@ export interface TicketTier {
   active?: boolean | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * People who get in free. Add them on an event's Tickets tab; door staff check them in by name.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guests".
+ */
+export interface Guest {
+  id: number;
+  event: number | Event;
+  name: string;
+  /**
+   * How many people they can bring, e.g. 1 for a plus one.
+   */
+  plusOnes?: number | null;
+  /**
+   * People from this entry who are in, counting the guest. The door fills this in; change it to fix a mistake.
+   */
+  arrived?: number | null;
+  /**
+   * Shown to door staff, e.g. "with DJ Nova" or "photographer".
+   */
+  note?: string | null;
+  checkedInAt?: string | null;
+  checkedInBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Admin logins. Super admins can also switch features on and off. Door staff logins can only use the door scanner at /door.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  role?: ('superadmin' | 'admin' | 'door') | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * Photo galleries. One is created automatically for each published event once it has ended: open it and add photos. A gallery shows on the Gallery page and at the bottom of its event page once it has photos.
@@ -640,35 +792,6 @@ export interface Ticket {
   createdAt: string;
 }
 /**
- * Admin logins. Super admins can also switch features on and off. Door staff logins can only use the door scanner at /door.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  role?: ('superadmin' | 'admin' | 'door') | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
  * Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -701,32 +824,6 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * The people shown under "The team" on the About page. Drag the rows to change the order. This is not for admin logins; those are under Team logins.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "team-members".
- */
-export interface TeamMember {
-  id: number;
-  _order?: string | null;
-  /**
-   * As it should appear on the site.
-   */
-  name: string;
-  role?: string | null;
-  /**
-   * Shown as a square. Without one, their initials are shown.
-   */
-  photo?: (number | null) | Media;
-  /**
-   * A couple of lines about them.
-   */
-  bio?: string | null;
-  instagram?: string | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * Products shown on the Merch page. Link each one to where it can be bought.
@@ -820,6 +917,10 @@ export interface PayloadLockedDocument {
         value: number | Ticket;
       } | null)
     | ({
+        relationTo: 'guests';
+        value: number | Guest;
+      } | null)
+    | ({
         relationTo: 'ledger-entries';
         value: number | LedgerEntry;
       } | null)
@@ -838,6 +939,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'contacts';
+        value: number | Contact;
       } | null)
     | ({
         relationTo: 'subscribers';
@@ -914,6 +1019,7 @@ export interface EventsSelect<T extends boolean = true> {
       };
   ticketTiers?: T;
   ticketUrl?: T;
+  guests?: T;
   gallery?: T;
   money?: T;
   updatedAt?: T;
@@ -943,6 +1049,7 @@ export interface DjsSelect<T extends boolean = true> {
         residentAdvisor?: T;
         website?: T;
       };
+  contacts?: T;
   events?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -967,6 +1074,7 @@ export interface VenuesSelect<T extends boolean = true> {
         curfew?: T;
         notes?: T;
       };
+  contacts?: T;
   events?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1099,6 +1207,21 @@ export interface TicketsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guests_select".
+ */
+export interface GuestsSelect<T extends boolean = true> {
+  event?: T;
+  name?: T;
+  plusOnes?: T;
+  arrived?: T;
+  note?: T;
+  checkedInAt?: T;
+  checkedInBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ledger-entries_select".
  */
 export interface LedgerEntriesSelect<T extends boolean = true> {
@@ -1140,6 +1263,7 @@ export interface TeamMembersSelect<T extends boolean = true> {
   photo?: T;
   bio?: T;
   instagram?: T;
+  contacts?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1212,6 +1336,25 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contacts_select".
+ */
+export interface ContactsSelect<T extends boolean = true> {
+  name?: T;
+  kind?: T;
+  company?: T;
+  role?: T;
+  phone?: T;
+  email?: T;
+  website?: T;
+  notes?: T;
+  venues?: T;
+  djs?: T;
+  teamMembers?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1302,7 +1445,7 @@ export interface SiteSetting {
    */
   heroImage?: (number | null) | Media;
   /**
-   * The four cards under the hero.
+   * The cards under the Cirque sign on the homepage, up to four. Remove them all to hide the row.
    */
   categories?:
     | {
@@ -1313,10 +1456,16 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Text above the signup form. Leave a line blank to hide it.
+   */
   newsletter?: {
     heading?: string | null;
     subheading?: string | null;
   };
+  /**
+   * Icons on the homepage, sign up page and footer. Leave one blank to hide it.
+   */
   socials?: {
     instagram?: string | null;
     soundcloud?: string | null;
@@ -1371,7 +1520,7 @@ export interface TicketingSetting {
  */
 export interface FeatureFlag {
   id: number;
-  enabled?: ('appleWallet' | 'shrinkPhotos')[] | null;
+  enabled?: ('appleWallet' | 'shrinkPhotos' | 'guestList' | 'doorLookup' | 'contacts')[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
