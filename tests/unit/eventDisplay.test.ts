@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { currentTier, groupByMonth } from '@/lib/eventDisplay'
+import { currentTier, groupByMonth, monthHeading } from '@/lib/eventDisplay'
+
+describe('monthHeading', () => {
+  it('adds the year only when it is not this year', () => {
+    const now = new Date('2026-12-22T20:00:00Z')
+    expect(monthHeading('December 2026', now)).toBe('December')
+    expect(monthHeading('January 2027', now)).toBe('January 2027')
+  })
+  it('goes by the year in Whistler', () => {
+    // Already 2027 in UTC, still New Year's Eve in Whistler.
+    expect(monthHeading('December 2026', new Date('2027-01-01T05:00:00Z'))).toBe('December')
+  })
+})
 
 describe('groupByMonth', () => {
   it('groups by the Whistler date, not the UTC one', () => {

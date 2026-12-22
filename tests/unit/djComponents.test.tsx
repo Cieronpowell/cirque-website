@@ -84,10 +84,14 @@ describe('DJPhotos', () => {
     expect(screen.getAllByAltText('DJ Ringmaster at the Cirque')).toHaveLength(2)
     const open = screen.getByRole('link', { name: 'Open photo: Peak time' })
     expect(open.getAttribute('href')).toBe('/a.jpg')
-    expect(open.getAttribute('title')).toBe('Peak time · The Cirque Takeover')
+    expect(screen.getByText('Peak time').closest('figcaption')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open photo: DJ Ringmaster' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'The Cirque Takeover' }).getAttribute('href')).toBe('/events/cirque-takeover')
     expect(screen.queryByRole('navigation', { name: 'Photo pages' })).toBeNull()
+  })
+  it('shows a caption on a photo with no event, and no empty caption without either', () => {
+    render(<DJPhotos name="x" photos={[{ ...photo, event: null }, { ...photo, id: 2, caption: null, event: null }]} />)
+    expect([...document.querySelectorAll('figcaption')].map((c) => c.textContent)).toEqual(['Peak time'])
   })
   it('links to newer and older pages, and only shows the ones that exist', () => {
     const { rerender } = render(<DJPhotos name="x" photos={[photo]} page={1} totalPages={3} pageHref={(p) => `/djs/x?photos=${p}`} />)

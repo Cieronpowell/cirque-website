@@ -36,6 +36,27 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(page.getByRole('form', { name: 'Buy tickets' }).getByRole('heading', { name: 'Tickets' })).toBeInViewport()
   })
 
+  for (const paused of [false, true]) {
+    test(paused ? 'with motion paused, Buy tickets goes straight there' : 'Buy tickets glides down to the tickets', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      if (paused) await page.addInitScript(() => localStorage.setItem('cirque-motion', 'paused'))
+      await page.goto(`/events/${TICKET_EVENT_SLUG}`)
+      await expect(page.locator('html')).toHaveAttribute('data-motion', paused ? 'paused' : 'on')
+      // Every place the page stops at on its way down.
+      await page.evaluate(() => {
+        const w = window as unknown as { stops: Set<number> }
+        w.stops = new Set()
+        addEventListener('scroll', () => w.stops.add(Math.round(scrollY)))
+      })
+      await page.getByTestId('buy-bar').getByRole('link', { name: /Buy tickets/ }).click()
+      const top = () => page.locator('#tickets').evaluate((el) => Math.round(el.getBoundingClientRect().top))
+      await expect.poll(top).toBeLessThan(120)
+      const stops = await page.evaluate(() => (window as unknown as { stops: Set<number> }).stops.size)
+      if (paused) expect(stops).toBe(1)
+      else expect(stops).toBeGreaterThan(3)
+    })
+  }
+
   test('a fan picks tickets, changes their mind, and the hold is given back', async ({ page }) => {
     await page.goto(`/events/${TICKET_EVENT_SLUG}`)
     const form = page.getByRole('form', { name: 'Buy tickets' })

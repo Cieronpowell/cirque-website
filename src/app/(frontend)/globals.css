@@ -26,7 +26,12 @@
   html {
     background: var(--color-ink);
     color: var(--color-cream);
-    scroll-behavior: smooth;
+  }
+  /* Links down the page glide there, unless the device or "Pause motion" asks for less motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='paused']) {
+      scroll-behavior: smooth;
+    }
   }
   body {
     font-family: var(--font-sans);

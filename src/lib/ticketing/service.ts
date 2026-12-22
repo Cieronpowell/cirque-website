@@ -434,7 +434,9 @@ export async function releaseOrder(payload: Payload, orderId: number | string) {
  * there first; only the call that flips the status issues tickets and sends the email.
  *
  * A payment that arrives after the hold timed out is honoured if the tickets are still free.
- * If someone else bought them meanwhile, the payment is refunded instead of overselling.
+ * If someone else bought them meanwhile, the payment is refunded instead of overselling. Two late
+ * payments can both find the last ticket free, so a late order is counted again once its tickets
+ * are written, as at checkout.
  */
 export async function completeOrder(
   deps: TicketingDeps,
@@ -475,12 +477,16 @@ export async function completeOrder(
       data: { status: 'valid' },
       overrideAccess: true,
     })
+    if (late && info.status !== 'comp' && (await wouldOversell(payload, order, now))) {
+      await refundLatePayment(deps, updated, info)
+      return payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
+    }
     await sendTicketsEmail(deps, orderId)
   }
   return updated
 }
 
-/** Would giving this (timed-out) order its tickets back push any tier over capacity? */
+/** Would this (timed-out) order's tickets push any tier over capacity? Works before and after it gets them back. */
 async function wouldOversell(payload: Payload, order: Order, now: Date) {
   const { docs } = await payload.find({
     collection: 'tickets',
@@ -494,8 +500,9 @@ async function wouldOversell(payload: Payload, order: Order, now: Date) {
     const tier = t.tier as TicketTier
     const entry = mine.get(String(tier.id)) ?? { tier, count: 0, alreadyCounted: 0 }
     entry.count += 1
-    // A hold that hasn't run out yet is already in the tier's count.
-    if (t.status === 'held' && t.expiresAt && new Date(t.expiresAt) > now) entry.alreadyCounted += 1
+    // Tickets already given back, and holds that haven't run out, are in the tier's count.
+    const held = t.status === 'held' && t.expiresAt && new Date(t.expiresAt) > now
+    if (held || t.status === 'valid') entry.alreadyCounted += 1
     mine.set(String(tier.id), entry)
   }
   const taken = await countTaken(payload, [...mine.keys()], now)
@@ -509,7 +516,7 @@ async function refundLatePayment(
 ) {
   const { payload } = deps
   const now = nowOf(deps)
-  const won = await compareAndSetStatus(payload, 'orders', order.id, ['pending', 'expired'], {
+  const won = await compareAndSetStatus(payload, 'orders', order.id, ['pending', 'expired', 'paid'], {
     status: 'refunded',
     paidAt: now.toISOString(),
     refundedAt: now.toISOString(),

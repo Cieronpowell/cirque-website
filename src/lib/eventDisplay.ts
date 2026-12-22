@@ -15,6 +15,13 @@ export function groupByMonth<T extends { date: string }>(events: T[], timeZone =
   return groups
 }
 
+/** What a month's heading says: "January", or "January 2027" when that isn't this year in Whistler. */
+export function monthHeading(label: string, now = new Date(), timeZone = TZ) {
+  const [month, year] = label.split(' ')
+  const thisYear = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric' }).format(now)
+  return year === thisYear ? month : label
+}
+
 type TierLike = { name: string; price: number; state: TierState }
 
 /**

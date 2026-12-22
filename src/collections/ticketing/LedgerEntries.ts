@@ -31,6 +31,7 @@ export const LedgerEntries: CollectionConfig = {
   timestamps: true,
   hooks: {
     // Receipts share the Photos & files library with the site's photos, so lock them to admins.
+    // ReceiptUpload already does for new files; this covers one picked from the library or sent over the API.
     afterChange: [
       async ({ doc, req }) => {
         const receipt = typeof doc.receipt === 'object' ? doc.receipt?.id : doc.receipt
@@ -87,7 +88,17 @@ export const LedgerEntries: CollectionConfig = {
       index: true,
       admin: { description: 'Leave blank for general costs (e.g. software, insurance).' },
     },
-    { name: 'receipt', type: 'upload', relationTo: 'media', admin: { description: 'Only admins can open receipts.' } },
+    {
+      name: 'receipt',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Only admins can open receipts.',
+        // Uploading is done by ReceiptUpload, which locks the file from the start.
+        allowCreate: false,
+        components: { beforeInput: ['/components/admin/ReceiptUpload#ReceiptUpload'] },
+      },
+    },
     { name: 'notes', type: 'textarea' },
   ],
 }

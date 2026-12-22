@@ -87,6 +87,19 @@ describe('what the public and door staff can reach', () => {
     expect((await api(file, adminToken)).status).toBe(200)
   })
 
+  it('keeps a receipt closed from the moment it is uploaded, before any entry is saved', async () => {
+    // What the receipt box on an entry sends.
+    const body = new FormData()
+    body.append('file', new File([PNG], `${tag}-hire.png`, { type: 'image/png' }))
+    body.append('_payload', JSON.stringify({ alt: `Receipt: ${tag}-hire.png`, private: true }))
+    const res = await api('/media', adminToken, { method: 'POST', body })
+    expect(res.status).toBe(201)
+    const file = `/media/file/${((await res.json()) as { doc: { filename: string } }).doc.filename}`
+    expect((await api(file)).status).toBe(403)
+    expect((await api(file, doorToken)).status).toBe(403)
+    expect((await api(file, adminToken)).status).toBe(200)
+  })
+
   it('serves site photos but does not let visitors browse the photo library', async () => {
     const poster = await photo('poster')
     const live = await event('Poster', 'published', poster.id)

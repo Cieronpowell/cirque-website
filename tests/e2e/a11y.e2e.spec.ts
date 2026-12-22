@@ -94,6 +94,38 @@ test.describe('Accessibility', () => {
     await expect(page.locator('#main')).not.toHaveAttribute('inert', '')
   })
 
+  test('the ticker links work by mouse and by keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const links = page.getByRole('region', { name: 'News from the Cirque' }).getByRole('link')
+    // Tabbing to a link brings it into view, wherever the band had scrolled to.
+    await links.last().evaluate((el) => {
+      const before = el.closest('ul')!.parentElement!.previousElementSibling!.querySelectorAll('a')
+      before[before.length - 1].focus()
+    })
+    for (let i = 0; i < (await links.count()); i++) {
+      await page.keyboard.press('Tab')
+      await expect(links.nth(i)).toBeFocused()
+      await expect(links.nth(i)).toBeInViewport({ ratio: 0.9 })
+    }
+    // Moving on sets it going again, from the start of the band.
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.animate-ticker')).not.toHaveCSS('animation-name', 'none')
+    expect(await page.locator('.animate-ticker').evaluate((el) => el.parentElement!.scrollLeft)).toBe(0)
+
+    // The band waits under the mouse, so a link can be clicked. (hover() would wait for it to stop first.)
+    const band = (await page.locator('.animate-ticker').locator('..').boundingBox())!
+    await page.mouse.move(band.x + band.width / 2, band.y + band.height / 2)
+    await expect(page.locator('.animate-ticker')).toHaveCSS('animation-play-state', 'paused')
+    const target = await page.locator('.animate-ticker').evaluate((el) => {
+      const onScreen = [...el.querySelectorAll('a')].map((a) => ({ href: a.getAttribute('href')!, box: a.getBoundingClientRect() }))
+      const { href, box } = onScreen.find(({ box }) => box.right > 30 && box.left < innerWidth - 80)!
+      return { href, x: (Math.max(box.left, 0) + Math.min(box.right, innerWidth - 50)) / 2, y: box.top + box.height / 2 }
+    })
+    await page.mouse.click(target.x, target.y)
+    await expect(page).toHaveURL(target.href)
+  })
+
   test('Pause motion stops the ticker and stays off on the next page', async ({ page }) => {
     await page.goto('/')
     const ticker = page.locator('.animate-ticker')

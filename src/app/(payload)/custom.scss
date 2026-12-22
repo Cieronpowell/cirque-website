@@ -1557,6 +1557,15 @@ button.cirque-button {
   }
 }
 
+.cirque-receipt {
+  margin-bottom: 10px;
+
+  .cirque-drop {
+    min-height: 100px;
+    padding: 16px;
+  }
+}
+
 .cirque-left-out {
   margin: 0;
   padding-left: 18px;

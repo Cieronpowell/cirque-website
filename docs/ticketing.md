@@ -68,7 +68,9 @@ Overselling: holds are checked again after they are written, and released if a t
 This works without database transactions, so it's safe on Cloudflare D1.
 A payment that arrives after a hold timed out is honoured if the tickets are still there. If they
 sold to someone else meanwhile, the payment is refunded automatically, the fan gets a sold-out
-email, and the order has a note saying so.
+email, and the order has a note saying so. Two late payments for the last ticket can't both get in: a late
+order is counted again once its tickets are back, and refunded if that's one too many. If the
+Worker stopped between those two steps, the order would stay paid with the tier one order over: refund it by hand.
 
 Refunds made in the Square dashboard are picked up too (via the refund webhooks) and show in the
 accounts. A full refund voids the tickets.
