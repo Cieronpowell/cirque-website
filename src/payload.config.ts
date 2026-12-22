@@ -67,6 +67,8 @@ export default buildConfig({
         Logo: '/components/admin/Brand#AdminLogo',
         Icon: '/components/admin/Brand#AdminIcon',
       },
+      // On phones and tablets the menu slides over the page; this closes it and holds the focus.
+      beforeNav: ['/components/admin/MenuDrawer#MenuDrawer'],
       beforeNavLinks: ['/components/admin/QuickNav#QuickNav'],
       // Home screen above Payload's own cards, which stay below as "Everything else".
       beforeDashboard: ['/components/admin/AdminHome#AdminHome'],
