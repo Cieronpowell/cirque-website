@@ -44,7 +44,7 @@ export const PromoCodes: CollectionConfig = {
           type: 'number',
           required: true,
           min: 0,
-          admin: { width: '50%', step: 0.01, description: 'Percent (e.g. 10) or dollars (e.g. 5)' },
+          admin: { width: '50%', step: 0.01, description: 'Percent (e.g. 10) or dollars (e.g. 5)', components: { Cell: '/components/admin/PlainCells#PromoAmountCell' } },
           validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) => {
             if (typeof value !== 'number' || value < 0) return 'Enter a positive number.'
             if (siblingData?.discountType === 'percent' && value > 100) return 'A percent can be at most 100.'
@@ -57,7 +57,7 @@ export const PromoCodes: CollectionConfig = {
       name: 'maxUses',
       type: 'number',
       min: 0,
-      admin: { description: 'How many orders can use it. Blank or 0 = unlimited.' },
+      admin: { description: 'How many orders can use it. Blank or 0 = unlimited.', components: { Cell: '/components/admin/PlainCells#PromoUsesCell' } },
     },
     {
       type: 'row',
@@ -69,6 +69,6 @@ export const PromoCodes: CollectionConfig = {
     { name: 'events', type: 'relationship', relationTo: 'events', hasMany: true },
     { name: 'tiers', type: 'relationship', relationTo: 'ticket-tiers', hasMany: true },
     { name: 'notes', type: 'textarea', admin: { description: 'Who it is for, e.g. "DJ guest list"' } },
-    { name: 'active', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
+    { name: 'active', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar', components: { Cell: '/components/admin/PlainCells#YesNoCell' } } },
   ],
 }

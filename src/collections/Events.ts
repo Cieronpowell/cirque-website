@@ -66,7 +66,7 @@ export const Events: CollectionConfig = {
       name: 'featured',
       type: 'checkbox',
       defaultValue: false,
-      admin: { position: 'sidebar', description: 'Pin to the homepage Upcoming row.' },
+      admin: { position: 'sidebar', description: 'Pin to the homepage Upcoming row.', components: { Cell: '/components/admin/PlainCells#YesNoCell' } },
     },
     {
       type: 'tabs',

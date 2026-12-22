@@ -1,3 +1,4 @@
+import { YesNoCell as YesNoCell_33a9ace0d86590fd4528108437e2d12a } from '../../../components/admin/PlainCells'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -24,13 +25,17 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { AddGuestsField as AddGuestsField_4392410236645d44bba80c96ffd02163 } from '../../../components/admin/AddGuestsField'
 import { PhoneListLabels as PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3 } from '../../../components/admin/PhoneListLabels'
 import { EventOverview as EventOverview_8991cbe1bc9074b4097a40b0272ef24d } from '../../../components/admin/EventOverview'
+import { ListCell as ListCell_33a9ace0d86590fd4528108437e2d12a } from '../../../components/admin/PlainCells'
 import { DjOverview as DjOverview_0b9065360034ec86e57c5dc9a8c348e1 } from '../../../components/admin/DjOverview'
 import { VenueOverview as VenueOverview_93681700c26466017187ede1603a9fe0 } from '../../../components/admin/VenueOverview'
 import { GalleryBulkUploadLink as GalleryBulkUploadLink_8edc9db8b0c0b4339709de6a06a65dbd } from '../../../components/admin/BulkUploadLink'
 import { TierPriceCell as TierPriceCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { TierLimitCell as TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { TierActiveCell as TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
+import { PromoAmountCell as PromoAmountCell_33a9ace0d86590fd4528108437e2d12a } from '../../../components/admin/PlainCells'
+import { PromoUsesCell as PromoUsesCell_33a9ace0d86590fd4528108437e2d12a } from '../../../components/admin/PlainCells'
 import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '../../../components/admin/OrderActions'
+import { MoneyCell as MoneyCell_33a9ace0d86590fd4528108437e2d12a } from '../../../components/admin/PlainCells'
 import { MerchOrderActions as MerchOrderActions_d1d7203756a31b817e8c143980489e8b } from '../../../components/admin/MerchOrderActions'
 import { GuestPlusCell as GuestPlusCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
 import { GuestArrivedCell as GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
@@ -55,6 +60,7 @@ import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff3
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/admin/PlainCells#YesNoCell": YesNoCell_33a9ace0d86590fd4528108437e2d12a,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -81,13 +87,17 @@ export const importMap = {
   "/components/admin/AddGuestsField#AddGuestsField": AddGuestsField_4392410236645d44bba80c96ffd02163,
   "/components/admin/PhoneListLabels#PhoneListLabels": PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3,
   "/components/admin/EventOverview#EventOverview": EventOverview_8991cbe1bc9074b4097a40b0272ef24d,
+  "/components/admin/PlainCells#ListCell": ListCell_33a9ace0d86590fd4528108437e2d12a,
   "/components/admin/DjOverview#DjOverview": DjOverview_0b9065360034ec86e57c5dc9a8c348e1,
   "/components/admin/VenueOverview#VenueOverview": VenueOverview_93681700c26466017187ede1603a9fe0,
   "/components/admin/BulkUploadLink#GalleryBulkUploadLink": GalleryBulkUploadLink_8edc9db8b0c0b4339709de6a06a65dbd,
   "/components/admin/TierCells#TierPriceCell": TierPriceCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/TierCells#TierLimitCell": TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/TierCells#TierActiveCell": TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
+  "/components/admin/PlainCells#PromoAmountCell": PromoAmountCell_33a9ace0d86590fd4528108437e2d12a,
+  "/components/admin/PlainCells#PromoUsesCell": PromoUsesCell_33a9ace0d86590fd4528108437e2d12a,
   "/components/admin/OrderActions#OrderActions": OrderActions_42735e497e40d1f2d21d56bf07558f53,
+  "/components/admin/PlainCells#MoneyCell": MoneyCell_33a9ace0d86590fd4528108437e2d12a,
   "/components/admin/MerchOrderActions#MerchOrderActions": MerchOrderActions_d1d7203756a31b817e8c143980489e8b,
   "/components/admin/GuestCells#GuestPlusCell": GuestPlusCell_301a52f40579eea76dc4dba3c2547db7,
   "/components/admin/GuestCells#GuestArrivedCell": GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7,

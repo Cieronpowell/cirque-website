@@ -51,6 +51,7 @@ export const Media: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Only admins can open this file. Ticked for you on receipts. Never tick it on a photo used on the site.',
+        components: { Cell: '/components/admin/PlainCells#YesNoCell' },
       },
     },
   ],

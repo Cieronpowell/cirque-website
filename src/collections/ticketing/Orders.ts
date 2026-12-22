@@ -17,7 +17,7 @@ const money = (name: string, label?: string) =>
     label,
     type: 'number',
     defaultValue: 0,
-    admin: { readOnly: true, width: '20%', step: 0.01 },
+    admin: { readOnly: true, width: '20%', step: 0.01, components: { Cell: '/components/admin/PlainCells#MoneyCell' } },
   }) as const
 
 export const Orders: CollectionConfig = {
@@ -95,8 +95,8 @@ export const Orders: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { ...money('processingFee', 'Square fee'), admin: { readOnly: true, width: '33%', step: 0.01 } },
-        { ...money('refundedAmount', 'Refunded'), admin: { readOnly: true, width: '33%', step: 0.01 } },
+        { ...money('processingFee', 'Square fee'), admin: { readOnly: true, width: '33%', step: 0.01, components: { Cell: '/components/admin/PlainCells#MoneyCell' } } },
+        { ...money('refundedAmount', 'Refunded'), admin: { readOnly: true, width: '33%', step: 0.01, components: { Cell: '/components/admin/PlainCells#MoneyCell' } } },
         { name: 'promoCode', type: 'relationship', relationTo: 'promo-codes', admin: { readOnly: true, width: '33%' } },
       ],
     },
@@ -104,7 +104,7 @@ export const Orders: CollectionConfig = {
       name: 'acceptedPolicy',
       type: 'checkbox',
       label: 'Buyer accepted the refund policy',
-      admin: { readOnly: true },
+      admin: { readOnly: true, components: { Cell: '/components/admin/PlainCells#YesNoCell' } },
     },
     { name: 'notes', type: 'textarea' },
     {
