@@ -7,7 +7,7 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 
 | Task | Where in the admin |
 | --- | --- |
-| Put an event on sale | **Tickets & sales → Ticket tiers → Create**: pick the event, name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
+| Put an event on sale | Open the event's **Tickets** tab and press **Add new** under Ticket tiers: name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out, has ended, or has a **Limit per person**. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
 | Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. The next tier opens alongside a limited one, so people can add full-price tickets for friends. |
 | Promo codes | **Tickets & sales → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square, for people who need a QR code. For names on the door, use the guest list. |

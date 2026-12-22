@@ -170,6 +170,24 @@ test.describe('Admin panel', () => {
     await expect(page.getByRole('dialog').locator('#field-name')).toHaveValue('E2E Early bird')
   })
 
+  test('ticket tiers are not in the menu, and are added from the event', async () => {
+    const id = await seedTieredEvent(`E2E Add Tier Night ${Date.now()}`)
+    await page.goto(`/admin/collections/events/${id}`)
+    const menu = page.locator('aside.nav')
+    await expect(menu.getByRole('link', { name: 'Promo codes', exact: true })).toHaveCount(1)
+    await expect(menu.getByRole('link', { name: 'Ticket tiers', exact: true })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+    const tiers = page.locator('#field-ticketTiers')
+    await tiers.getByRole('button', { name: 'Add new' }).click()
+    const drawer = page.getByRole('dialog')
+    await drawer.locator('#field-name').fill('E2E Added tier')
+    await drawer.locator('#field-price').fill('30')
+    await drawer.locator('#field-capacity').fill('50')
+    await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(tiers.getByRole('row').filter({ hasText: 'E2E Added tier' })).toContainText('$30.00')
+  })
+
   test('a venue lists its events under Events here, and an event picks its venue from the list', async () => {
     const stamp = Date.now()
     const venue = `E2E Admin Venue ${stamp}`
