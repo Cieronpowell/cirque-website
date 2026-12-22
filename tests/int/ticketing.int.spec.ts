@@ -654,6 +654,33 @@ describe('ticketing review fixes', () => {
     expect(await orderTickets(payload, first.id)).toHaveLength(2)
   })
 
+  it('never oversells when two late payments race for the last tickets', async () => {
+    const orders = []
+    for (const who of ['a', 'b']) {
+      const o = await order(`${tag}-${who}@example.com`)
+      // The hold runs out, so the next fan can hold the same two tickets.
+      await releaseOrder(payload, o.id)
+      orders.push(o)
+    }
+    const d = deps({ now: late })
+    await Promise.all(orders.map((o) => completeOrder(d, o.id, { paymentId: `P-${o.id}` })))
+
+    const after = await Promise.all(orders.map((o) => payload.findByID({ collection: 'orders', id: o.id })))
+    const paid = after.filter((o) => o.status === 'paid')
+    const refunded = after.filter((o) => o.status === 'refunded')
+    // 2 tickets and 2 in each order, so one at most gets in, and everyone else gets their money back.
+    expect(paid.length).toBeLessThanOrEqual(1)
+    expect(paid.length + refunded.length).toBe(2)
+    expect(d.square!.refundPayment).toHaveBeenCalledTimes(refunded.length)
+    for (const o of refunded) {
+      expect(o.refundedAmount).toBe(50)
+      expect(await orderTickets(payload, o.id)).toHaveLength(0)
+    }
+    expect((await eventTiers(payload, event, late()))[0].taken).toBe(paid.length * 2)
+    // One email each: tickets or an apology, never both.
+    expect(vi.mocked(payload.sendEmail)).toHaveBeenCalledTimes(2)
+  })
+
   it('records refunds made in the Square Dashboard and voids fully refunded tickets', async () => {
     const o = await order(`${tag}-a@example.com`)
     await completeOrder(deps(), o.id, { paymentId: 'PAY-DASH' })
