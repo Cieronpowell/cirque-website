@@ -10,9 +10,12 @@ const timeOf = (iso: string) =>
 
 export type AddGuestsResult =
   | { ok: true; added: number; skipped: string[] }
-  | { ok: false; status: 400 | 404; error: string }
+  | { ok: false; status: 400 | 404 | 500; error: string }
 
-/** Adds a pasted list to an event. Nothing is saved if any line has a problem. */
+/**
+ * Adds a pasted list to an event. Nothing is saved if any line can't be read. If saving itself
+ * fails partway, it says how far it got; adding the same list again skips the names already in.
+ */
 export async function addGuests(payload: Payload, eventId: number | string, text: string): Promise<AddGuestsResult> {
   const id = Number(eventId)
   const event = Number.isInteger(id)
@@ -30,8 +33,19 @@ export async function addGuests(payload: Payload, eventId: number | string, text
   const { guests, skipped, errors } = parseGuestLines(text, current.docs.map((g) => g.name))
   if (errors.length) return { ok: false, status: 400, error: errors.join(' ') }
   if (!guests.length && !skipped.length) return { ok: false, status: 400, error: 'Type at least one name.' }
-  for (const g of guests) {
-    await payload.create({ collection: 'guests', data: { ...g, event: id, arrived: 0 }, depth: 0, overrideAccess: true })
+  let added = 0
+  try {
+    for (const g of guests) {
+      await payload.create({ collection: 'guests', data: { ...g, event: id, arrived: 0 }, depth: 0, overrideAccess: true })
+      added++
+    }
+  } catch (err) {
+    payload.logger.error({ err, event: id, added }, 'Could not add every guest')
+    return {
+      ok: false,
+      status: 500,
+      error: `Only ${added} of ${guests.length} guests were added. Add the same list again to finish; names already on it are skipped.`,
+    }
   }
   return { ok: true, added: guests.length, skipped }
 }

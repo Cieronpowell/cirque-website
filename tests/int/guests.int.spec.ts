@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { getPayload, handleEndpoints, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import { loadEventOverview } from '@/lib/admin/eventOverview'
@@ -78,6 +78,17 @@ describe('guest list', () => {
     expect(await addGuests(payload, 999_999_999, 'Sam')).toMatchObject({ ok: false, status: 404 })
     expect(await addGuests(payload, 'abc', 'Sam')).toMatchObject({ ok: false, status: 404 })
     expect((await api(`/guest-list/${otherNight.id}/add`, adminToken, { names: ['Sam'] })).status).toBe(400)
+  })
+
+  it('says how far it got when saving fails, and finishes on a second try', async () => {
+    const create = payload.create.bind(payload)
+    const spy = vi.spyOn(payload, 'create').mockImplementation(((args: Parameters<typeof create>[0]) =>
+      (args.data as { name?: string }).name === 'Partial B' ? Promise.reject(new Error('D1 hiccup')) : create(args)) as never)
+    const list = 'Partial A\nPartial B\nPartial C'
+    const res = await addGuests(payload, otherNight.id, list)
+    spy.mockRestore()
+    expect(res).toMatchObject({ ok: false, status: 500, error: expect.stringContaining('Only 1 of 3 guests were added') })
+    expect(await addGuests(payload, otherNight.id, list)).toEqual({ ok: true, added: 2, skipped: ['Partial A'] })
   })
 
   it('keeps names away from visitors and door logins', async () => {
