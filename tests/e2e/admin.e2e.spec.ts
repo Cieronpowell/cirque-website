@@ -95,6 +95,8 @@ test.describe('Admin panel', () => {
       await card(3, 'title').fill('E2E New Card')
       await card(0, 'title').fill('E2E Secret Shows')
       await page.locator('[name="socials.instagram"]').fill('')
+      await expect(page.locator('[name="newsletter.heading"]')).toHaveValue('Stay in the loop')
+      await page.locator('[name="newsletter.heading"]').fill('')
       await page.locator('#action-save').click()
       await expect(page.getByText('Updated successfully.').first()).toBeVisible()
 
@@ -104,6 +106,14 @@ test.describe('Admin panel', () => {
       await expect(page.getByRole('heading', { name: 'Underground Events' })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Summer Series' })).toBeVisible()
       await expect(page.getByRole('link', { name: /on Instagram$/ })).toHaveCount(0)
+
+      // The blank heading is gone from both signup forms, and the forms still work without it.
+      for (const path of ['/', '/signup']) {
+        await page.goto(path)
+        await expect(page.getByRole('form', { name: 'Newsletter signup' })).toBeVisible()
+        await expect(page.getByText('Stay in the loop')).toHaveCount(0)
+        await expect(page.locator('h2:empty')).toHaveCount(0)
+      }
     } finally {
       await resetSiteSettings()
     }
