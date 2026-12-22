@@ -154,6 +154,15 @@ describe('EventOverviewBody', () => {
     expect(screen.getByRole('link', { name: 'View on website' }).getAttribute('href')).toBe('/events/big-top-night')
   })
 
+  it('links to the Add photos page for its gallery only once that feature is on', () => {
+    const withGallery = { ...data, gallery: { id: 60, photoCount: 0 } }
+    const { unmount } = render(<EventOverviewBody data={withGallery} />)
+    expect(screen.queryByRole('link', { name: 'Add photos' })).toBeNull()
+    unmount()
+    render(<EventOverviewBody data={{ ...withGallery, bulkUpload: true }} />)
+    expect(screen.getByRole('link', { name: 'Add photos' }).getAttribute('href')).toBe('/admin/upload-photos?gallery=60')
+  })
+
   it('leaves the guest list out while the feature is off', () => {
     render(<EventOverviewBody data={{ ...data, guests: null }} />)
     expect(screen.queryByTestId('event-guests')).toBeNull()

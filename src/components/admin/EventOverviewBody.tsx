@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { EVENT_CATEGORIES } from '@/collections/Events'
 import { formatEventDateTime, formatPrice } from '@/lib/format'
 import { formatCents } from '@/lib/ticketing/money'
+import { photoUploadHref } from '@/lib/admin/photoUpload'
 import { venueOf } from '@/lib/venues'
 import { STAGE_LABEL, tierStateLabel, type EventOverview as Data } from '@/lib/admin/eventOverview'
 
@@ -177,11 +178,14 @@ export function EventOverviewBody({ data }: { data: Data }) {
             </ul>
           </section>
           <section className="cirque-card" aria-labelledby="ov-photos">
-            <h2 id="ov-photos">Photos</h2>
+            <header className="cirque-card__head">
+              <h2 id="ov-photos">Photos</h2>
+              {data.bulkUpload && data.gallery && <Link href={photoUploadHref(data.gallery.id)}>Add photos</Link>}
+            </header>
             {data.gallery ? (
               <p>
                 <Link href={edit('galleries', data.gallery.id)}>
-                  {data.gallery.photoCount ? `${data.gallery.photoCount} photos` : 'Gallery is empty: add photos'}
+                  {data.gallery.photoCount ? `${data.gallery.photoCount} photos` : data.bulkUpload ? 'Gallery is empty' : 'Gallery is empty: add photos'}
                 </Link>
               </p>
             ) : (

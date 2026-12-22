@@ -15,6 +15,11 @@ export const FEATURES = {
     description:
       'New photos are shrunk as they are uploaded, so pages load faster and take up less space. The original is not kept.',
   },
+  bulkPhotoUpload: {
+    label: 'Upload lots of photos at once',
+    description:
+      'Adds an Add photos page: drop in a whole night of photos, tag the DJs and put them straight into a gallery.',
+  },
   guestList: {
     label: 'Guest list',
     description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",

@@ -1520,7 +1520,7 @@ export interface TicketingSetting {
  */
 export interface FeatureFlag {
   id: number;
-  enabled?: ('appleWallet' | 'shrinkPhotos' | 'guestList' | 'doorLookup' | 'contacts')[] | null;
+  enabled?: ('appleWallet' | 'shrinkPhotos' | 'bulkPhotoUpload' | 'guestList' | 'doorLookup' | 'contacts')[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }

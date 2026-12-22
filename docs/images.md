@@ -17,6 +17,18 @@ While that is off, new photos are stored as uploaded; ones already shrunk stay s
 - Photos uploaded before this existed still work. Like photos uploaded while the switch is
   off, they have no smaller copies, so visitors download them full size. Upload them again to shrink them.
 
+## Adding many at once
+
+While **Upload lots of photos at once** (`bulkPhotoUpload`) is on, `/admin/upload-photos` takes a whole
+night of photos. It is linked from Home, Photos & files, each gallery and each event's Overview.
+
+- The browser sends photos to `/api/media` two at a time, because a Worker has 128 MB of memory. Each
+  photo is its own request, so one failure doesn't lose the rest, and only failed ones are retried.
+- `POST /api/admin/gallery-photos` then adds them to the gallery in order. Photos already in it are
+  skipped, so it is safe to send again. Two people adding to the same gallery in the same instant could
+  still lose one set from the gallery (the photos stay in Photos & files); upload to one gallery at a time.
+- HEIC files are refused, because only Safari can show them. An iPhone converts them to JPEG by itself.
+
 ## Cost
 
 Cloudflare allows 5,000 transformations a month free. A photo uses up to four, once, when it is

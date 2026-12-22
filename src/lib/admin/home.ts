@@ -2,6 +2,7 @@
  * Pure logic behind the admin Home screen: greeting, quick actions, the "Needs you" list,
  * "Coming up" rows and the month's date range. No database access here; see homeData.ts.
  */
+import { PHOTO_UPLOAD_PAGE, photoUploadHref } from './photoUpload'
 import { hasEnded } from '../eventQueries'
 import { dayIn, startOfDayIn } from '../ticketing/accounting'
 
@@ -32,6 +33,14 @@ export const HOME_ACTIONS: HomeAction[] = [
   { href: '/admin/collections/promo-codes/create', title: 'Make a promo code', text: 'For a DJ, guest list or a sale' },
   { href: '/door', title: 'Open the door scanner', text: 'Check tickets on your phone' },
 ]
+
+/** The actions to show: Upload photos opens the Add photos page once that feature is on. */
+export const homeActions = (bulkUpload = false): HomeAction[] =>
+  bulkUpload
+    ? HOME_ACTIONS.map((a) =>
+        a.title === 'Upload photos' ? { ...a, href: PHOTO_UPLOAD_PAGE, text: 'Drop in a whole night at once' } : a,
+      )
+    : HOME_ACTIONS
 
 const hourIn = (now: Date, timeZone: string) =>
   Number(new Intl.DateTimeFormat('en-CA', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(now))
@@ -140,7 +149,7 @@ export type NeedsItem = { kind: 'Draft' | 'Missing' | 'Photos' | 'Money'; text: 
  * poster or lineup, then events that ended in the last NAG_DAYS with an empty gallery or no costs.
  */
 export function needsYou(
-  input: { events: HomeEvent[]; galleries: HomeGallery[]; eventsWithCosts: Array<number | string> },
+  input: { events: HomeEvent[]; galleries: HomeGallery[]; eventsWithCosts: Array<number | string>; bulkUpload?: boolean },
   now: Date,
 ): NeedsItem[] {
   const upcoming = input.events.filter((e) => !hasEnded(e, now)).sort((a, b) => a.date.localeCompare(b.date))
@@ -181,7 +190,7 @@ export function needsYou(
       items.push({
         kind: 'Photos',
         text: `${e.title} (${shortDate(e.date)}) has ended. Its gallery is empty.`,
-        href: g ? `/admin/collections/galleries/${g.id}` : eventHref(e.id),
+        href: g ? (input.bulkUpload ? photoUploadHref(g.id) : `/admin/collections/galleries/${g.id}`) : eventHref(e.id),
         action: 'Add photos',
       })
     }
