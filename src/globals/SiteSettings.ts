@@ -33,6 +33,9 @@ export const SiteSettings: GlobalConfig = {
           name: 'icon',
           type: 'select',
           required: true,
+          // The cards no longer show icons. Kept, with a value for new cards, so the database doesn't change.
+          defaultValue: () => 'disco',
+          admin: { hidden: true },
           options: [
             { label: 'Disco ball', value: 'disco' },
             { label: 'Big top', value: 'tent' },

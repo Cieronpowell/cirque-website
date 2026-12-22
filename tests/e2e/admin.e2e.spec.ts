@@ -84,6 +84,15 @@ test.describe('Admin panel', () => {
       await expect(card(0, 'subtitle')).toHaveValue('Intimate shows & takeovers')
       await expect(page.locator('[name="socials.instagram"]')).toHaveValue('https://www.instagram.com/thecirquewhis/')
 
+      // The cards don't show icons, so there's no icon to pick.
+      await expect(page.locator('#field-categories').getByText('Icon', { exact: true })).toHaveCount(0)
+
+      // Swap the last card for a new one: adding a card must work without the hidden icon.
+      await page.locator('#categories-row-3 .array-actions__button').click()
+      await page.getByRole('button', { name: 'Remove', exact: true }).click()
+      await expect(card(3, 'title')).toHaveCount(0)
+      await page.locator('#field-categories .array-field__add-row').click()
+      await card(3, 'title').fill('E2E New Card')
       await card(0, 'title').fill('E2E Secret Shows')
       await page.locator('[name="socials.instagram"]').fill('')
       await page.locator('#action-save').click()
@@ -91,6 +100,7 @@ test.describe('Admin panel', () => {
 
       await page.goto('/')
       await expect(page.getByRole('heading', { name: 'E2E Secret Shows' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'E2E New Card' })).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Underground Events' })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Summer Series' })).toBeVisible()
       await expect(page.getByRole('link', { name: /on Instagram$/ })).toHaveCount(0)
