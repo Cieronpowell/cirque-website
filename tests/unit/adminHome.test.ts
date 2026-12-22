@@ -12,6 +12,7 @@ import {
   monthRange,
   nameFromEmail,
   needsYou,
+  nextEvents,
   nextUpLine,
   partOfDay,
   soldPercent,
@@ -200,6 +201,12 @@ describe('comingUp', () => {
   it('shows a venue name only when the venue is loaded', () => {
     const rows = comingUp({ events, tiers, soldByEvent: {} }, now, 10)
     expect(rows.find((r) => r.title === 'Unpopulated')?.venue).toBe('')
+  })
+
+  it('has the same events, in the same order, as nextEvents (which picks whose tickets to count)', () => {
+    const picked = nextEvents(events, now).map((e) => e.id)
+    expect(picked).toEqual([1, 2, 3, 4, 6])
+    expect(comingUp({ events, tiers, soldByEvent: {} }, now).map((r) => r.id)).toEqual(picked.map(String))
   })
 
   it('keeps to the limit', () => {

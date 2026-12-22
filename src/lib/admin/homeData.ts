@@ -8,6 +8,7 @@ import {
   comingUp,
   monthRange,
   needsYou,
+  nextEvents,
   type ComingUpRow,
   type HomeEvent,
   type HomeGallery,
@@ -69,13 +70,13 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
         }),
         // Counts, not rows, and only for the events Coming up shows, so a big on-sale night stays cheap.
         Promise.all(
-          comingUp({ events: docs, tiers: [], soldByEvent: {} }, now).map(async (r) => {
+          nextEvents(docs, now).map(async (e) => {
             const { totalDocs } = await payload.count({
               collection: 'tickets',
-              where: { and: [{ event: { equals: r.id } }, { status: { in: ['valid', 'checked-in'] } }] },
+              where: { and: [{ event: { equals: e.id } }, { status: { in: ['valid', 'checked-in'] } }] },
               overrideAccess: true,
             })
-            return [r.id, totalDocs] as const
+            return [e.id, totalDocs] as const
           }),
         ),
         payload.find({
