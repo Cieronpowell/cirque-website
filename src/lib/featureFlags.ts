@@ -1,0 +1,36 @@
+import type { Access, Payload } from 'payload'
+
+/**
+ * Every feature with an on/off switch. New features start here, switched off, and a super admin
+ * turns them on under People → Features. How to add and retire one: docs/feature-flags.md.
+ */
+export const FEATURES = {
+  appleWallet: {
+    label: 'Apple Wallet tickets',
+    description:
+      'Fans on an iPhone can add their tickets to Apple Wallet. Also needs the Apple certificate to be set up.',
+  },
+  guestList: {
+    label: 'Guest list',
+    description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
+  },
+} as const satisfies Record<string, { label: string; description: string }>
+
+export type FeatureKey = keyof typeof FEATURES
+
+export const isFeatureKey = (key: unknown): key is FeatureKey => typeof key === 'string' && Object.hasOwn(FEATURES, key)
+
+/** Whether a feature is switched on. Anything never switched on is off. Server only. */
+export async function isFeatureOn(payload: Payload, key: FeatureKey): Promise<boolean> {
+  const { enabled } = await payload.findGlobal({ slug: 'feature-flags', depth: 0 })
+  return enabled?.includes(key) ?? false
+}
+
+/**
+ * An access rule that refuses everyone while the feature is off. On a collection's `read`, that also
+ * takes it out of the admin menu.
+ */
+export const whenFeatureOn =
+  (key: FeatureKey, access: Access): Access =>
+  async (args) =>
+    (await isFeatureOn(args.req.payload, key)) ? access(args) : false

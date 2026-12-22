@@ -8,7 +8,8 @@ import * as migration_20261221_032621_venues from './20261221_032621_venues';
 import * as migration_20261221_211111_team_members from './20261221_211111_team_members';
 import * as migration_20261221_214539_ticket_limit from './20261221_214539_ticket_limit';
 import * as migration_20261221_231947_media_private from './20261221_231947_media_private';
-import * as migration_20261221_234903_guests from './20261221_234903_guests';
+import * as migration_20261221_235359_feature_flags from './20261221_235359_feature_flags';
+import * as migration_20261222_000426_guests from './20261222_000426_guests';
 
 export const migrations = [
   {
@@ -62,8 +63,13 @@ export const migrations = [
     name: '20261221_231947_media_private',
   },
   {
-    up: migration_20261221_234903_guests.up,
-    down: migration_20261221_234903_guests.down,
-    name: '20261221_234903_guests'
+    up: migration_20261221_235359_feature_flags.up,
+    down: migration_20261221_235359_feature_flags.down,
+    name: '20261221_235359_feature_flags',
+  },
+  {
+    up: migration_20261222_000426_guests.up,
+    down: migration_20261222_000426_guests.down,
+    name: '20261222_000426_guests'
   },
 ];

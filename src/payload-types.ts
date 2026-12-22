@@ -131,10 +131,12 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'ticketing-settings': TicketingSetting;
+    'feature-flags': FeatureFlag;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
+    'feature-flags': FeatureFlagsSelect<false> | FeatureFlagsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -440,7 +442,7 @@ export interface TicketTier {
   createdAt: string;
 }
 /**
- * People who get in free. Add them on an event's Guest list tab; door staff check them in by name.
+ * People who get in free. Add them on an event's Tickets tab; door staff check them in by name.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "guests".
@@ -467,14 +469,14 @@ export interface Guest {
   createdAt: string;
 }
 /**
- * Admin logins. Door staff logins can only use the door scanner at /door.
+ * Admin logins. Super admins can also switch features on and off. Door staff logins can only use the door scanner at /door.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
-  role?: ('admin' | 'door') | null;
+  role?: ('superadmin' | 'admin' | 'door') | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1357,6 +1359,18 @@ export interface TicketingSetting {
   createdAt?: string | null;
 }
 /**
+ * Switch features on or off for this site. Changes go live when you save. Only super admins see this page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature-flags".
+ */
+export interface FeatureFlag {
+  id: number;
+  enabled?: ('appleWallet' | 'guestList')[] | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1407,6 +1421,16 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
         number?: T;
       };
   refundPolicy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feature-flags_select".
+ */
+export interface FeatureFlagsSelect<T extends boolean = true> {
+  enabled?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

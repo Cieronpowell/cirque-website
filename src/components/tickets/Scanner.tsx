@@ -31,7 +31,16 @@ function onVisibilityChange(callback: () => void) {
  * Door scanner for phones. Uses the rear camera and jsQR (iPhone Safari has no built-in
  * barcode reader). Codes can also be typed in by hand.
  */
-export function Scanner({ events, defaultEventId }: { events: EventOption[]; defaultEventId?: string }) {
+export function Scanner({
+  events,
+  defaultEventId,
+  guestList = false,
+}: {
+  events: EventOption[]
+  defaultEventId?: string
+  /** Whether the guest list feature is on. */
+  guestList?: boolean
+}) {
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [eventId, setEventId] = useState(defaultEventId ?? events[0]?.id ?? '')
@@ -230,6 +239,7 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
       <TicketLookup
         key={eventId}
         eventId={eventId}
+        guestList={guestList}
         onLetIn={(ticketId) => check({ ticketId })}
         onLetInGuest={(guestId, count) => check({ guestId, count })}
       />

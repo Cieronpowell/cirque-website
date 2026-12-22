@@ -2478,153 +2478,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "guests": {
-      "name": "guests",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "plus_ones": {
-          "name": "plus_ones",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "arrived": {
-          "name": "arrived",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "checked_in_at": {
-          "name": "checked_in_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "checked_in_by_id": {
-          "name": "checked_in_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "guests_event_idx": {
-          "name": "guests_event_idx",
-          "columns": [
-            "event_id"
-          ],
-          "isUnique": false
-        },
-        "guests_name_idx": {
-          "name": "guests_name_idx",
-          "columns": [
-            "name"
-          ],
-          "isUnique": false
-        },
-        "guests_checked_in_by_idx": {
-          "name": "guests_checked_in_by_idx",
-          "columns": [
-            "checked_in_by_id"
-          ],
-          "isUnique": false
-        },
-        "guests_updated_at_idx": {
-          "name": "guests_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "guests_created_at_idx": {
-          "name": "guests_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "guests_event_id_events_id_fk": {
-          "name": "guests_event_id_events_id_fk",
-          "tableFrom": "guests",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "guests_checked_in_by_id_users_id_fk": {
-          "name": "guests_checked_in_by_id_users_id_fk",
-          "tableFrom": "guests",
-          "tableTo": "users",
-          "columnsFrom": [
-            "checked_in_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "ledger_entries": {
       "name": "ledger_entries",
       "columns": {
@@ -4118,13 +3971,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "guests_id": {
-          "name": "guests_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "ledger_entries_id": {
           "name": "ledger_entries_id",
           "type": "integer",
@@ -4250,13 +4096,6 @@
           "name": "payload_locked_documents_rels_tickets_id_idx",
           "columns": [
             "tickets_id"
-          ],
-          "isUnique": false
-        },
-        "payload_locked_documents_rels_guests_id_idx": {
-          "name": "payload_locked_documents_rels_guests_id_idx",
-          "columns": [
-            "guests_id"
           ],
           "isUnique": false
         },
@@ -4421,19 +4260,6 @@
           "tableTo": "tickets",
           "columnsFrom": [
             "tickets_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_guests_fk": {
-          "name": "payload_locked_documents_rels_guests_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "guests",
-          "columnsFrom": [
-            "guests_id"
           ],
           "columnsTo": [
             "id"
@@ -5062,6 +4888,104 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
+    },
+    "feature_flags_enabled": {
+      "name": "feature_flags_enabled",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "feature_flags_enabled_order_idx": {
+          "name": "feature_flags_enabled_order_idx",
+          "columns": [
+            "order"
+          ],
+          "isUnique": false
+        },
+        "feature_flags_enabled_parent_idx": {
+          "name": "feature_flags_enabled_parent_idx",
+          "columns": [
+            "parent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "feature_flags_enabled_parent_fk": {
+          "name": "feature_flags_enabled_parent_fk",
+          "tableFrom": "feature_flags_enabled",
+          "tableTo": "feature_flags",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "feature_flags": {
+      "name": "feature_flags",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     }
   },
   "views": {},
@@ -5073,6 +4997,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "74eace67-d94a-4d95-b7b7-cf02b5cea469",
+  "id": "168ebba3-5ad2-4b04-9edd-6e0b2ce5c485",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

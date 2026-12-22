@@ -9,6 +9,7 @@
 - [ ] Unit tests added or updated (`pnpm test:unit`)
 - [ ] Integration tests added or updated where the CMS is involved (`pnpm test:int`)
 - [ ] End-to-end test added or updated for any visible change (`pnpm test:e2e`)
+- [ ] New feature? Behind a flag, off by default, tested on and off ([docs/feature-flags.md](../docs/feature-flags.md))
 - [ ] Schema changed? Migration added with `pnpm payload migrate:create` and `pnpm generate:types` run
 
 ## Review

@@ -21,7 +21,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
-import { AddGuests as AddGuests_9cf059024b4890e0e56d558222c22b82 } from '../../../components/admin/AddGuests'
+import { AddGuestsField as AddGuestsField_4392410236645d44bba80c96ffd02163 } from '../../../components/admin/AddGuestsField'
 import { EventOverview as EventOverview_8991cbe1bc9074b4097a40b0272ef24d } from '../../../components/admin/EventOverview'
 import { DjOverview as DjOverview_0b9065360034ec86e57c5dc9a8c348e1 } from '../../../components/admin/DjOverview'
 import { VenueOverview as VenueOverview_93681700c26466017187ede1603a9fe0 } from '../../../components/admin/VenueOverview'
@@ -31,6 +31,7 @@ import { TierActiveCell as TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } fro
 import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '../../../components/admin/OrderActions'
 import { GuestPlusCell as GuestPlusCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
 import { GuestArrivedCell as GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
+import { FeatureSwitches as FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1 } from '../../../components/admin/FeatureSwitches'
 import { AdminIcon as AdminIcon_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminLogo as AdminLogo_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminHome as AdminHome_c8ff13fb3ed15fa560b19524fa05fa91 } from '../../../components/admin/AdminHome'
@@ -66,7 +67,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "/components/admin/AddGuests#AddGuests": AddGuests_9cf059024b4890e0e56d558222c22b82,
+  "/components/admin/AddGuestsField#AddGuestsField": AddGuestsField_4392410236645d44bba80c96ffd02163,
   "/components/admin/EventOverview#EventOverview": EventOverview_8991cbe1bc9074b4097a40b0272ef24d,
   "/components/admin/DjOverview#DjOverview": DjOverview_0b9065360034ec86e57c5dc9a8c348e1,
   "/components/admin/VenueOverview#VenueOverview": VenueOverview_93681700c26466017187ede1603a9fe0,
@@ -76,6 +77,7 @@ export const importMap = {
   "/components/admin/OrderActions#OrderActions": OrderActions_42735e497e40d1f2d21d56bf07558f53,
   "/components/admin/GuestCells#GuestPlusCell": GuestPlusCell_301a52f40579eea76dc4dba3c2547db7,
   "/components/admin/GuestCells#GuestArrivedCell": GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7,
+  "/components/admin/FeatureSwitches#FeatureSwitches": FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1,
   "/components/admin/Brand#AdminIcon": AdminIcon_81fda60f3e3709e861f40982a767707d,
   "/components/admin/Brand#AdminLogo": AdminLogo_81fda60f3e3709e861f40982a767707d,
   "/components/admin/AdminHome#AdminHome": AdminHome_c8ff13fb3ed15fa560b19524fa05fa91,

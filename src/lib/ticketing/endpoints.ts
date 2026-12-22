@@ -4,6 +4,7 @@ import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { cleanQuery, searchDoorTickets } from './doorSearch'
 import { addGuests, checkInGuest, searchDoorGuests } from './guests'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
@@ -15,6 +16,10 @@ const forbidden = () => json({ error: 'Admins only.' }, 403)
 const idFrom = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
 /** null when allowed, else the response to send. */
 const requireAdmin = (req: PayloadRequest) => (!req.user ? unauthorized() : !isAdminUser(req.user) ? forbidden() : null)
+
+/** null when the guest list feature is on, else the response to send. */
+const guestListOff = async (req: PayloadRequest) =>
+  (await isFeatureOn(req.payload, 'guestList')) ? null : json({ error: 'The guest list is switched off.' }, 404)
 
 async function body(req: PayloadRequest): Promise<Record<string, unknown>> {
   try {
@@ -71,9 +76,10 @@ export const ticketingEndpoints: Endpoint[] = [
       if (!eventId) return json({ error: 'Pick the event first.' }, 400)
       const query = cleanQuery(data.query)
       if (!query) return json({ error: 'Type at least 2 letters.' }, 400)
+      const guestListOn = await isFeatureOn(req.payload, 'guestList')
       const [found, onList] = await Promise.all([
         searchDoorTickets(req.payload, { eventId, query }),
-        searchDoorGuests(req.payload, { eventId, query }),
+        guestListOn ? searchDoorGuests(req.payload, { eventId, query }) : { guests: [], more: false },
       ])
       return json({ tickets: found.tickets, guests: onList.guests, more: found.more || onList.more })
     },
@@ -83,6 +89,8 @@ export const ticketingEndpoints: Endpoint[] = [
     method: 'post',
     handler: async (req) => {
       if (!req.user) return unauthorized()
+      const off = await guestListOff(req)
+      if (off) return off
       const data = await body(req)
       const res = await checkInGuest(req.payload, {
         guestId: Number(data.guestId),
@@ -97,7 +105,7 @@ export const ticketingEndpoints: Endpoint[] = [
     path: '/guest-list/:eventId/add',
     method: 'post',
     handler: async (req) => {
-      const denied = requireAdmin(req)
+      const denied = requireAdmin(req) ?? (await guestListOff(req))
       if (denied) return denied
       const data = await body(req)
       const res = await addGuests(req.payload, String(req.routeParams?.eventId), typeof data?.names === 'string' ? data.names : '')

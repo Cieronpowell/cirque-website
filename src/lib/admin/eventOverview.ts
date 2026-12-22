@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Dj, Event, LedgerEntry, Media, TicketTier } from '@/payload-types'
 import { summarize, type EntryRow, type EventSummary, type OrderRow } from '@/lib/ticketing/accounting'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { guestTotals, type GuestTotals } from '@/lib/ticketing/guestList'
 import { tierAvailability, type TierState } from '@/lib/ticketing/availability'
 
@@ -109,7 +110,8 @@ export type EventOverview = {
   capacity: number
   sold: number
   checkedIn: number
-  guests: GuestTotals
+  /** Null while the guest list feature is off. */
+  guests: GuestTotals | null
   money: EventSummary
   entries: LedgerEntry[]
   gallery: { id: number; photoCount: number } | null
@@ -130,6 +132,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     .catch(() => null)
   if (!event) return null
 
+  const guestListOn = await isFeatureOn(payload, 'guestList')
   const [tiers, tickets, orders, entries, galleries, guests] = await Promise.all([
     payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } }, pagination: false, depth: 0, overrideAccess: true }),
     payload.find({
@@ -149,7 +152,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     }),
     payload.find({ collection: 'ledger-entries', where: { event: { equals: event.id } }, pagination: false, depth: 0, sort: 'date', overrideAccess: true }),
     payload.find({ collection: 'galleries', where: { event: { equals: event.id } }, limit: 1, depth: 0, overrideAccess: true }),
-    payload.find({
+    guestListOn && payload.find({
       collection: 'guests',
       where: { event: { equals: event.id } },
       pagination: false,
@@ -182,7 +185,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     tiers: rows,
     ...salesTotals(rows),
     checkedIn: tickets.docs.filter((t) => t.status === 'checked-in').length,
-    guests: guestTotals(guests.docs),
+    guests: guests ? guestTotals(guests.docs) : null,
     money: totals,
     entries: entries.docs,
     gallery,

@@ -37,6 +37,16 @@ describe('TicketLookup', () => {
     expect(await screen.findByRole('button', { name: 'Let in Fan 1, GA' })).toBeTruthy()
   })
 
+  it('mentions the guest list only when it is on', async () => {
+    answer(200, { tickets: [], guests: [], more: false })
+    const { rerender } = render(<TicketLookup eventId="9" onLetIn={vi.fn()} onLetInGuest={vi.fn()} />)
+    expect(screen.queryByText(/Guest list/)).toBeNull()
+    rerender(<TicketLookup eventId="9" guestList onLetIn={vi.fn()} onLetInGuest={vi.fn()} />)
+    expect(screen.getByText(/Guest list, or no QR code/)).toBeTruthy()
+    search('fan')
+    expect(await screen.findByText(/No tickets or guests found/)).toBeTruthy()
+  })
+
   it('lets a group in one at a time or all at once, and keeps count', async () => {
     const guests = [
       { id: '7', name: 'Alex Roy', note: 'with DJ Nova', size: 3, arrived: 0 },
@@ -66,7 +76,7 @@ describe('TicketLookup', () => {
   })
 
   it.each([
-    ['nothing matches', () => answer(200, { tickets: [], more: false }), 'No tickets or guests found'],
+    ['nothing matches', () => answer(200, { tickets: [], more: false }), 'No tickets found'],
     ['there are too many', () => answer(200, { tickets: [ticket('1', 'valid')], more: true }), 'Type more'],
     ['the search is too short', () => answer(400, { error: 'Type at least 2 letters.' }), 'Type at least 2 letters.'],
     ['the login ran out', () => answer(401, {}), 'log in again'],

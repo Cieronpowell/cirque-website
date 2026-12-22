@@ -154,6 +154,11 @@ describe('EventOverviewBody', () => {
     expect(screen.getByRole('link', { name: 'View on website' }).getAttribute('href')).toBe('/events/big-top-night')
   })
 
+  it('leaves the guest list out while the feature is off', () => {
+    render(<EventOverviewBody data={{ ...data, guests: null }} />)
+    expect(screen.queryByTestId('event-guests')).toBeNull()
+  })
+
   it('shows how much of the guest list is in', () => {
     const { rerender } = render(<EventOverviewBody data={data} />)
     expect(screen.getByTestId('event-guests').textContent).toContain('No one yet')

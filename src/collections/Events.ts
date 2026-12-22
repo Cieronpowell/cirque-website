@@ -1,7 +1,8 @@
 import type { CollectionConfig } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
-import { adminOnly } from '../lib/ticketing/access'
+import { isFeatureOn } from '../lib/featureFlags'
+import { adminOnly, isAdminUser } from '../lib/ticketing/access'
 
 import { ensureEventGallery } from '../lib/galleries'
 import { slugField } from '../lib/slugField'
@@ -169,16 +170,11 @@ export const Events: CollectionConfig = {
               label: 'Ticket link (if sold somewhere else)',
               validate: validateUrl,
             },
-          ],
-        },
-        {
-          label: 'Guest list',
-          description: 'People who get in free. Door staff find them by name on the door page.',
-          fields: [
+            // Both show only while the guest list feature is on.
             {
               name: 'addGuests',
               type: 'ui',
-              admin: { components: { Field: '/components/admin/AddGuests#AddGuests' } },
+              admin: { components: { Field: '/components/admin/AddGuestsField#AddGuestsField' } },
             },
             {
               name: 'guests',
@@ -188,6 +184,7 @@ export const Events: CollectionConfig = {
               label: 'Guest list',
               defaultLimit: 50,
               defaultSort: 'name',
+              access: { read: async ({ req }) => isAdminUser(req.user) && (await isFeatureOn(req.payload, 'guestList')) },
               admin: { defaultColumns: ['name', 'plusOnes', 'arrived', 'note'] },
             },
           ],

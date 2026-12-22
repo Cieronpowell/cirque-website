@@ -43,6 +43,12 @@ Cloudflare's runtime, so they test what gets deployed.
 If you change a collection or field, add a migration with `pnpm payload migrate:create <name>`,
 run `pnpm generate:types`, and commit both. CI fails if either is missing.
 
+## New features go behind a flag
+
+Every new feature starts switched off, and a super admin turns it on in the admin under
+**People → Features**. Test it both on and off. Fixes and small changes to live features don't need
+a flag. See [docs/feature-flags.md](docs/feature-flags.md).
+
 ## Review and approval
 
 A PR can merge only when all of these are true:
@@ -69,6 +75,7 @@ A PR can merge only when all of these are true:
 - Are forms validated on the server?
 - Are there tests at the right level, and do they fail without the change?
 - Schema change → migration included?
+- New feature → behind a feature flag, on every path to it (page, endpoint, email, menu)?
 - Works on mobile and with a keyboard?
 
 ### Branch protection

@@ -1,8 +1,11 @@
 import type { CollectionConfig } from 'payload'
 import { GROUPS } from '../../lib/admin/groups'
 
+import { whenFeatureOn } from '../../lib/featureFlags'
 import { adminOnly } from '../../lib/ticketing/access'
 import { MAX_PLUS_ONES, validateArrived, validatePlusOnes } from '../../lib/ticketing/guestList'
+
+const guestAdmins = whenFeatureOn('guestList', adminOnly)
 
 export const Guests: CollectionConfig = {
   slug: 'guests',
@@ -12,10 +15,10 @@ export const Guests: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'plusOnes', 'arrived', 'note', 'event'],
     listSearchableFields: ['name', 'note'],
-    description: "People who get in free. Add them on an event's Guest list tab; door staff check them in by name.",
+    description: "People who get in free. Add them on an event's Tickets tab; door staff check them in by name.",
   },
   // Names are private. Door staff look guests up through the door page, not the collection.
-  access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
+  access: { read: guestAdmins, create: guestAdmins, update: guestAdmins, delete: guestAdmins },
   defaultSort: 'name',
   fields: [
     { name: 'event', type: 'relationship', relationTo: 'events', required: true, index: true },

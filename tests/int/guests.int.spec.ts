@@ -25,6 +25,8 @@ const api = async (path: string, token?: string, body?: unknown) =>
     }),
   })
 
+const switchGuestList = (on: boolean) =>
+  payload.updateGlobal({ slug: 'feature-flags', data: { enabled: on ? ['guestList'] : [] } })
 const makeEvent = (title: string) =>
   payload.create({
     collection: 'events',
@@ -47,10 +49,12 @@ describe('guest list', () => {
         door = user
       }
     }
+    await switchGuestList(true)
     night = await makeEvent('Night')
     otherNight = await makeEvent('Other')
   })
   afterAll(async () => {
+    await switchGuestList(false)
     await payload.delete({ collection: 'guests', where: { event: { in: [night.id, otherNight.id] } } })
     await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
     await payload.delete({ collection: 'users', where: { email: { contains: tag } } })
@@ -132,6 +136,25 @@ describe('guest list', () => {
     for (const count of [0, -1, 1.5, NaN]) expect(await go({ count })).toMatchObject({ result: 'invalid' })
     expect(await go({ guestId: NaN })).toMatchObject({ result: 'invalid' })
     expect(await arrived(guest.id)).toBe(0)
+  })
+
+  it('is out of reach everywhere while the feature is off', async () => {
+    const guest = await makeGuest('Hidden')
+    const eventFor = async () => (await (await api(`/events/${night.id}?depth=0`, adminToken)).json()) as { guests?: unknown }
+    expect((await eventFor()).guests).toBeTruthy()
+    await switchGuestList(false)
+    try {
+      expect((await api('/guests', adminToken)).status).toBe(403)
+      expect((await eventFor()).guests).toBeUndefined()
+      expect((await api(`/guest-list/${night.id}/add`, adminToken, { names: 'New' })).status).toBe(404)
+      expect((await api('/door/guest-check-in', doorToken, { guestId: guest.id, eventId: night.id })).status).toBe(404)
+      const found = (await (await api('/door/search', doorToken, { query: 'hidden', eventId: night.id })).json()) as { guests: unknown[] }
+      expect(found.guests).toEqual([])
+      expect((await loadEventOverview(payload, night.id))!.guests).toBeNull()
+      expect(await arrived(guest.id)).toBe(0)
+    } finally {
+      await switchGuestList(true)
+    }
   })
 
   it('stops an admin saving more arrivals than the entry allows', async () => {
