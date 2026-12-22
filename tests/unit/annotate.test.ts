@@ -42,11 +42,17 @@ describe('scripts/ci/annotate.sh', () => {
     expect(bad.status).toBe(1)
     expect(bad.stdout).toContain('::error title=Step failed::Branch x does not deploy%0A')
   })
-  it('leaves no temporary log behind, whether the command works or fails', () => {
+
+  it('leaves no temporary log behind, whether the command works, fails or the script is stopped', () => {
     const tmp = mkdtempSync(path.join(tmpdir(), 'annotate-tmp-'))
-    for (const cmd of ['echo fine', 'exit 3', 'kill -TERM $PPID; sleep 0.2']) {
+    const runIn = (cmd: string) =>
       spawnSync('bash', [script, 'Step', 'bash', '-c', cmd], { env: { ...process.env, TMPDIR: tmp } })
-      expect(readdirSync(tmp), cmd).toEqual([])
-    }
+    expect(runIn('echo fine').status).toBe(0)
+    expect(runIn('exit 3').status).toBe(3)
+    expect(readdirSync(tmp)).toEqual([])
+
+    // $PPID is the script's own shell, so this stops the script part way, like a cancelled job.
+    expect(runIn(`ls "${tmp}"; kill -TERM $PPID; sleep 0.2`).signal).toBe('SIGTERM')
+    expect(readdirSync(tmp)).toEqual([])
   })
 })
