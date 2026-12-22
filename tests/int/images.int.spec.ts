@@ -4,13 +4,14 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 
-import { shrinkPhotos } from '@/lib/images/plugin'
 import config from '@/payload.config'
 import { bigPhoto } from '../helpers/bigPhoto'
 
 let payload: Payload
 let photo: Buffer
 const tag = `img-${Date.now()}`
+
+const switchFeature = (on: boolean) => payload.updateGlobal({ slug: 'feature-flags', data: { enabled: on ? ['shrinkPhotos'] : [] } })
 
 const upload = (name: string, data: Buffer, mimetype: string) =>
   payload.create({ collection: 'media', data: { alt: `${name} ${tag}` }, file: { data, mimetype, name: `${tag}-${name}`, size: data.length } })
@@ -27,10 +28,12 @@ describe('shrinking uploaded photos', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     photo = await bigPhoto()
+    await switchFeature(true)
     local = await getPlatformProxy<CloudflareEnv>({ environment: process.env.CLOUDFLARE_ENV })
   })
   afterAll(async () => {
     await payload.delete({ collection: 'media', where: { alt: { contains: tag } } })
+    await switchFeature(false)
     await local.dispose()
   })
 
@@ -118,19 +121,18 @@ describe('shrinking uploaded photos', () => {
     const doc = await upload('broken.jpg', broken, 'image/jpeg')
     expect(doc).toMatchObject({ filename: `${tag}-broken.jpg`, filesize: 2000 })
   })
-})
 
-describe('switched off', () => {
-  it('does not touch the upload', async () => {
-    const plugin = shrinkPhotos({ collection: 'media', images: {} as ImagesBinding, enabled: () => false })
-    const { collections } = await plugin({ collections: [{ slug: 'media', fields: [], upload: true }] } as never)
-    const hooks = collections![0].hooks!
-    const file = { data: photo, mimetype: 'image/jpeg', name: 'a.jpg', size: photo.length }
-    const req = { file } as never as { file: typeof file; payloadUploadSizes?: object }
-    await hooks.beforeOperation![0]({ operation: 'create', req, args: {} } as never)
-    expect(req.file).toBe(file)
-    const data = await hooks.beforeChange![0]({ data: { filename: 'a.jpg', width: 4032, height: 3024 }, req } as never)
-    expect(data.sizes.small.filename).toBeNull()
-    expect(req.payloadUploadSizes).toEqual({})
+  it('stores photos as uploaded while switched off, and keeps showing ones already shrunk', async () => {
+    const before = await upload('before.jpg', photo, 'image/jpeg')
+    await switchFeature(false)
+    try {
+      const doc = await upload('off.jpg', photo, 'image/jpeg')
+      expect(doc).toMatchObject({ filename: `${tag}-off.jpg`, mimeType: 'image/jpeg', filesize: photo.length })
+      expect(doc.sizes?.small?.filename ?? null).toBeNull()
+      expect((await get(doc.url!)).headers.get('Cache-Control')).toBeNull()
+      expect((await get(before.sizes!.small!.url!)).status).toBe(200)
+    } finally {
+      await switchFeature(true)
+    }
   })
 })

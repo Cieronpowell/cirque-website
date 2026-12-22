@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { bigPhoto } from '../helpers/bigPhoto'
 import { login } from '../helpers/login'
+import { switchFeatures } from '../helpers/seedTickets'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
 /** Uploads through the real site, so the shrinking runs in the Workers runtime. */
@@ -14,6 +15,7 @@ test.describe('Uploaded photos', () => {
 
   test.beforeAll(async ({ browser }) => {
     await seedTestUser()
+    await switchFeatures(['shrinkPhotos'])
     admin = await (await browser.newContext()).newPage()
     await login({ page: admin, user: testUser })
     const buffer = await bigPhoto()
@@ -31,6 +33,7 @@ test.describe('Uploaded photos', () => {
   test.afterAll(async () => {
     if (dj) await admin.request.delete(`/api/djs/${dj.id}`)
     if (media) await admin.request.delete(`/api/media/${media.id}`)
+    await switchFeatures([])
     await cleanupTestUser()
   })
 

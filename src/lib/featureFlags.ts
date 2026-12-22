@@ -10,6 +10,11 @@ export const FEATURES = {
     description:
       'Fans on an iPhone can add their tickets to Apple Wallet. Also needs the Apple certificate to be set up.',
   },
+  shrinkPhotos: {
+    label: 'Smaller, faster photos',
+    description:
+      'New photos are shrunk as they are uploaded, so pages load faster and take up less space. The original is not kept.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES

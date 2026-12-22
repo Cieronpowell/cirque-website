@@ -2,6 +2,8 @@
 
 Photos are shrunk as they are uploaded, by **Cloudflare Images** (the `IMAGES` binding in
 `wrangler.jsonc`). The code is in `src/lib/images`.
+It is behind the **Smaller, faster photos** switch (`shrinkPhotos`, see [feature-flags.md](feature-flags.md)).
+While that is off, new photos are stored as uploaded; ones already shrunk stay shrunk.
 
 - The stored file becomes a WebP of at most 2560 pixels on its longest side. **The original is not
   kept**, so keep your own copy of anything you might print.
