@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { Contacts } from './Contacts'
 import { DJs } from './DJs'
 import { Events } from './Events'
 import { Galleries } from './Galleries'
@@ -31,6 +32,7 @@ export const collections: CollectionConfig[] = [
   TeamMembers,
   Merch,
   Media,
+  Contacts,
   Subscribers,
   Users,
 ]

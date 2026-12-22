@@ -3,6 +3,7 @@ import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly, anyStaff } from '../lib/ticketing/access'
 
+import { contactsJoin } from '../lib/admin/contactsField'
 import { slugField } from '../lib/slugField'
 import { validateUrl } from '../lib/validators'
 
@@ -77,6 +78,7 @@ export const Venues: CollectionConfig = {
         { name: 'notes', type: 'textarea', label: 'Anything else' },
       ],
     },
+    contactsJoin('venues'),
     {
       name: 'events',
       type: 'join',
