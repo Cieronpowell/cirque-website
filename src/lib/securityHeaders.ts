@@ -21,6 +21,7 @@ export const SECURITY_HEADERS = [
       { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
     ],
   },
-  // An order link is the only key to its tickets, so never pass it on to other sites.
+  // An order link is the only key to its details, so never pass it on to other sites.
   { source: '/tickets/:path*', headers: [{ key: 'Referrer-Policy', value: 'same-origin' }] },
+  { source: '/merch/order/:path*', headers: [{ key: 'Referrer-Policy', value: 'same-origin' }] },
 ]

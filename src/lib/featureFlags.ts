@@ -10,6 +10,11 @@ export const FEATURES = {
     description:
       'Fans on an iPhone can add their tickets to Apple Wallet. Also needs the Apple certificate to be set up.',
   },
+  merchShop: {
+    label: 'Merch shop',
+    description:
+      'Fans buy merch on the site by card, and collect it at an event or get it delivered in Whistler. Adds stock to Merch items, and Merch orders and Merch settings to the menu. Links to orders already placed keep working when this is off.',
+  },
   shrinkPhotos: {
     label: 'Smaller, faster photos',
     description:

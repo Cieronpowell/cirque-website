@@ -50,6 +50,7 @@ export type MoneyLine = { label: string; cents: number }
 export function moneyInOut({ totals: t, gstOwing }: Pick<AccountingReport, 'totals' | 'gstOwing'>) {
   const moneyIn: MoneyLine[] = [
     { label: 'Ticket sales', cents: t.ticketSales },
+    ...(t.merchSales > 0 ? [{ label: 'Merch sales', cents: t.merchSales }] : []),
     { label: 'Other income', cents: t.otherIncome },
     ...(gstOwing < 0 ? [{ label: 'GST to claim back', cents: -gstOwing }] : []),
   ]

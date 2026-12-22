@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { AccountsBody } from '@/components/admin/AccountsBody'
 import { accountPeriods, moneyInOut, rangeLabel, rangeQuery } from '@/lib/admin/accounts'
-import { summarize, type EntryRow, type OrderRow } from '@/lib/ticketing/accounting'
+import { summarize, type EntryRow, type MerchRow, type OrderRow } from '@/lib/ticketing/accounting'
 
 const now = new Date('2027-01-10T20:00:00Z')
 const titles = { '1': { title: 'Night Circus', date: '2027-01-16T05:00:00Z' } }
@@ -13,8 +13,8 @@ const entries: EntryRow[] = [
   { type: 'income', amount: 200, gst: 0, event: 1 },
   { type: 'expense', amount: 20, gst: 0, event: null },
 ]
-const reportOf = (orders: OrderRow[], rows: EntryRow[], from: string | null = null, to: string | null = null) => ({
-  ...summarize(orders, rows, titles),
+const reportOf = (orders: OrderRow[], rows: EntryRow[], from: string | null = null, to: string | null = null, merch: MerchRow[] = []) => ({
+  ...summarize(orders, rows, titles, merch),
   from,
   to,
 })
@@ -85,6 +85,18 @@ describe('AccountsBody', () => {
     show(reportOf([{ ...order, gst: 5 }], entries))
     expect(screen.getByRole('columnheader', { name: 'GST owing' })).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Money out' })).getByText('GST owing').nextSibling?.textContent).toContain('$5.00')
+  })
+
+  it('shows merch only when some has sold, and still adds up to the profit', () => {
+    const { unmount } = show(reportOf([order], entries))
+    expect(screen.queryByText('Merch sales')).toBeNull()
+    unmount()
+    const report = reportOf([order], entries, null, null, [{ status: 'paid', total: 80, gst: 0, processingFee: 2 }])
+    show(report)
+    expect(within(screen.getByRole('region', { name: 'Money in' })).getByText('Merch sales').nextSibling?.textContent).toContain('$80.00')
+    expect(screen.getByRole('row', { name: /^Merch \(online\)/ }).textContent).toContain('$78.00')
+    const { totalIn, totalOut } = moneyInOut(report)
+    expect(totalIn - totalOut).toBe(report.totals.profit)
   })
 
   it('keeps the chosen dates in the boxes, the CSV link and the period buttons', () => {

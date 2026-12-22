@@ -86,3 +86,24 @@ describe('Whistler report days', () => {
     expect(refundOnly.rows[0]).toMatchObject({ ticketSales: 0, refunds: 3000, orders: 0 })
   })
 })
+
+describe('online merch', () => {
+  const merch = [
+    { status: 'paid', total: 84, gst: 4, processingFee: 2.65 },
+    { status: 'refunded', total: 40, gst: 0, processingFee: 1.42, refundedAmount: 40 },
+    { status: 'pending', total: 999 },
+  ]
+
+  it('gets a row of its own and counts towards profit', () => {
+    const report = summarize([], [], {}, merch)
+    expect(report.rows).toHaveLength(1)
+    expect(report.rows[0]).toMatchObject({ title: 'Merch (online)', orders: 2, merchSales: 12400, ticketSales: 0, refunds: 4000, gstCollected: 400, squareFees: 407 })
+    expect(report.totals.profit).toBe(12400 - 4000 - 400 - 407)
+    expect(accountingCsv(report).split('\n')[0]).toContain('Merch sales')
+  })
+
+  it('has no row when nothing was sold', () => {
+    expect(summarize([], [], {}, [{ status: 'expired', total: 10 }]).rows).toHaveLength(0)
+    expect(accountingCsv(summarize(orders, entries, titles))).not.toContain('Merch')
+  })
+})

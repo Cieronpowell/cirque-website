@@ -31,6 +31,7 @@ import { TierPriceCell as TierPriceCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from 
 import { TierLimitCell as TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { TierActiveCell as TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '../../../components/admin/OrderActions'
+import { MerchOrderActions as MerchOrderActions_d1d7203756a31b817e8c143980489e8b } from '../../../components/admin/MerchOrderActions'
 import { GuestPlusCell as GuestPlusCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
 import { GuestArrivedCell as GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
 import { GuestNoteCell as GuestNoteCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
@@ -87,6 +88,7 @@ export const importMap = {
   "/components/admin/TierCells#TierLimitCell": TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/TierCells#TierActiveCell": TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/OrderActions#OrderActions": OrderActions_42735e497e40d1f2d21d56bf07558f53,
+  "/components/admin/MerchOrderActions#MerchOrderActions": MerchOrderActions_d1d7203756a31b817e8c143980489e8b,
   "/components/admin/GuestCells#GuestPlusCell": GuestPlusCell_301a52f40579eea76dc4dba3c2547db7,
   "/components/admin/GuestCells#GuestArrivedCell": GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7,
   "/components/admin/GuestCells#GuestNoteCell": GuestNoteCell_301a52f40579eea76dc4dba3c2547db7,

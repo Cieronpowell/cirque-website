@@ -1,0 +1,18 @@
+import type { Payload } from 'payload'
+
+import { DEFAULT_REFUND_POLICY } from '../../globals/TicketingSettings'
+import { toCents } from './money'
+
+export async function getTicketingSettings(payload: Payload) {
+  const s = await payload.findGlobal({ slug: 'ticketing-settings', overrideAccess: true })
+  return {
+    bookingFeePerTicket: toCents(s.bookingFee ?? 0),
+    maxTicketsPerOrder: s.maxTicketsPerOrder || 10,
+    holdMinutes: s.holdMinutes || 10,
+    supportEmail: s.supportEmail || null,
+    gstEnabled: Boolean(s.gst?.enabled),
+    gstRate: s.gst?.rate ?? 5,
+    gstNumber: s.gst?.number || null,
+    refundPolicy: s.refundPolicy?.trim() || DEFAULT_REFUND_POLICY,
+  }
+}

@@ -2,6 +2,7 @@
 
 The Cirque sells tickets on its own site. Fans pick tickets and pay by card right on the event page, get QR tickets by
 email, and door staff scan them with a phone. Everything is managed in the admin at `/admin`.
+Merch is sold the same way: see [merch.md](merch.md).
 
 ## Day to day
 
