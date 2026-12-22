@@ -41,17 +41,17 @@ export function MerchOrderActions() {
     <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
       <button
         type="button"
-        className={`btn ${waiting ? 'btn--style-primary' : 'btn--style-secondary'}`}
+        className={`btn btn--size-medium ${waiting ? 'btn--style-primary' : 'btn--style-secondary'}`}
         disabled={busy}
         onClick={() => post('handover', { done: waiting })}
       >
         {waiting ? 'Mark as handed over' : 'Undo handed over'}
       </button>
-      <button type="button" className="btn btn--style-secondary" disabled={busy} onClick={() => post('resend', {}, 'Confirmation emailed again.')}>
+      <button type="button" className="btn btn--size-medium btn--style-secondary" disabled={busy} onClick={() => post('resend', {}, 'Confirmation emailed again.')}>
         Resend confirmation
       </button>
       {!refunding ? (
-        <button type="button" className="btn btn--style-secondary" disabled={busy} onClick={() => setRefunding(true)}>
+        <button type="button" className="btn btn--size-medium btn--style-secondary" disabled={busy} onClick={() => setRefunding(true)}>
           Refund order
         </button>
       ) : (
@@ -59,10 +59,10 @@ export function MerchOrderActions() {
           <label>
             Reason <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Refund reason" />
           </label>
-          <button type="button" className="btn btn--style-primary" disabled={busy || !reason.trim()} onClick={() => post('refund', { reason })}>
+          <button type="button" className="btn btn--size-medium btn--style-primary" disabled={busy || !reason.trim()} onClick={() => post('refund', { reason })}>
             Confirm full refund
           </button>
-          <button type="button" className="btn btn--style-secondary" onClick={() => setRefunding(false)}>
+          <button type="button" className="btn btn--size-medium btn--style-secondary" onClick={() => setRefunding(false)}>
             Cancel
           </button>
           <span>Refunds the whole order through Square and puts the items back in stock.</span>
