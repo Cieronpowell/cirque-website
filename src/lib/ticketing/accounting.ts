@@ -255,10 +255,8 @@ const CSV_COLUMNS: Array<[keyof EventSummary, string]> = [
 ]
 const MONEY = new Set<keyof EventSummary>(['ticketSales', 'discounts', 'bookingFees', 'refunds', 'squareFees', 'otherIncome', 'expenses', 'gstCollected', 'gstPaid', 'profit'])
 
-export const ACCOUNTING_COLUMNS = CSV_COLUMNS
 /** The event's date as a Whistler day: a 10pm show is already the next day in UTC. */
 export const eventDay = (r: Pick<EventSummary, 'date'>) => (r.date ? dayIn(new Date(r.date)) : '')
-export const isMoneyColumn = (k: keyof EventSummary) => MONEY.has(k)
 
 function cell(v: unknown): string {
   const s = v == null ? '' : String(v)
