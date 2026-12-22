@@ -1,7 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type Access, type CollectionBeforeChangeHook, type CollectionBeforeDeleteHook, type CollectionConfig, type PayloadRequest } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
-import { adminOnly, isAdminUser } from '../lib/ticketing/access'
+import { adminOnly, isAdminUser, isSuperAdmin } from '../lib/ticketing/access'
 import { siteUrl } from '../lib/ticketing/env'
 
 export function resetPasswordEmail(token: string) {
@@ -11,6 +11,38 @@ export function resetPasswordEmail(token: string) {
 <p>If it wasn't you, ignore this email and your password stays the same.</p>`
 }
 
+/**
+ * Admins manage every login except super admins'. Otherwise an admin could change a super admin's
+ * email or password, log in as them, and switch features.
+ */
+const manageLogins: Access = ({ req }) =>
+  isSuperAdmin(req.user) ? true : isAdminUser(req.user) ? { role: { not_equals: 'superadmin' } } : false
+
+/**
+ * Nobody can delete or downgrade their own super admin login. Only a super admin can do it to another
+ * one, so whoever is doing it is always still there, even when several logins are changed at once.
+ * Scripts and tests run without a logged-in person and may clear logins.
+ */
+function keepOwnSuperAdmin(req: PayloadRequest, id: number | string) {
+  if (isSuperAdmin(req.user) && req.user?.id === id) {
+    throw new APIError('You can’t remove your own super admin login. Ask another super admin to do it.', 400, undefined, true)
+  }
+}
+
+const superAdminRules: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation === 'create') {
+    // Whoever sets up a new site runs it.
+    if (data.role !== 'door' && (await req.payload.count({ collection: 'users', req })).totalDocs === 0) {
+      data.role = 'superadmin'
+    }
+  } else if (isSuperAdmin(originalDoc) && data.role !== undefined && data.role !== 'superadmin') {
+    keepOwnSuperAdmin(req, originalDoc.id)
+  }
+  return data
+}
+
+const protectOwnSuperAdmin: CollectionBeforeDeleteHook = ({ id, req }) => keepOwnSuperAdmin(req, id)
+
 export const Users: CollectionConfig = {
   slug: 'users',
   labels: { singular: 'Team login', plural: 'Team logins' },
@@ -18,7 +50,7 @@ export const Users: CollectionConfig = {
     group: GROUPS.people,
     useAsTitle: 'email',
     defaultColumns: ['email', 'role'],
-    description: 'Admin logins. Door staff logins can only use the door scanner at /door.',
+    description: 'Admin logins. Super admins can also switch features on and off. Door staff logins can only use the door scanner at /door.',
   },
   auth: {
     // Send the login cookie over HTTPS only (local development and CI run on plain http).
@@ -35,9 +67,11 @@ export const Users: CollectionConfig = {
     admin: ({ req }) => isAdminUser(req.user),
     create: adminOnly,
     read: ({ req }) => (isAdminUser(req.user) ? true : req.user ? { id: { equals: req.user.id } } : false),
-    update: ({ req }) => (isAdminUser(req.user) ? true : req.user ? { id: { equals: req.user.id } } : false),
-    delete: adminOnly,
+    update: (args) =>
+      isAdminUser(args.req.user) ? manageLogins(args) : args.req.user ? { id: { equals: args.req.user.id } } : false,
+    delete: manageLogins,
   },
+  hooks: { beforeChange: [superAdminRules], beforeDelete: [protectOwnSuperAdmin] },
   fields: [
     // Email added by default
     {
@@ -45,9 +79,15 @@ export const Users: CollectionConfig = {
       type: 'select',
       defaultValue: 'admin',
       options: [
-        { label: 'Admin (everything)', value: 'admin' },
+        { label: 'Super admin (everything, plus switching features on and off)', value: 'superadmin' },
+        { label: 'Admin (runs the site)', value: 'admin' },
         { label: 'Door staff (scanner only)', value: 'door' },
       ],
+      // Payload checks this on the server too, so only a super admin can make a super admin.
+      filterOptions: ({ options, req }) =>
+        !req.user || isSuperAdmin(req.user)
+          ? options
+          : options.filter((o) => (typeof o === 'string' ? o : o.value) !== 'superadmin'),
       access: { update: ({ req }) => isAdminUser(req.user) },
       admin: { position: 'sidebar' },
     },

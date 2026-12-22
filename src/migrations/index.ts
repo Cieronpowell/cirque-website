@@ -9,6 +9,7 @@ import * as migration_20261221_211111_team_members from './20261221_211111_team_
 import * as migration_20261221_214539_ticket_limit from './20261221_214539_ticket_limit';
 import * as migration_20261221_231947_media_private from './20261221_231947_media_private';
 import * as migration_20261221_233000_brand_name from './20261221_233000_brand_name';
+import * as migration_20261221_235359_feature_flags from './20261221_235359_feature_flags';
 
 export const migrations = [
   {
@@ -59,11 +60,16 @@ export const migrations = [
   {
     up: migration_20261221_231947_media_private.up,
     down: migration_20261221_231947_media_private.down,
-    name: '20261221_231947_media_private'
+    name: '20261221_231947_media_private',
   },
   {
     up: migration_20261221_233000_brand_name.up,
     down: migration_20261221_233000_brand_name.down,
     name: '20261221_233000_brand_name',
+  },
+  {
+    up: migration_20261221_235359_feature_flags.up,
+    down: migration_20261221_235359_feature_flags.down,
+    name: '20261221_235359_feature_flags'
   },
 ];
