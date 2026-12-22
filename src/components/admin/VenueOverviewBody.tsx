@@ -94,7 +94,8 @@ export function VenueOverviewBody({ data, contacts = null }: { data: Data; conta
             {nights.length === 0 ? (
               <p className="cirque-muted">Nothing here yet.</p>
             ) : (
-              <div className="cirque-table-wrap">
+              // Focusable so a keyboard can scroll it sideways when a long title makes it wider than the card.
+              <div className="cirque-table-wrap" role="group" aria-label="Table of events" tabIndex={0}>
                 <table className="cirque-table">
                   <thead>
                     <tr>

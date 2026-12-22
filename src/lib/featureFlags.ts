@@ -1,4 +1,4 @@
-import type { Access, Payload } from 'payload'
+import type { Access, Payload, PayloadRequest } from 'payload'
 
 /**
  * Every feature with an on/off switch. New features start here, switched off, and a super admin
@@ -50,11 +50,18 @@ export type FeatureKey = keyof typeof FEATURES
 
 export const isFeatureKey = (key: unknown): key is FeatureKey => typeof key === 'string' && Object.hasOwn(FEATURES, key)
 
+async function switchedOn(payload: Payload): Promise<readonly string[]> {
+  const { enabled } = await payload.findGlobal({ slug: 'feature-flags', depth: 0 })
+  return enabled ?? []
+}
+
 /** Whether a feature is switched on. Anything never switched on is off. Server only. */
 export async function isFeatureOn(payload: Payload, key: FeatureKey): Promise<boolean> {
-  const { enabled } = await payload.findGlobal({ slug: 'feature-flags', depth: 0 })
-  return enabled?.includes(key) ?? false
+  return (await switchedOn(payload)).includes(key)
 }
+
+/** What each request has already looked up, so many access checks in one request read the switches once. */
+const askedBy = new WeakMap<PayloadRequest, Promise<readonly string[]>>()
 
 /**
  * An access rule that refuses everyone while the feature is off. On a collection's `read`, that also
@@ -62,5 +69,8 @@ export async function isFeatureOn(payload: Payload, key: FeatureKey): Promise<bo
  */
 export const whenFeatureOn =
   (key: FeatureKey, access: Access): Access =>
-  async (args) =>
-    (await isFeatureOn(args.req.payload, key)) ? access(args) : false
+  async (args) => {
+    let enabled = askedBy.get(args.req)
+    if (!enabled) askedBy.set(args.req, (enabled = switchedOn(args.req.payload)))
+    return (await enabled).includes(key) ? access(args) : false
+  }

@@ -222,6 +222,13 @@ export type ComingUpRow = {
   status: ComingUpStatus
 }
 
+/** The next `limit` events still on, soonest first. */
+export const nextEvents = (events: HomeEvent[], now: Date, limit = 5) =>
+  events
+    .filter((e) => !hasEnded(e, now))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, limit)
+
 /** Rows for "Coming up": the next `limit` events still on, soonest first, with ticket counts. */
 export function comingUp(
   input: { events: HomeEvent[]; tiers: HomeTier[]; soldByEvent: Record<string, number> },
@@ -234,32 +241,28 @@ export function comingUp(
     const id = idOf(t.event)!
     capacity[id] = (capacity[id] ?? 0) + (t.capacity ?? 0)
   }
-  return input.events
-    .filter((e) => !hasEnded(e, now))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, limit)
-    .map((e) => {
-      const id = String(e.id)
-      const cap = capacity[id] ?? 0
-      const sold = input.soldByEvent[id] ?? 0
-      let status: ComingUpStatus
-      if (e._status === 'draft') status = 'Draft'
-      else if (cap > 0 && sold >= cap) status = 'Sold out'
-      else if (cap > 0) status = 'On sale'
-      else if (e.ticketUrl) status = 'Tickets elsewhere'
-      else status = 'No tickets yet'
-      return {
-        id,
-        href: eventHref(e.id),
-        title: e.title,
-        date: e.date,
-        venue: venueName(e.venue),
-        lineup: lineupNames(e),
-        sold,
-        capacity: cap,
-        status,
-      }
-    })
+  return nextEvents(input.events, now, limit).map((e) => {
+    const id = String(e.id)
+    const cap = capacity[id] ?? 0
+    const sold = input.soldByEvent[id] ?? 0
+    let status: ComingUpStatus
+    if (e._status === 'draft') status = 'Draft'
+    else if (cap > 0 && sold >= cap) status = 'Sold out'
+    else if (cap > 0) status = 'On sale'
+    else if (e.ticketUrl) status = 'Tickets elsewhere'
+    else status = 'No tickets yet'
+    return {
+      id,
+      href: eventHref(e.id),
+      title: e.title,
+      date: e.date,
+      venue: venueName(e.venue),
+      lineup: lineupNames(e),
+      sold,
+      capacity: cap,
+      status,
+    }
+  })
 }
 
 /** The line under the greeting, e.g. "Next up: NYE, in 10 days. 212 of 300 tickets sold." */

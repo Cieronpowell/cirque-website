@@ -29,6 +29,18 @@ describe('whenFeatureOn', () => {
   const ask = (enabled: string[], rule: Access) =>
     whenFeatureOn('appleWallet', rule)({ req: { payload: saved(enabled) } } as unknown as Parameters<Access>[0])
 
+  it('reads the switches once per request, and again for the next one', async () => {
+    const payload = saved(['appleWallet'])
+    const findGlobal = vi.spyOn(payload, 'findGlobal')
+    const rule = whenFeatureOn('appleWallet', () => true)
+    const args = () => ({ req: { payload } }) as unknown as Parameters<Access>[0]
+    const first = args()
+    expect(await Promise.all([rule(first), rule(first), whenFeatureOn('contacts', () => true)(first)])).toEqual([true, true, false])
+    expect(findGlobal).toHaveBeenCalledTimes(1)
+    await rule(args())
+    expect(findGlobal).toHaveBeenCalledTimes(2)
+  })
+
   it('refuses while the feature is off, then follows the normal rule', async () => {
     const mine = { id: { equals: 1 } }
     expect(await ask([], () => true)).toBe(false)

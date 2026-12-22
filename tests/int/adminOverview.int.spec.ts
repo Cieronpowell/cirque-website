@@ -24,6 +24,7 @@ describe('Overview tabs', () => {
     }
     await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
     await payload.delete({ collection: 'djs', where: { name: { contains: tag } } })
+    await payload.delete({ collection: 'venues', where: { name: { contains: tag } } })
   })
 
   it("brings an event's lineup, tiers and money together", async () => {
@@ -65,9 +66,10 @@ describe('Overview tabs', () => {
   it("shows a DJ's upcoming drafts and past nights with their set", async () => {
     const dj = await payload.create({ collection: 'djs', data: { name: `Resident ${tag}` } })
     const other = await payload.create({ collection: 'djs', data: { name: `Opener ${tag}` } })
+    const venue = await payload.create({ collection: 'venues', data: { name: `Room ${tag}` } })
     await payload.create({
       collection: 'events',
-      data: { title: `Past ${tag}`, date: inDays(-20), category: 'club-nights', djs: [other.id, dj.id], _status: 'published' },
+      data: { title: `Past ${tag}`, date: inDays(-20), category: 'club-nights', venue: venue.id, djs: [other.id, dj.id], _status: 'published' },
     })
     await payload.create({
       collection: 'events',
@@ -78,5 +80,7 @@ describe('Overview tabs', () => {
     const o = await loadDjOverview(payload, dj.id)
     expect(o!.upcoming.map((g) => [g.title, g._status])).toEqual([[`Draft ${tag}`, 'draft']])
     expect(o!.played.map((g) => [g.title, g.slot, g.ofSlots])).toEqual([[`Past ${tag}`, 2, 2]])
+    // The venue's name, not its id, and nothing when there's no venue.
+    expect([o!.played[0].venue, o!.upcoming[0].venue]).toEqual([`Room ${tag}`, null])
   })
 })

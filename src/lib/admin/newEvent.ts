@@ -41,7 +41,11 @@ const isText = (v: unknown) => typeof v === 'string'
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const textOrEmpty = (v: unknown) => v == null || isText(v)
 
-/** Whether the data has the right types all the way down, so the checks below can trust it. */
+/**
+ * Whether the data has the right types, so the checks below can read it without crashing. It leaves out
+ * `publish`, which is only read as yes or no, and `tickets.mode` and a tier's price and capacity, where
+ * validateNewEvent copes with any type.
+ */
 export function isNewEventShape(v: unknown): v is Partial<NewEventInput> {
   if (!isObject(v)) return false
   if (![v.title, v.date, v.endDate, v.category, v.summary].every(textOrEmpty)) return false
