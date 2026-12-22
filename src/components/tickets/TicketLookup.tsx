@@ -16,10 +16,13 @@ export function TicketLookup({
   eventId,
   onLetIn,
   onLetInGuest,
+  lookup = true,
   guestList = false,
 }: {
   eventId: string
-  /** Whether the search covers the guest list too. */
+  /** Whether the search covers tickets (the `doorLookup` feature). */
+  lookup?: boolean
+  /** Whether it covers the guest list (the `guestList` feature). */
   guestList?: boolean
   /** Checks the ticket in, shows the result, and says how it went (undefined if it didn't run). */
   onLetIn: (ticketId: string) => Promise<Outcome | undefined>
@@ -55,7 +58,10 @@ export function TicketLookup({
       onList.length ? count(onList.length, 'guest') : '',
       data.tickets.length ? count(data.tickets.length, 'ticket') : '',
     ].filter(Boolean)
-    if (!found.length) setMessage(`No tickets${guestList ? ' or guests' : ''} found for this event. Check the spelling, or try their email.`)
+    if (!found.length) {
+      const kinds = [lookup && 'tickets', guestList && 'guests'].filter(Boolean).join(' or ')
+      setMessage(`No ${kinds} found for this event. Check the spelling${lookup ? ', or try their email' : ''}.`)
+    }
     else if (data.more) setMessage(`Showing the first ${found.join(' and ')}. Type more to narrow it down.`)
     else setMessage(`${found.join(' and ')} found.`)
   }
@@ -81,7 +87,9 @@ export function TicketLookup({
         }}
       >
         <label htmlFor="ticket-lookup" className="text-sm font-semibold text-neutral-400">
-          {guestList ? 'Guest list, or no QR code?' : 'No QR code?'} Find them by name or email
+          {lookup
+            ? `${guestList ? 'Guest list, or no QR code?' : 'No QR code?'} Find them by name or email`
+            : 'On the guest list? Find them by name'}
         </label>
         <div className="flex gap-2">
           <input

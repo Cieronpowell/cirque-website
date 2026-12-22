@@ -34,11 +34,14 @@ function onVisibilityChange(callback: () => void) {
 export function Scanner({
   events,
   defaultEventId,
+  lookup = false,
   guestList = false,
 }: {
   events: EventOption[]
   defaultEventId?: string
-  /** Whether the guest list feature is on. */
+  /** Search tickets by name or email (the `doorLookup` feature). */
+  lookup?: boolean
+  /** Search the guest list by name (the `guestList` feature). */
   guestList?: boolean
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -236,13 +239,16 @@ export function Scanner({
         </p>
       )}
 
-      <TicketLookup
-        key={eventId}
-        eventId={eventId}
-        guestList={guestList}
-        onLetIn={(ticketId) => check({ ticketId })}
-        onLetInGuest={(guestId, count) => check({ guestId, count })}
-      />
+      {(lookup || guestList) && (
+        <TicketLookup
+          key={eventId}
+          eventId={eventId}
+          lookup={lookup}
+          guestList={guestList}
+          onLetIn={(ticketId) => check({ ticketId })}
+          onLetInGuest={(guestId, count) => check({ guestId, count })}
+        />
+      )}
 
       <form
         onSubmit={(e) => {
@@ -265,6 +271,11 @@ export function Scanner({
           Check
         </button>
       </form>
+      {!lookup && (
+        <p className="text-sm text-neutral-400">
+          Lost their email? Find them in the admin under Tickets &amp; sales → Tickets by name, then type their code here.
+        </p>
+      )}
     </div>
   )
 }

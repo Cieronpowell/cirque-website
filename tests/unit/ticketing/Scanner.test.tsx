@@ -176,6 +176,12 @@ describe('Scanner', () => {
     expect(sent()).toEqual(['ONE', 'TWO', 'ONE'])
   })
 
+  it('has no name lookup while that feature is off', () => {
+    render(<Scanner events={events} />)
+    expect(screen.queryByRole('region', { name: 'Find a ticket' })).toBeNull()
+    expect(screen.getByText(/Find them in the admin/)).toBeTruthy()
+  })
+
   it('lets someone in from the name lookup', async () => {
     const ticket = { id: '7', name: 'Sam Fan', email: 's•••@example.com', tier: 'GA', status: 'valid' }
     const mock = vi.fn(async (url: string, _init: RequestInit) => {
@@ -183,7 +189,7 @@ describe('Scanner', () => {
       return { ok: true, status: 200, json: async () => body }
     })
     vi.stubGlobal('fetch', mock)
-    render(<Scanner events={events} defaultEventId="2" />)
+    render(<Scanner events={events} defaultEventId="2" lookup />)
     fireEvent.change(screen.getByLabelText(/Find them by name or email/), { target: { value: 'sam' } })
     fireEvent.click(screen.getByRole('button', { name: 'Find' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Let in Sam Fan, GA' }))

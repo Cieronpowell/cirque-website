@@ -159,6 +159,9 @@ describe('guest list', () => {
       expect((await eventFor()).guests).toBeUndefined()
       expect((await api(`/guest-list/${night.id}/add`, adminToken, { names: 'New' })).status).toBe(404)
       expect((await api('/door/guest-check-in', doorToken, { guestId: guest.id, eventId: night.id })).status).toBe(404)
+      expect((await api('/door/search', doorToken, { query: 'hidden', eventId: night.id })).status).toBe(404)
+      // The ticket search shares the endpoint, and must not find guests.
+      await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: ['doorLookup'] } })
       const found = (await (await api('/door/search', doorToken, { query: 'hidden', eventId: night.id })).json()) as { guests: unknown[] }
       expect(found.guests).toEqual([])
       expect((await loadEventOverview(payload, night.id))!.guests).toBeNull()

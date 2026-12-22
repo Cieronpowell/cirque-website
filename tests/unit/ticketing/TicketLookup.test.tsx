@@ -45,6 +45,11 @@ describe('TicketLookup', () => {
     expect(screen.getByText(/Guest list, or no QR code/)).toBeTruthy()
     search('fan')
     expect(await screen.findByText(/No tickets or guests found/)).toBeTruthy()
+    // The guest list alone: nothing about tickets, QR codes or emails.
+    rerender(<TicketLookup eventId="9" lookup={false} guestList onLetIn={vi.fn()} onLetInGuest={vi.fn()} />)
+    expect(screen.getByLabelText('On the guest list? Find them by name')).toBeTruthy()
+    search('fan')
+    expect(await screen.findByText('No guests found for this event. Check the spelling.')).toBeTruthy()
   })
 
   it('lets a group in one at a time or all at once, and keeps count', async () => {

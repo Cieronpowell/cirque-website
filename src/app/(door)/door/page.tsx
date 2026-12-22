@@ -41,7 +41,7 @@ export default async function DoorPage() {
     overrideAccess: true,
   })
   const tonight = pickDoorEvent(docs)
-
+  const lookup = await isFeatureOn(payload, 'doorLookup')
   const guestList = await isFeatureOn(payload, 'guestList')
 
   return (
@@ -53,6 +53,7 @@ export default async function DoorPage() {
       </header>
       <StayLoggedIn />
       <Scanner
+        lookup={lookup}
         guestList={guestList}
         events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
         defaultEventId={tonight ? String(tonight.id) : undefined}

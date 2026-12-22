@@ -193,6 +193,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
   })
 
   test('door staff log in on /door and scan a ticket once', async ({ page }) => {
+    await switchFeatures([])
     await page.goto('/door')
     // The door page is plain: no site navigation or footer, black background.
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
@@ -234,6 +235,9 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
 
     // Someone without their QR code is found by email and let in from the list.
     const lookup = page.getByRole('region', { name: 'Find a ticket' })
+    await expect(lookup).toHaveCount(0)
+    await switchFeatures(['doorLookup'])
+    await page.reload()
     await lookup.getByRole('searchbox').fill('e2e-fan@example')
     await lookup.getByRole('button', { name: 'Find', exact: true }).click()
     await expect(lookup.getByText('Already in')).toHaveCount(1)
@@ -244,7 +248,12 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(lookup.getByText('Already in')).toHaveCount(2)
 
-    // The same search finds the guest list, and a group can come in bit by bit.
+    // With only the guest list on, the search finds guests but no tickets, and a group can come in bit by bit.
+    await switchFeatures(['guestList'])
+    await page.reload()
+    await lookup.getByRole('searchbox').fill('e2e fan')
+    await lookup.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(lookup.getByText(/No guests found/)).toBeVisible()
     await lookup.getByRole('searchbox').fill('e2e group')
     await lookup.getByRole('button', { name: 'Find', exact: true }).click()
     await expect(lookup.getByText('with DJ Nova')).toBeVisible()
@@ -256,6 +265,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(lookup.getByText('Already in')).toHaveCount(1)
+    await switchFeatures([])
 
     // Door staff can't get into the admin or the accounts.
     await page.goto('/admin')

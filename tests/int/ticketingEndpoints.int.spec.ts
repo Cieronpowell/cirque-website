@@ -53,6 +53,8 @@ async function paidOrder() {
   return { event, order, tickets: await orderTickets(payload, order.id) }
 }
 
+const switchLookup = (on: boolean) => payload.updateGlobal({ slug: 'feature-flags', data: { enabled: on ? ['doorLookup'] : [] } })
+
 describe('ticketing endpoints', () => {
   const env = { ...process.env }
   beforeAll(async () => {
@@ -62,9 +64,11 @@ describe('ticketing endpoints', () => {
     staff = await payload.create({ collection: 'users', data: { email: `staff-${tag}@example.com`, password: 'pw-123456' } })
     Object.assign(process.env, { SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1', SITE_URL: 'http://localhost:3000' })
     delete process.env.SQUARE_ACCESS_TOKEN
+    await switchLookup(true)
   })
   afterAll(async () => {
     process.env = env
+    await switchLookup(false)
     await cleanup()
   })
 
@@ -126,6 +130,23 @@ describe('ticketing endpoints', () => {
     expect(await letIn(event.id)).toMatchObject({ result: 'ok' })
     expect(await letIn(event.id)).toMatchObject({ result: 'already' })
     expect((await find('bo')).body.tickets[0].status).toBe('checked-in')
+  })
+
+  it('refuses the name search, and letting in from it, while the feature is off', async () => {
+    const { event, tickets } = await paidOrder()
+    await switchLookup(false)
+    const find = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+    expect(find.status).toBe(404)
+    // The guest list shares the search, and must not find tickets.
+    await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: ['guestList'] } })
+    const guestsOnly = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+    expect(await guestsOnly.json()).toEqual({ tickets: [], guests: [], more: false })
+    const letIn = await endpoint('/door/check-in').handler(req({ user: staff, body: { ticketId: tickets[0].id, eventId: event.id } }))
+    expect(letIn.status).toBe(404)
+    // Scanning the QR code is not part of the feature.
+    const scan = await endpoint('/door/check-in').handler(req({ user: staff, body: { code: tickets[0].code, eventId: event.id } }))
+    expect(await scan.json()).toMatchObject({ result: 'ok' })
+    await switchLookup(true)
   })
 
   it('shows a refunded ticket as void, but not the leftovers of an abandoned checkout', async () => {

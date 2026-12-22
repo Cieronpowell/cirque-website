@@ -1366,7 +1366,7 @@ export interface TicketingSetting {
  */
 export interface FeatureFlag {
   id: number;
-  enabled?: ('appleWallet' | 'guestList')[] | null;
+  enabled?: ('appleWallet' | 'guestList' | 'doorLookup')[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
