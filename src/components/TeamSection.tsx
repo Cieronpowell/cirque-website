@@ -1,9 +1,8 @@
-import Image from 'next/image'
-
 import type { TeamMember } from '@/payload-types'
 import { mediaOf } from '@/lib/media'
 import { initials } from '@/lib/team'
 import { InstagramIcon } from './Icons'
+import { Photo } from './Photo'
 
 const tilts = ['-rotate-1', 'rotate-1', 'rotate-0', '-rotate-2']
 
@@ -34,8 +33,9 @@ function TeamCard({ member, tilt }: { member: TeamMember; tilt: string }) {
     <div className={`bg-cream p-2 pb-4 text-stub-ink shadow-xl md:p-3 md:pb-5 ${tilt}`}>
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
         {img ? (
-          <Image
+          <Photo
             src={img.url}
+            srcSet={img.srcSet}
             alt={img.alt || member.name}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"

@@ -1,9 +1,9 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import type { Dj } from '@/payload-types'
 import { mediaOf } from '@/lib/media'
 import { DiscoIcon } from './Icons'
+import { Photo } from './Photo'
 
 /**
  * A DJ on the DJs page, as a pinned-up photo print: photo, name, genres and short bio, linking to
@@ -20,8 +20,9 @@ export function DJCard({ dj, tilt = 0 }: { dj: Dj; tilt?: number }) {
     >
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
         {img ? (
-          <Image
+          <Photo
             src={img.url}
+            srcSet={img.srcSet}
             alt={img.alt || dj.name}
             fill
             sizes="(min-width: 1024px) 25vw, 50vw"

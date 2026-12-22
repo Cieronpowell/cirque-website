@@ -1,7 +1,7 @@
-import Image from 'next/image'
-
 import type { Gallery } from '@/payload-types'
 import { galleryPhotos } from '@/lib/galleries'
+import { srcSetOf } from '@/lib/images/sizes'
+import { Photo } from './Photo'
 
 /** A masonry grid of a gallery's photos, with captions. */
 export function GalleryPhotos({ photos, title }: { photos: Gallery['photos']; title: string }) {
@@ -11,8 +11,9 @@ export function GalleryPhotos({ photos, title }: { photos: Gallery['photos']; ti
       {shown.map((p, i) => (
         <li key={p.id ?? i} className="mb-4 break-inside-avoid">
           <figure className="bg-cream p-1.5 shadow-lg">
-            <Image
+            <Photo
               src={p.image.url!}
+              srcSet={srcSetOf(p.image)}
               alt={p.image.alt || p.caption || `${title} photo ${i + 1}`}
               width={p.image.width ?? 1200}
               height={p.image.height ?? 800}

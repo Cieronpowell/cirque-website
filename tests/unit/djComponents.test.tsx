@@ -8,10 +8,6 @@ import { Lineup } from '@/components/Lineup'
 import { isActive, rightLinks } from '@/components/SiteHeader'
 import type { Dj } from '@/payload-types'
 
-vi.mock('next/image', () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
-}))
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
 
 const dj: Dj = {

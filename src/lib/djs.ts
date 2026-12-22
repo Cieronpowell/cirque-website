@@ -1,3 +1,6 @@
+import type { Media } from '@/payload-types'
+import { srcSetOf } from './images/sizes'
+
 /** The music and social links a DJ profile can have, in the order they're shown. */
 export const DJ_LINKS = [
   { key: 'instagram', label: 'Instagram' },
@@ -36,13 +39,14 @@ export function populated<T extends object>(value: (number | T | null | undefine
 }
 
 type EventRef = { title: string; slug?: string | null }
-type MediaLike = { id: number; url?: string | null; alt?: string | null; width?: number | null; height?: number | null }
+type MediaLike = { id: number; url?: string | null; alt?: string | null; width?: number | null; height?: number | null; sizes?: Media['sizes'] }
 type GalleryLike = { image: number | MediaLike; caption?: string | null; event?: number | EventRef | null }
 type EventLike = EventRef & { image?: number | MediaLike | null }
 
 export type DJPhoto = {
   id: number
   url: string
+  srcSet?: string
   alt: string
   width: number | null
   height: number | null
@@ -67,6 +71,7 @@ export function photoContexts(media: MediaLike[], gallery: GalleryLike[], events
       {
         id: m.id,
         url: m.url,
+        srcSet: srcSetOf(m),
         alt: m.alt || g?.caption || '',
         width: m.width ?? null,
         height: m.height ?? null,

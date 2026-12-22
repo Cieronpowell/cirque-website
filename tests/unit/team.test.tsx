@@ -1,14 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { TeamSection } from '@/components/TeamSection'
 import { initials } from '@/lib/team'
 import type { TeamMember } from '@/payload-types'
 
-vi.mock('next/image', () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
-}))
 
 const member = (over: Partial<TeamMember>): TeamMember => ({ id: 1, name: 'Ada Trapeze', updatedAt: '', createdAt: '', ...over })
 

@@ -1,12 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { Socials } from '@/components/Socials'
 
-vi.mock('next/image', () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
-}))
 
 describe('Socials', () => {
   it('renders only the networks that have links', () => {

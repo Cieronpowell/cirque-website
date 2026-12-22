@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -19,6 +18,7 @@ import { currentTier } from '@/lib/eventDisplay'
 import { hasEnded } from '@/lib/eventQueries'
 import { mediaOf } from '@/lib/media'
 import { locationOf, venueOf } from '@/lib/venues'
+import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
@@ -86,7 +86,7 @@ export default async function EventPage({ params }: Props) {
             {img && (
               <div className="mx-auto w-4/5 rotate-2 bg-cream p-2 pb-8 shadow-2xl md:w-full">
                 <div className="relative aspect-[4/5] overflow-hidden">
-                  <Image src={img.url} alt={img.alt} fill sizes="(min-width: 768px) 40vw, 80vw" className="object-cover" />
+                  <Photo src={img.url} srcSet={img.srcSet} alt={img.alt} fill sizes="(min-width: 768px) 40vw, 80vw" className="object-cover" />
                 </div>
               </div>
             )}
