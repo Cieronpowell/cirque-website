@@ -80,6 +80,11 @@ test.describe.serial('Buying merch', () => {
     const row = page.getByRole('row').filter({ hasText: orderNumber })
     await expect(row).toContainText('To hand over')
     await row.getByRole('link', { name: orderNumber }).click()
+    // L has none left, so a swap is refused.
+    await page.getByRole('button', { name: 'Swap a size' }).click()
+    await page.getByLabel('New size').selectOption('L')
+    await page.getByRole('button', { name: 'Confirm swap' }).click()
+    await expect(page.getByText(`Not enough ${MERCH_TEE} left in L.`)).toBeVisible()
     await page.getByRole('button', { name: 'Mark as handed over' }).click()
     await expect(page.getByRole('button', { name: 'Undo handed over' })).toBeVisible()
 

@@ -67,7 +67,7 @@ export const MerchOrders: CollectionConfig = {
           index: true,
           options: [
             { label: 'To hand over', value: 'waiting' },
-            { label: 'Picked up or shipped', value: 'done' },
+            { label: 'Picked up or delivered', value: 'done' },
           ],
           admin: { width: '33%' },
         },
@@ -88,7 +88,7 @@ export const MerchOrders: CollectionConfig = {
       defaultValue: 'pickup',
       options: [
         { label: 'Pickup at an event', value: 'pickup' },
-        { label: 'Shipping', value: 'ship' },
+        { label: 'Delivery in Whistler', value: 'ship' },
       ],
       admin: { readOnly: true },
     },
@@ -106,14 +106,7 @@ export const MerchOrders: CollectionConfig = {
       fields: [
         { name: 'line1', type: 'text', label: 'Street address' },
         { name: 'line2', type: 'text', label: 'Unit' },
-        {
-          type: 'row',
-          fields: [
-            { name: 'city', type: 'text', admin: { width: '34%' } },
-            { name: 'province', type: 'text', admin: { width: '33%' } },
-            { name: 'postalCode', type: 'text', admin: { width: '33%' } },
-          ],
-        },
+        { name: 'postalCode', type: 'text' },
       ],
     },
     {
@@ -136,7 +129,7 @@ export const MerchOrders: CollectionConfig = {
     },
     {
       type: 'row',
-      fields: [money('subtotal', 'Items total'), money('shipping', 'Shipping'), money('gst', 'GST'), money('total', 'Total')],
+      fields: [money('subtotal', 'Items total'), money('shipping', 'Delivery'), money('gst', 'GST'), money('total', 'Total')],
     },
     { type: 'row', fields: [money('processingFee', 'Square fee'), money('refundedAmount', 'Refunded')] },
     { name: 'notes', type: 'textarea' },

@@ -17,7 +17,7 @@ import { locationOf } from '../venues'
 import { addressLine, checkAddress, type Address, type AddressField } from './address'
 import { MAX_PER_LINE, merchTotals, parseCart } from './cart'
 import { lineLabel, merchEmail, merchOrderUrl } from './email'
-import { inShop, leftOf, soldBySize } from './stock'
+import { inShop, leftOf, setItemSize, soldBySize } from './stock'
 
 const nowOf = (deps: Pick<TicketingDeps, 'now'>) => (deps.now ? deps.now() : new Date())
 const dollars = (cents: number) => cents / 100
@@ -104,7 +104,7 @@ export async function startMerchCheckout(deps: TicketingDeps, input: MerchChecko
   let address: Address | undefined
   let event: Event | undefined
   if (ship) {
-    if (!settings.shippingEnabled) return { ok: false, error: "We don't ship at the moment. Please pick an event to collect at.", field: 'pickupEventId' }
+    if (!settings.shippingEnabled) return { ok: false, error: "We don't deliver at the moment. Please pick an event to collect at.", field: 'pickupEventId' }
     const checked = checkAddress(input.address)
     if (!checked.ok) return checked
     address = checked.address
@@ -205,7 +205,7 @@ export async function startMerchCheckout(deps: TicketingDeps, input: MerchChecko
           quantity: l.quantity,
           unitPrice: toCents(l.product.price),
         })),
-        ...(totals.shipping > 0 ? [{ name: 'Shipping', quantity: 1, unitPrice: totals.shipping }] : []),
+        ...(totals.shipping > 0 ? [{ name: 'Delivery', quantity: 1, unitPrice: totals.shipping }] : []),
       ],
       gstRate: settings.gstEnabled ? settings.gstRate : null,
       buyerEmail: email,
@@ -520,7 +520,31 @@ export async function refundMerchOrder(deps: TicketingDeps, orderId: number | st
   return { ok: true as const }
 }
 
-/** Marks a paid order as picked up or shipped, or puts it back. */
+/** Swaps one line of a paid order for another size of the same item at the same price, if it's in stock. */
+export async function swapSize(payload: Payload, orderId: number | string, itemId: string, size: string, now = new Date()) {
+  const order = await payload.findByID({ collection: 'merch-orders', id: orderId, depth: 0, overrideAccess: true })
+  if (order.status !== 'paid') return { ok: false as const, error: 'Only paid orders can be changed.' }
+  const item = order.items?.find((i) => i.id === itemId)
+  if (!item?.size || typeof item.product !== 'number') return { ok: false as const, error: 'That item is no longer in the shop.' }
+  if (item.size === size) return { ok: false as const, error: `It is already size ${size}.` }
+  const product = await payload.findByID({ collection: 'merch', id: item.product, depth: 0, overrideAccess: true, disableErrors: true })
+  if (!product?.stock?.some((s) => s.size === size)) return { ok: false as const, error: `There is no size ${size} of ${item.name}.` }
+
+  // Written first and counted after, as at checkout. The old size goes back on sale by itself.
+  if (!(await setItemSize(payload, itemId, item.size, size))) return { ok: false as const, error: 'Someone just changed this order. Please reload.' }
+  if (leftOf(product, size, await soldBySize(payload, [product.id], now)) < 0) {
+    await setItemSize(payload, itemId, size, item.size)
+    return { ok: false as const, error: `Not enough ${item.name} left in ${size}.` }
+  }
+  const items = order.items!.map((i) => (i.id === itemId ? { ...i, size } : i))
+  await setColumns(payload, 'merch-orders', orderId, {
+    summary: items.map((i) => lineLabel({ name: i.name ?? '', size: i.size ?? '', quantity: i.quantity ?? 0 })).join(', '),
+    notes: addNote(order, `Swapped ${item.name} from ${item.size} to ${size}.`),
+  })
+  return { ok: true as const }
+}
+
+/** Marks a paid order as picked up or delivered, or puts it back. */
 export async function setHandover(payload: Payload, orderId: number | string, done: boolean) {
   const order = await payload.findByID({ collection: 'merch-orders', id: orderId, depth: 0, overrideAccess: true })
   if (done && order.status !== 'paid') return { ok: false as const, error: 'Only paid orders can be handed over.' }

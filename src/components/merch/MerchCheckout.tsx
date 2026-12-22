@@ -6,7 +6,6 @@ import { useActionState, useState } from 'react'
 
 import { submitKeepingFields } from '@/lib/keepForm'
 import { buyMerchAction, cancelMerchCheckoutAction, payMerchAction, type BuyMerchState } from '@/lib/merch/actions'
-import { PROVINCES } from '@/lib/merch/address'
 import { matchCart, MAX_PER_LINE, merchTotals, setQuantity, type ShopProduct } from '@/lib/merch/cart'
 import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
@@ -179,7 +178,7 @@ function Steps(props: StepProps) {
               <legend className="font-bold">How do you want it?</legend>
               {[
                 ...(props.events.length ? [['pickup', 'Pick up at an event, free']] : []),
-                ['ship', `Ship within Canada, ${props.shipping.price ? formatCents(props.shipping.price) : 'free'}`],
+                ['ship', `Delivery in Whistler, ${props.shipping.price ? formatCents(props.shipping.price) : 'free'}`],
               ].map(([value, text]) => (
                 <label key={value} className="flex items-center gap-2 text-sm">
                   <input
@@ -230,21 +229,6 @@ function Steps(props: StepProps) {
                   <input autoComplete="address-line2" {...field('line2')} />
                 </label>
                 <label className="block text-sm">
-                  City or town
-                  <input required autoComplete="address-level2" {...field('city')} />
-                </label>
-                <label className="block text-sm">
-                  Province
-                  <select required autoComplete="address-level1" {...field('province')}>
-                    <option value="">Pick a province</option>
-                    {Object.entries(PROVINCES).map(([code, name]) => (
-                      <option key={code} value={code}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm">
                   Postal code
                   <input required autoComplete="postal-code" {...field('postalCode')} />
                 </label>
@@ -262,7 +246,7 @@ function Steps(props: StepProps) {
           <dl className="space-y-1 text-sm" aria-label="Order summary">
             {[
               ['Items', totals.subtotal],
-              ...(ship ? [['Shipping', totals.shipping]] : []),
+              ...(ship ? [['Delivery', totals.shipping]] : []),
               ...(totals.gst > 0 ? [['GST', totals.gst]] : []),
             ].map(([label, cents]) => (
               <div key={label} className="flex justify-between">

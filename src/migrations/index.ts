@@ -10,7 +10,7 @@ import * as migration_20261221_214539_ticket_limit from './20261221_214539_ticke
 import * as migration_20261221_231947_media_private from './20261221_231947_media_private';
 import * as migration_20261221_233000_brand_name from './20261221_233000_brand_name';
 import * as migration_20261221_235359_feature_flags from './20261221_235359_feature_flags';
-import * as migration_20261222_000651_merch_shop from './20261222_000651_merch_shop';
+import * as migration_20261222_003532_merch_shop from './20261222_003532_merch_shop';
 
 export const migrations = [
   {
@@ -74,8 +74,8 @@ export const migrations = [
     name: '20261221_235359_feature_flags',
   },
   {
-    up: migration_20261222_000651_merch_shop.up,
-    down: migration_20261222_000651_merch_shop.down,
-    name: '20261222_000651_merch_shop',
+    up: migration_20261222_003532_merch_shop.up,
+    down: migration_20261222_003532_merch_shop.down,
+    name: '20261222_003532_merch_shop'
   },
 ];

@@ -665,8 +665,6 @@ export interface MerchOrder {
   address?: {
     line1?: string | null;
     line2?: string | null;
-    city?: string | null;
-    province?: string | null;
     postalCode?: string | null;
   };
   items?:
@@ -1172,8 +1170,6 @@ export interface MerchOrdersSelect<T extends boolean = true> {
     | {
         line1?: T;
         line2?: T;
-        city?: T;
-        province?: T;
         postalCode?: T;
       };
   items?:

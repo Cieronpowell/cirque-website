@@ -18,14 +18,15 @@ Merch orders and Merch settings are hidden. Orders already placed keep their ord
 | Stop selling something | Untick **Available**. It stays on the page, stamped Sold out. |
 | Pickup list for a night | **Tickets & sales → Merch orders**, then filter by *Pickup event* and *Handover is To hand over*. |
 | Hand an order over | Find it by order number (`CM-…`) or name, check it says **Paid**, and press **Mark as handed over**. |
+| Swap a size | **Swap a size** on the order. It only works if the new size is in stock. The old one goes back on sale by itself. |
 | Refund | **Refund order** on the order. It refunds the full amount through Square and puts the items back in stock. If they were faulty, take them off the stock number. For part of an order, refund in the Square dashboard: the site picks it up. |
-| Pickup note, returns policy, shipping | **Tickets & sales → Merch settings**. |
+| Pickup note, returns policy, delivery | **Tickets & sales → Merch settings**. |
 | Takings | **Accounts** has a *Merch (online)* row, with Square's fees and refunds. |
 
-**Shipping is off.** Switching it on in Merch settings adds one flat price per order and asks for a Canadian address.
-Labels are bought separately.
+**Delivery is off until you set a price.** Switch it on in Merch settings with one flat price per order. It covers
+Whistler only: postal codes starting V8E, or V0N 1B. Someone on the team drops it off.
 
-**No upcoming event, no orders** (while shipping is off), because there would be nowhere to collect. If an event is cancelled, change the
+**No upcoming event, no orders** (while delivery is off), because there would be nowhere to collect. If an event is cancelled, change the
 *Pickup event* on its orders and press **Resend confirmation**.
 
 **Tax.** GST follows the switch in Ticketing settings. BC PST is not charged: check with an accountant before

@@ -66,9 +66,9 @@ export default async function MerchOrderPage({ params }: Props) {
                 <p className="text-sm">{order.buyerName}</p>
               </div>
               <div>
-                <h2 className="font-bold">{order.delivery === 'ship' ? "We'll ship it to" : 'Pick it up'}</h2>
+                <h2 className="font-bold">{order.delivery === 'ship' ? "We'll deliver it to" : 'Pick it up'}</h2>
                 {order.handover === 'done' ? (
-                  <p>{order.delivery === 'ship' ? 'Shipped.' : 'Picked up.'}</p>
+                  <p>{order.delivery === 'ship' ? 'Delivered.' : 'Picked up.'}</p>
                 ) : order.delivery === 'ship' ? (
                   <p>{addressLine(order.address)}</p>
                 ) : pickup ? (
@@ -93,7 +93,7 @@ export default async function MerchOrderPage({ params }: Props) {
                 ))}
                 {toCents(order.shipping) > 0 && (
                   <li className="flex justify-between gap-4">
-                    <span>Shipping</span>
+                    <span>Delivery</span>
                     <span>{formatCents(toCents(order.shipping))}</span>
                   </li>
                 )}

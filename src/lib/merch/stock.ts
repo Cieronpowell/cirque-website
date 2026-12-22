@@ -51,6 +51,22 @@ export async function soldBySize(payload: Payload, productIds: Array<number | st
   return out
 }
 
+type ItemUpdate = {
+  update: (t: unknown) => { set: (v: { size: string }) => { where: (w: unknown) => { returning: (r: unknown) => Promise<unknown[]> } } }
+}
+
+/** Changes an order line's size only if it is still `from`, in one SQL statement, and says whether it did. */
+export async function setItemSize(payload: Payload, itemId: string, from: string, to: string): Promise<boolean> {
+  const db = payload.db as unknown as { drizzle: ItemUpdate; tables: Record<string, Record<string, Column>> }
+  const items = db.tables.merch_orders_items
+  const rows = await db.drizzle
+    .update(items)
+    .set({ size: to })
+    .where(and(eq(items.id, itemId as never), eq(items.size, from as never)))
+    .returning({ id: items.id })
+  return rows.length > 0
+}
+
 /** A product's stock less what's taken. Can go below 0, which means it is oversold. */
 export function leftOf(product: Pick<Merch, 'id' | 'stock'>, size: string, sold: Map<string, number>) {
   const stocked = product.stock?.find((s) => s.size === size)?.quantity ?? 0

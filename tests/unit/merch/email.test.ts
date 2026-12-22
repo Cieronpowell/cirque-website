@@ -26,13 +26,13 @@ describe('merchEmail', () => {
       expect(text).toContain(part)
     expect(html).toContain('&lt;b&gt;Ada&lt;/b&gt;')
     expect(html).not.toContain('<b>Ada')
-    expect(text).not.toContain('Shipping')
+    expect(text).not.toContain('Delivery')
   })
 
-  it('shows the address and shipping price when shipped', () => {
+  it('shows the address and delivery price when delivered', () => {
     const { text } = merchEmail({ ...input, pickup: null, shipTo: '1 Village Stroll, Whistler', shipping: 1500 })
-    expect(text).toContain("We'll ship it to\n1 Village Stroll, Whistler")
-    expect(text).toContain('Shipping: $15.00')
+    expect(text).toContain("We'll deliver it to\n1 Village Stroll, Whistler")
+    expect(text).toContain('Delivery: $15.00')
     expect(text).not.toContain('Pick it up')
   })
 

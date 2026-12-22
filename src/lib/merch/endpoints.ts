@@ -3,7 +3,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { isFeatureOn } from '../featureFlags'
 import { isAdminUser } from '../ticketing/access'
 import { ticketingDeps } from '../ticketing/deps'
-import { refundMerchOrder, sendMerchEmail, setHandover } from './service'
+import { refundMerchOrder, sendMerchEmail, setHandover, swapSize } from './service'
 
 type Outcome = { ok: true } | { ok: false; error: string }
 
@@ -36,5 +36,6 @@ export const merchEndpoints: Endpoint[] = [
     refundMerchOrder(ticketingDeps(req.payload), id, typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : 'Merch refund'),
   ),
   orderAction('resend', (req, id) => sendMerchEmail(ticketingDeps(req.payload), id)),
+  orderAction('size', (req, id, body) => swapSize(req.payload, id, String(body.item ?? ''), String(body.size ?? ''))),
   orderAction('handover', (req, id, body) => setHandover(req.payload, id, body.done !== false)),
 ]

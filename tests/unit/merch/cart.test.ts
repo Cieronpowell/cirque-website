@@ -44,19 +44,23 @@ describe('the cart', () => {
   })
 })
 
-describe('shipping address', () => {
-  const good = { line1: '1 Village Stroll', line2: '4', city: 'Whistler', province: 'bc', postalCode: 'v8e0a1' }
+describe('delivery address', () => {
+  const good = { line1: '1 Village Stroll', line2: '4', postalCode: 'v8e0a1' }
   it('tidies a good one', () => {
     const res = checkAddress(good)
-    expect(res).toMatchObject({ ok: true, address: { province: 'BC', postalCode: 'V8E 0A1' } })
+    expect(res).toMatchObject({ ok: true, address: { postalCode: 'V8E 0A1' } })
     if (res.ok) expect(addressLine(res.address)).toBe('4, 1 Village Stroll, Whistler, BC V8E 0A1')
+    expect(checkAddress({ ...good, postalCode: 'V0N-1B4' })).toMatchObject({ ok: true })
+    expect(addressLine(null)).toBe('')
   })
   it('says which part is wrong', () => {
     expect(checkAddress({ ...good, line1: ' ' })).toMatchObject({ ok: false, field: 'line1' })
-    expect(checkAddress({ ...good, city: null })).toMatchObject({ ok: false, field: 'city' })
-    expect(checkAddress({ ...good, province: 'WA' })).toMatchObject({ ok: false, field: 'province' })
     expect(checkAddress({ ...good, postalCode: '90210' })).toMatchObject({ ok: false, field: 'postalCode' })
     expect(checkAddress(undefined)).toMatchObject({ ok: false })
+  })
+  it('only delivers in Whistler', () => {
+    for (const postalCode of ['V6B 1A1', 'V8B 0A1', 'V0N 2L0'])
+      expect(checkAddress({ ...good, postalCode })).toMatchObject({ ok: false, field: 'postalCode', error: 'Sorry, we only deliver in Whistler.' })
   })
 })
 

@@ -33,8 +33,6 @@ export async function buyMerchAction(_prev: BuyMerchState, form: FormData): Prom
       address: {
         line1: form.get('line1'),
         line2: form.get('line2'),
-        city: form.get('city'),
-        province: form.get('province'),
         postalCode: form.get('postalCode'),
       },
       acceptPolicy: form.get('acceptPolicy') === 'on',

@@ -2676,20 +2676,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "address_city": {
-          "name": "address_city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "address_province": {
-          "name": "address_province",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "address_postal_code": {
           "name": "address_postal_code",
           "type": "text",
@@ -5502,7 +5488,7 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": "'All merch sales are final. If something is faulty or we gave you the wrong item, get in touch and we will put it right.'"
+          "default": "'All merch sales are final, but we can swap a size if we have yours in stock. If something is faulty or we gave you the wrong item, get in touch and we will put it right.'"
         },
         "shipping_enabled": {
           "name": "shipping_enabled",
@@ -5649,6 +5635,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "31a931b0-8ae2-4b9f-ba74-1f39335f14e4",
+  "id": "cffa589b-cd7a-4178-b5f0-21c3d39f3a72",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

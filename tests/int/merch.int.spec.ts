@@ -13,6 +13,7 @@ import {
   releaseMerchOrder,
   setHandover,
   startMerchCheckout,
+  swapSize,
   syncMerchOrder,
   type MerchCheckoutInput,
 } from '@/lib/merch/service'
@@ -155,16 +156,16 @@ describe('merch shop', () => {
     expect(await startMerchCheckout(deps({ mode: 'off' }).d, input(cart))).toMatchObject({ ok: false, error: 'The shop is not open yet.' })
   })
 
-  it('ships only when that is switched on, to a real address, and adds the price', async () => {
+  it('delivers only when that is switched on, in Whistler, and adds the price', async () => {
     const { d, square } = deps()
-    const address = { line1: '1 Village Stroll', city: 'Whistler', province: 'BC', postalCode: 'v8e0a1' }
+    const address = { line1: '1 Village Stroll', postalCode: 'v8e0a1' }
     const ship = () => startMerchCheckout(d, input([line('M', 1)], { delivery: 'ship', pickupEventId: '', address }))
-    expect(await ship()).toMatchObject({ ok: false, error: expect.stringContaining("don't ship") })
+    expect(await ship()).toMatchObject({ ok: false, error: expect.stringContaining("don't deliver") })
     await payload.updateGlobal({ slug: 'merch-settings', data: { shippingEnabled: true, shippingPrice: 15 } })
-    expect(await startMerchCheckout(d, input([line('M', 1)], { delivery: 'ship', address: { ...address, postalCode: 'x' } }))).toMatchObject({ field: 'postalCode' })
+    expect(await startMerchCheckout(d, input([line('M', 1)], { delivery: 'ship', address: { ...address, postalCode: 'V6B 1A1' } }))).toMatchObject({ field: 'postalCode' })
     const res = await ship()
     expect(res).toMatchObject({ ok: true, total: 5500 })
-    expect(square.createOrder.mock.calls[0][0].lines[1]).toEqual({ name: 'Shipping', quantity: 1, unitPrice: 1500 })
+    expect(square.createOrder.mock.calls[0][0].lines[1]).toEqual({ name: 'Delivery', quantity: 1, unitPrice: 1500 })
     if (res.ok) expect(await orderOf(res.token)).toMatchObject({ delivery: 'ship', shipping: 15, address: { postalCode: 'V8E 0A1' } })
   })
 
@@ -320,6 +321,28 @@ describe('merch shop', () => {
     expect((await orderOf(a.token)).handover).toBe('done')
   })
 
+  it('swaps a size on a paid order while the new one is in stock', async () => {
+    const { d } = deps()
+    await payload.update({ collection: 'merch', id: tee.id, data: { stock: [{ size: 'S', quantity: 0 }, { size: 'M', quantity: 3 }, { size: 'L', quantity: 2 }] } })
+    const a = await hold(d, 2)
+    const { id, items } = await orderOf(a.token)
+    const item = items![0].id!
+    expect(await swapSize(payload, id, item, 'L')).toMatchObject({ ok: false, error: 'Only paid orders can be changed.' })
+    await payMerchOrder(d, { token: a.token, sourceId: 'cnon:ok' })
+    expect(await swapSize(payload, id, item, 'S')).toMatchObject({ ok: false, error: expect.stringContaining('Not enough') })
+    expect((await orderOf(a.token)).items![0].size).toBe('M')
+    expect(await swapSize(payload, id, item, 'XXL')).toMatchObject({ ok: false, error: expect.stringContaining('no size XXL') })
+    expect(await swapSize(payload, id, 'nope', 'L')).toMatchObject({ ok: false })
+
+    expect(await swapSize(payload, id, item, 'L')).toEqual({ ok: true })
+    expect(await orderOf(a.token)).toMatchObject({ summary: `2 × Tee ${tag} (L)`, items: [{ size: 'L' }], notes: expect.stringContaining('from M to L') })
+    expect((await shopProducts(payload, [await payload.findByID({ collection: 'merch', id: tee.id })]))[0].sizes).toEqual([
+      { size: 'S', left: 0 },
+      { size: 'M', left: 3 },
+      { size: 'L', left: 0 },
+    ])
+  })
+
   const api = async (path: string, token?: string, method = 'GET', body?: object) =>
     handleEndpoints({
       config,
@@ -363,7 +386,7 @@ describe('merch shop', () => {
     expect(await stock()).toHaveLength(0)
     expect(await stock(tokens.door)).toHaveLength(0)
     expect(await stock(tokens.admin)).toHaveLength(2)
-    for (const action of ['refund', 'resend', 'handover']) {
+    for (const action of ['refund', 'resend', 'handover', 'size']) {
       expect((await api(`/merch-orders-admin/1/${action}`, undefined, 'POST')).status).toBe(401)
       expect((await api(`/merch-orders-admin/1/${action}`, tokens.door, 'POST')).status).toBe(403)
     }

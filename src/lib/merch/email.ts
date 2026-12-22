@@ -34,7 +34,7 @@ export function merchEmail(input: MerchEmailInput) {
         title: 'Pick it up',
         lines: [`${input.pickup.event}`, [input.pickup.when, input.pickup.where].filter(Boolean).join(' · '), input.pickup.note],
       }
-    : { title: "We'll ship it to", lines: [input.shipTo ?? ''] }
+    : { title: "We'll deliver it to", lines: [input.shipTo ?? ''] }
 
   const html = `<!doctype html><html><body style="margin:0;background:#f4ead5;font-family:Arial,sans-serif;color:#2b1d14">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
@@ -45,7 +45,7 @@ export function merchEmail(input: MerchEmailInput) {
       ${input.items
         .map((i) => `<tr><td style="padding:6px 0">${esc(lineLabel(i))}</td><td align="right">${formatCents(i.unitPrice * i.quantity)}</td></tr>`)
         .join('')}
-      ${input.shipping > 0 ? `<tr><td style="padding:6px 0">Shipping</td><td align="right">${formatCents(input.shipping)}</td></tr>` : ''}
+      ${input.shipping > 0 ? `<tr><td style="padding:6px 0">Delivery</td><td align="right">${formatCents(input.shipping)}</td></tr>` : ''}
     </table>
     <p style="margin:0 0 16px">Total paid: <strong>${formatCents(input.totalCents)}</strong>${input.gstNumber ? ` (GST no. ${esc(input.gstNumber)})` : ''}</p>
     <h2 style="margin:0 0 4px;font-size:18px">${how.title}</h2>
@@ -63,7 +63,7 @@ export function merchEmail(input: MerchEmailInput) {
     `Order ${input.orderNumber}`,
     '',
     ...input.items.map((i) => `${lineLabel(i)}: ${formatCents(i.unitPrice * i.quantity)}`),
-    ...(input.shipping > 0 ? [`Shipping: ${formatCents(input.shipping)}`] : []),
+    ...(input.shipping > 0 ? [`Delivery: ${formatCents(input.shipping)}`] : []),
     `Total paid: ${formatCents(input.totalCents)}`,
     '',
     how.title,

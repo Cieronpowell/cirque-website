@@ -96,11 +96,11 @@ describe('MerchCheckout', () => {
     expect(screen.getByText('Online sales open soon.')).toBeTruthy()
   })
 
-  it('asks for an address and adds shipping only when it is offered and picked', () => {
+  it('asks for an address and adds delivery only when it is offered and picked', () => {
     fill(1)
     render(<MerchCheckout {...shop} shipping={{ enabled: true, price: 1500 }} />)
     expect(screen.queryByLabelText('Street address')).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: /Ship within Canada/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Delivery in Whistler/ }))
     expect(screen.getByLabelText('Street address')).toBeTruthy()
     expect(screen.queryByLabelText('Pick up at')).toBeNull()
     expect(screen.getByTestId('total').textContent).toBe('$55.00')

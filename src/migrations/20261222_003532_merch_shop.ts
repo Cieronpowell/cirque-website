@@ -29,8 +29,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	\`pickup_event_id\` integer,
   	\`address_line1\` text,
   	\`address_line2\` text,
-  	\`address_city\` text,
-  	\`address_province\` text,
   	\`address_postal_code\` text,
   	\`subtotal\` numeric DEFAULT 0,
   	\`shipping\` numeric DEFAULT 0,
@@ -83,7 +81,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE TABLE \`merch_settings\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
   	\`pickup_note\` text DEFAULT 'Show your order number at the merch table.',
-  	\`policy\` text DEFAULT 'All merch sales are final. If something is faulty or we gave you the wrong item, get in touch and we will put it right.',
+  	\`policy\` text DEFAULT 'All merch sales are final, but we can swap a size if we have yours in stock. If something is faulty or we gave you the wrong item, get in touch and we will put it right.',
   	\`shipping_enabled\` integer DEFAULT false,
   	\`shipping_price\` numeric DEFAULT 0,
   	\`updated_at\` text,

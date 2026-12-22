@@ -5,7 +5,7 @@ import { whenFeatureOn } from '../lib/featureFlags'
 import { adminOnly } from '../lib/ticketing/access'
 
 export const DEFAULT_MERCH_POLICY =
-  'All merch sales are final. If something is faulty or we gave you the wrong item, get in touch and we will put it right.'
+  'All merch sales are final, but we can swap a size if we have yours in stock. If something is faulty or we gave you the wrong item, get in touch and we will put it right.'
 export const DEFAULT_PICKUP_NOTE = 'Show your order number at the merch table.'
 
 export const MerchSettings: GlobalConfig = {
@@ -34,11 +34,12 @@ export const MerchSettings: GlobalConfig = {
           name: 'shippingEnabled',
           type: 'checkbox',
           defaultValue: false,
-          label: 'Offer shipping within Canada',
+          label: 'Offer delivery in Whistler',
           admin: { width: '50%', description: 'Off: pickup at an event only.' },
         },
         {
           name: 'shippingPrice',
+          label: 'Delivery price',
           type: 'number',
           min: 0,
           defaultValue: 0,
