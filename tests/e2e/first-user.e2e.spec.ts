@@ -41,6 +41,9 @@ test.describe('First admin signup on a fresh site', () => {
 
     await page.waitForURL(/\/admin\/?$/)
     await expect(page.locator('span[title="Dashboard"]')).toBeVisible()
+    // Whoever sets the site up is its super admin.
+    const { user } = (await (await page.request.get('/api/users/me')).json()) as { user: { role: string } }
+    expect(user.role).toBe('superadmin')
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
   })
 
