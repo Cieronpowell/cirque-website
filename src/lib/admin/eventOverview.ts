@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Dj, Event, LedgerEntry, Media, TicketTier } from '@/payload-types'
 import { summarize, type EntryRow, type EventSummary, type OrderRow } from '@/lib/ticketing/accounting'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { tierAvailability, type TierState } from '@/lib/ticketing/availability'
 
 /** Where an event stands, in the words the team uses. */
@@ -111,6 +112,8 @@ export type EventOverview = {
   money: EventSummary
   entries: LedgerEntry[]
   gallery: { id: number; photoCount: number } | null
+  /** Whether the Add photos page is switched on. */
+  bulkUpload?: boolean
   checklist: ChecklistItem[]
 }
 
@@ -128,7 +131,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     .catch(() => null)
   if (!event) return null
 
-  const [tiers, tickets, orders, entries, galleries] = await Promise.all([
+  const [tiers, tickets, orders, entries, galleries, bulkUpload] = await Promise.all([
     payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } }, pagination: false, depth: 0, overrideAccess: true }),
     payload.find({
       collection: 'tickets',
@@ -147,6 +150,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     }),
     payload.find({ collection: 'ledger-entries', where: { event: { equals: event.id } }, pagination: false, depth: 0, sort: 'date', overrideAccess: true }),
     payload.find({ collection: 'galleries', where: { event: { equals: event.id } }, limit: 1, depth: 0, overrideAccess: true }),
+    isFeatureOn(payload, 'bulkPhotoUpload'),
   ])
 
   const valid = tickets.docs.filter((t) => t.status === 'valid' || t.status === 'checked-in')
@@ -175,6 +179,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     money: totals,
     entries: entries.docs,
     gallery,
+    bulkUpload,
     checklist: eventChecklist(event, {
       tierCount: tiers.docs.length,
       ended,

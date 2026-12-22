@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { startOfDayIn } from '@/lib/ticketing/accounting'
 import {
   HOME_ACTIONS,
+  homeActions,
   comingUp,
   dateLine,
   daysUntil,
@@ -85,6 +86,12 @@ describe('HOME_ACTIONS', () => {
       '/door',
     ])
   })
+
+  it('opens the Add photos page once that feature is on', () => {
+    expect(homeActions(false)).toEqual(HOME_ACTIONS)
+    expect(homeActions(true).find((a) => a.title === 'Upload photos')?.href).toBe('/admin/upload-photos')
+    expect(homeActions(true)).toHaveLength(HOME_ACTIONS.length)
+  })
 })
 
 describe('lineupNames', () => {
@@ -122,6 +129,11 @@ describe('needsYou', () => {
 
   it('counts name-only artists as a lineup', () => {
     expect(needsYou({ ...base, events: [ev({ id: 5, djs: [], lineup: [{ name: 'Okapi' }] })] }, now)).toEqual([])
+  })
+
+  it('sends an empty gallery to the Add photos page once that feature is on', () => {
+    const input = { events: [ev({ id: 6, date: '2026-12-07T05:00:00Z' })], galleries: [{ id: 60, event: 6, photos: [] }], eventsWithCosts: [6] }
+    expect(needsYou({ ...input, bulkUpload: true }, now).map((i) => i.href)).toEqual(['/admin/upload-photos?gallery=60'])
   })
 
   it('asks for photos and costs for recently ended events', () => {
