@@ -23,7 +23,8 @@ export default async function MerchOrderPage({ params }: Props) {
   const payload = await getClient()
   let order = await findMerchOrderByToken(payload, token)
   if (!order) notFound()
-  if (order.status === 'pending') {
+  // Also when the hold has just run out: the card may have been charged at the last second.
+  if (order.status === 'pending' || (order.status === 'expired' && !gaveUp(order.expiresAt))) {
     await syncMerchOrder(ticketingDeps(payload), order)
     order = (await findMerchOrderByToken(payload, token))!
   }

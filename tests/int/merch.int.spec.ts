@@ -218,6 +218,23 @@ describe('merch shop', () => {
     expect(await leftM()).toBe(0)
   })
 
+  it('never oversells when late payments race for the last one', async () => {
+    const { d, square } = deps()
+    const late: string[] = []
+    for (let i = 0; i < 2; i++) {
+      const o = await hold(d, 2)
+      await releaseMerchOrder(payload, (await orderOf(o.token)).id)
+      late.push(o.token)
+    }
+    const ids = await Promise.all(late.map(async (t) => (await orderOf(t)).id))
+    await Promise.all(ids.map((id) => completeMerchOrder(d, id, { paymentId: `P-${id}` })))
+    const paid = (await Promise.all(late.map(orderOf))).filter((o) => o.status === 'paid')
+    // 3 in stock and 2 in each order, so one at most.
+    expect(paid.length).toBeLessThanOrEqual(1)
+    expect(square.refundPayment).toHaveBeenCalledTimes(2 - paid.length)
+    expect(vi.mocked(payload.sendEmail)).toHaveBeenCalledTimes(2)
+  })
+
   it('finishes an order from the order page when the webhook is late', async () => {
     const { d, square } = deps()
     const a = await hold(d)

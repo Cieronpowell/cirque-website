@@ -294,11 +294,11 @@ export async function completeMerchOrder(deps: TicketingDeps, orderId: number | 
   const order = await payload.findByID({ collection: 'merch-orders', id: orderId, depth: 0, overrideAccess: true })
   const unpaid = order.status === 'pending' || order.status === 'expired'
   const late = unpaid && (order.status === 'expired' || (order.expiresAt != null && new Date(order.expiresAt) <= now))
-  if (late && !(await stillInStock(payload, order, now))) return refundLateMerchPayment(deps, order, info)
-
   const firstTime = unpaid
     ? await compareAndSetStatus(payload, 'merch-orders', orderId, ['pending', 'expired'], { status: 'paid', paidAt: now.toISOString() })
     : false
+  // A late order wasn't holding stock. As at checkout, count again now that it's written, so two late ones can't share the last item.
+  if (firstTime && late && (await isOversold(payload, order, now))) return refundLateMerchPayment(deps, order, info)
   const cols: Record<string, unknown> = {}
   if (info.paymentId) cols.square_paymentId = info.paymentId
   if (info.receiptUrl) cols.square_receiptUrl = info.receiptUrl
@@ -307,15 +307,15 @@ export async function completeMerchOrder(deps: TicketingDeps, orderId: number | 
   if (firstTime) await sendMerchEmail(deps, orderId)
 }
 
-/** Whether a timed-out order, which no longer counts against stock, could still be filled. */
-async function stillInStock(payload: Payload, order: MerchOrder, now: Date) {
+/** Whether more has been sold than there is of anything in a paid order. Items since deleted count as gone. */
+async function isOversold(payload: Payload, order: MerchOrder, now: Date) {
   const ids = (order.items ?? []).map((i) => i.product).filter((id): id is number => typeof id === 'number')
-  if (ids.length !== (order.items?.length ?? 0)) return false
+  if (ids.length !== (order.items?.length ?? 0)) return true
   const { docs } = await payload.find({ collection: 'merch', where: { id: { in: ids } }, pagination: false, depth: 0, overrideAccess: true })
   const sold = await soldBySize(payload, [...new Set(ids)], now)
-  return (order.items ?? []).every((i) => {
+  return (order.items ?? []).some((i) => {
     const product = docs.find((p) => p.id === i.product)
-    return product && leftOf(product, i.size ?? '', sold) >= (i.quantity ?? 0)
+    return !product || leftOf(product, i.size ?? '', sold) < 0
   })
 }
 
@@ -323,7 +323,7 @@ async function refundLateMerchPayment(deps: TicketingDeps, order: MerchOrder, in
   const { payload } = deps
   const at = nowOf(deps).toISOString()
   // Only one caller gets to refund.
-  if (!(await compareAndSetStatus(payload, 'merch-orders', order.id, ['pending', 'expired'], { status: 'refunded', paidAt: at, refundedAt: at }))) return
+  if (!(await compareAndSetStatus(payload, 'merch-orders', order.id, ['paid'], { status: 'refunded', refundedAt: at }))) return
   const amount = toCents(order.total)
   let refund: { id?: string; status?: string } = {}
   let note = `Paid after the hold ran out and the stock had sold. Refunded ${dollars(amount)} CAD automatically.`

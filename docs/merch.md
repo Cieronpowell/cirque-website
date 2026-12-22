@@ -38,6 +38,9 @@ merch sales near $10,000 a year.
 - A checkout writes its order first, then counts again, and gives up if it went over. Two people can't both
   buy the last one. D1 has no transactions, so tickets work the same way.
 - A payment that lands after the hold ran out is honoured if there's stock, or refunded with an email if not.
+- **Known limit:** someone determined could keep stock on hold without paying, 10 minutes at a time. One unpaid order per
+  email, three per connection and ten of an item per order slow that down, but don't stop someone who changes both. If
+  it happens, hide the item with **Available**, or add Cloudflare Turnstile to the cart form.
 - The cart is kept in the browser and only holds items and quantities. Prices always come from the server.
 - Square sends one webhook for the whole account. `handleSquareWebhook` tries merch orders first, then tickets.
 
