@@ -36,8 +36,9 @@ pnpm seed:sample          # optional: a full sample season (see below)
 `pnpm seed` creates an admin login from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. All seeded
 content is sample content to replace.
 
-`pnpm seed:sample` adds a lot more: 10 DJs with photos, 6 venues, 18 events either side of today (plus a
-draft), filled galleries, ticket tiers with ~115 orders and checked-in tickets, accounting
+`pnpm seed:sample` adds a lot more: the real DJs and nights from
+[Instagram](https://www.instagram.com/thecirquewhis/), made-up nights so there are always 8 upcoming
+events, a draft, 7 venues, filled galleries, ticket tiers with made-up orders and checked-in tickets, accounting
 entries, merch and 40 newsletter signups. `--reset` replaces it with fresh dates, `--remove`
 deletes it. It only ever touches sample content (slugs and photos starting `sample-`), and it
 refuses to run against the production database. To seed the dev site, run the **Seed dev site**
