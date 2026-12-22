@@ -393,6 +393,7 @@
         border: 0;
 
         &:first-child {
+          grid-column: 1;
           grid-row: 1 / span 6;
         }
       }
@@ -417,6 +418,15 @@
 
   .cirque-overview {
     padding-top: 16px;
+  }
+
+  .cirque-card h2 {
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+  }
+
+  .cirque-card__head a {
+    flex: none;
   }
 
   .cirque-stats {
