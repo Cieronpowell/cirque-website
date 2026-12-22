@@ -5,7 +5,7 @@ import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
 import { cleanQuery, searchDoorTickets } from './doorSearch'
-import { addGuests, checkInGuest } from './guests'
+import { addGuests, checkInGuest, searchDoorGuests } from './guests'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -61,7 +61,7 @@ export const ticketingEndpoints: Endpoint[] = [
     },
   },
   {
-    // Finds tickets by name or email. POST, so names and emails stay out of addresses and logs.
+    // Finds tickets and guests by name or email. POST, so names and emails stay out of addresses and logs.
     path: '/door/search',
     method: 'post',
     handler: async (req) => {
@@ -71,7 +71,11 @@ export const ticketingEndpoints: Endpoint[] = [
       if (!eventId) return json({ error: 'Pick the event first.' }, 400)
       const query = cleanQuery(data.query)
       if (!query) return json({ error: 'Type at least 2 letters.' }, 400)
-      return json(await searchDoorTickets(req.payload, { eventId, query }))
+      const [found, onList] = await Promise.all([
+        searchDoorTickets(req.payload, { eventId, query }),
+        searchDoorGuests(req.payload, { eventId, query }),
+      ])
+      return json({ tickets: found.tickets, guests: onList.guests, more: found.more || onList.more })
     },
   },
   {

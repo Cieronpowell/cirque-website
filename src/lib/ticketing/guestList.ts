@@ -11,6 +11,9 @@ type Party = { plusOnes?: number | null; arrived?: number | null }
 /** Everyone on one entry: the guest and who they can bring. */
 export const partySize = (g: Party) => 1 + (g.plusOnes ?? 0)
 
+/** What door staff see for one guest list entry. */
+export type DoorGuest = { id: string; name: string; note: string; size: number; arrived: number }
+
 export type NewGuest = { name: string; plusOnes: number; note?: string }
 
 const nameKey = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()

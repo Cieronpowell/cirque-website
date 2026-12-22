@@ -113,7 +113,7 @@ describe('ticketing endpoints', () => {
       expect(body.tickets.map((t) => t.id), query).toEqual([String(tickets[0].id)])
     }
     const { body } = await find('bo')
-    expect(body).toEqual({ more: false, tickets: [{ id: String(tickets[0].id), name: 'Bo', email: 't•••@example.com', tier: 'GA', status: 'valid' }] })
+    expect(body).toEqual({ more: false, guests: [], tickets: [{ id: String(tickets[0].id), name: 'Bo', email: 't•••@example.com', tier: 'GA', status: 'valid' }] })
     expect((await find('nobody')).body.tickets).toEqual([])
     expect((await find('%%%')).status).toBe(400)
     expect((await find('b')).status).toBe(400)

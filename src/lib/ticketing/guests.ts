@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Guest, User } from '@/payload-types'
 import { setColumnsIf } from './cas'
-import { parseGuestLines, partySize } from './guestList'
+import { parseGuestLines, partySize, type DoorGuest } from './guestList'
 
 const idOf = (v: number | { id: number }) => (typeof v === 'object' ? v.id : v)
 const timeOf = (iso: string) =>
@@ -36,7 +36,39 @@ export async function addGuests(payload: Payload, eventId: number | string, text
   return { ok: true, added: guests.length, skipped }
 }
 
-export type GuestCheckIn = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string; arrived?: number }
+const MAX_RESULTS = 20
+
+/** Finds one event's guests by name or note ("with DJ Nova"), for the door page's search. */
+export async function searchDoorGuests(
+  payload: Payload,
+  input: { eventId: string; query: string },
+): Promise<{ guests: DoorGuest[]; more: boolean }> {
+  const { docs, hasNextPage } = await payload.find({
+    collection: 'guests',
+    where: {
+      and: [
+        { event: { equals: input.eventId } },
+        { or: [{ name: { contains: input.query } }, { note: { contains: input.query } }] },
+      ],
+    },
+    sort: ['name', 'id'],
+    limit: MAX_RESULTS,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return {
+    more: hasNextPage,
+    guests: docs.map((g) => ({ id: String(g.id), name: g.name, note: g.note ?? '', size: partySize(g), arrived: g.arrived ?? 0 })),
+  }
+}
+
+/** `title` replaces the result screen's usual heading, which talks about scanning. */
+export type GuestCheckIn = {
+  result: 'ok' | 'already' | 'invalid' | 'unknown'
+  title?: string
+  message: string
+  arrived?: number
+}
 
 /**
  * Lets `count` people from one guest list entry in. A group can arrive in parts, so the entry
@@ -61,9 +93,9 @@ export async function checkInGuest(
     const left = size - arrived
     if (left <= 0) {
       const at = guest.checkedInAt ? ` at ${timeOf(guest.checkedInAt)}` : ''
-      return { result: 'already', arrived, message: `${size > 1 ? `All ${size} already in` : 'Already in'}${at}. ${guest.name}` }
+      return { result: 'already', title: 'Already in', arrived, message: `${size > 1 ? `All ${size} already in` : 'Already in'}${at}. ${guest.name}` }
     }
-    if (input.count > left) return { result: 'already', arrived, message: `Only ${left} left on this entry. ${guest.name}` }
+    if (input.count > left) return { result: 'already', title: 'Too many people', arrived, message: `Only ${left} left on this entry. ${guest.name}` }
 
     const next = arrived + input.count
     const won = await setColumnsIf(

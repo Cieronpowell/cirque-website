@@ -143,6 +143,19 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(form.getByLabel('Name')).toHaveValue('E2E Fan')
   })
 
+  test('an admin pastes a guest list on the event', async ({ browser }) => {
+    const page: Page = await (await browser.newContext()).newPage()
+    await login({ page, user: testUser })
+    const { docs } = await (await page.request.get(`/api/events?where[slug][equals]=${TICKET_EVENT_SLUG}`)).json()
+    await page.goto(`/admin/collections/events/${docs[0].id}`)
+    await page.getByRole('button', { name: 'Guest list', exact: true }).click()
+    await page.getByLabel('Add guests').fill('E2E Solo\nE2E Group +2, with DJ Nova')
+    await page.getByRole('button', { name: 'Add to guest list' }).click()
+    await expect(page.getByText('Added 2 guests.')).toBeVisible()
+    await page.goto(`/admin/collections/events/${docs[0].id}/overview`)
+    await expect(page.getByTestId('event-guests')).toContainText('0 of 4 in')
+  })
+
   test('door staff log in on /door and scan a ticket once', async ({ page }) => {
     await page.goto('/door')
     // The door page is plain: no site navigation or footer, black background.
@@ -194,6 +207,19 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(lookup.getByText('Already in')).toHaveCount(2)
+
+    // The same search finds the guest list, and a group can come in bit by bit.
+    await lookup.getByRole('searchbox').fill('e2e group')
+    await lookup.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(lookup.getByText('with DJ Nova')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+    await lookup.getByRole('button', { name: 'Let in 1 for E2E Group' }).click()
+    await expect(page.getByTestId('scan-result')).toContainText('1 of 3 in')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await lookup.getByRole('button', { name: 'Let in all 2 for E2E Group' }).click()
+    await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(lookup.getByText('Already in')).toHaveCount(1)
 
     // Door staff can't get into the admin or the accounts.
     await page.goto('/admin')
@@ -251,6 +277,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     }
     expect((await request.get('/api/accounting/export.csv')).status()).toBe(401)
     expect((await request.post('/api/door/search', { data: { query: 'fan', eventId: 1 } })).status()).toBe(401)
+    expect((await request.post('/api/door/guest-check-in', { data: { guestId: 1, eventId: 1 } })).status()).toBe(401)
     expect((await request.post('/api/door/check-in', { data: { code: codes[0] } })).status()).toBe(401)
   })
 })

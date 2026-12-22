@@ -104,6 +104,19 @@ describe('guest list', () => {
     expect(saved.checkedInAt).toBeTruthy()
   })
 
+  it('finds guests by name or note in the door search, for that night only', async () => {
+    await payload.create({ collection: 'guests', data: { event: night.id, name: `Zed ${tag}`, plusOnes: 1, note: 'with DJ Quill' } })
+    const search = async (query: string, eventId = night.id) => {
+      const res = await api('/door/search', doorToken, { query, eventId })
+      return (await res.json()) as { guests: { name: string }[]; tickets: unknown[] }
+    }
+    const found = await search('zed')
+    expect(found.guests).toEqual([{ id: expect.any(String), name: `Zed ${tag}`, note: 'with DJ Quill', size: 2, arrived: 0 }])
+    expect(found.tickets).toEqual([])
+    expect((await search('quill')).guests).toHaveLength(1)
+    expect((await search('zed', otherNight.id)).guests).toEqual([])
+  })
+
   it('lets a single guest in once when two phones tap together', async () => {
     const guest = await makeGuest('Race')
     const tap = () => checkInGuest(payload, { guestId: guest.id, eventId: night.id, count: 1, user: door })

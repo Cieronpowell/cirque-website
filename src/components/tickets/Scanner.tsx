@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { TicketLookup } from './TicketLookup'
 
 /** 'unknown' means the ticket couldn't be checked, which is not the same as a bad ticket. */
-type Result = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string }
+type Result = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string; title?: string; arrived?: number }
 type EventOption = { id: string; label: string }
 
 /** Solid, high-contrast colours with a symbol too, so the state reads at a glance in the dark. */
@@ -50,30 +50,33 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
   const lastCode = useRef<{ code: string; at: number } | null>(null)
 
   const check = useCallback(
-    async (ticket: { code: string } | { ticketId: string }): Promise<Result['result'] | undefined> => {
+    async (
+      who: { code: string } | { ticketId: string } | { guestId: string; count: number },
+    ): Promise<Result | undefined> => {
       if (busy.current) return
       busy.current = true
       const couldNotCheck = (message: string) => {
-        setResult({ result: 'unknown', message })
+        const unknown: Result = { result: 'unknown', message }
+        setResult(unknown)
         // Let the same ticket be scanned again straight away.
         lastCode.current = null
-        return 'unknown' as const
+        return unknown
       }
       try {
-        const res = await fetch('/api/door/check-in', {
+        const res = await fetch('guestId' in who ? '/api/door/guest-check-in' : '/api/door/check-in', {
           method: 'POST',
           credentials: 'include',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ ...ticket, eventId }),
+          body: JSON.stringify({ ...who, eventId }),
         })
         if (res.status === 401) return couldNotCheck('You have been logged out. Refresh this page and log in again.')
-        if (!res.ok) return couldNotCheck('Something went wrong. Try the ticket again.')
+        if (!res.ok) return couldNotCheck('Something went wrong. Try again.')
         const data = (await res.json()) as Result
         setResult(data)
         if ('vibrate' in navigator) navigator.vibrate(data.result === 'ok' ? 80 : [80, 60, 80])
-        return data.result
+        return data
       } catch {
-        return couldNotCheck('No connection. Try the ticket again.')
+        return couldNotCheck('No connection. Try again.')
       }
     },
     [eventId],
@@ -195,7 +198,7 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
               <div aria-hidden="true" className="text-8xl font-black leading-none">
                 {style.symbol}
               </div>
-              <div className="text-4xl font-extrabold">{style.title}</div>
+              <div className="text-4xl font-extrabold">{result.title ?? style.title}</div>
               <div className="text-2xl font-medium">{result.message}</div>
             </div>
             <button ref={nextButton} type="button" className={`${bigButton} bg-black text-white`} onClick={next}>
@@ -224,7 +227,12 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
         </p>
       )}
 
-      <TicketLookup key={eventId} eventId={eventId} onLetIn={(ticketId) => check({ ticketId })} />
+      <TicketLookup
+        key={eventId}
+        eventId={eventId}
+        onLetIn={(ticketId) => check({ ticketId })}
+        onLetInGuest={(guestId, count) => check({ guestId, count })}
+      />
 
       <form
         onSubmit={(e) => {
