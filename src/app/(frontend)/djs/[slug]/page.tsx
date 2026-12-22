@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -11,6 +10,7 @@ import { RichText } from '@/components/RichText'
 import { getDJBySlug, getEventsForDJ, getPhotosOfDJ } from '@/lib/data'
 import { parsePage } from '@/lib/djs'
 import { mediaOf } from '@/lib/media'
+import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,8 +41,9 @@ export default async function DJPage({ params, searchParams }: Props) {
             <div className="mx-auto w-4/5 -rotate-2 bg-cream p-2 pb-8 shadow-2xl md:w-full md:p-3 md:pb-10">
               <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
                 {img ? (
-                  <Image
+                  <Photo
                     src={img.url}
+                    srcSet={img.srcSet}
                     alt={img.alt || dj.name}
                     fill
                     sizes="(min-width: 768px) 40vw, 80vw"

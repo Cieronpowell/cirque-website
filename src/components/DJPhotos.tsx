@@ -1,7 +1,7 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import type { DJPhoto } from '@/lib/djs'
+import { Photo } from './Photo'
 
 type Props = {
   name: string
@@ -32,8 +32,9 @@ export function DJPhotos({ name, photos, page = 1, totalPages = 1, pageHref = (p
                 title={[p.caption, p.event?.title].filter(Boolean).join(' · ') || undefined}
                 className="relative block aspect-square overflow-hidden rounded-md ring-1 ring-cream/10"
               >
-                <Image
+                <Photo
                   src={p.url}
+                  srcSet={p.srcSet}
                   alt={p.alt || `${name} at the Cirque`}
                   fill
                   sizes="(min-width: 768px) 16vw, (min-width: 640px) 25vw, 33vw"

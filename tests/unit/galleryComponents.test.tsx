@@ -1,14 +1,10 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { GalleryCard } from '@/components/GalleryCard'
 import { GalleryPhotos } from '@/components/GalleryPhotos'
 import type { Event, Gallery, Media } from '@/payload-types'
 
-vi.mock('next/image', () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: (props: Record<string, unknown>) => <img src={props.src as string} alt={props.alt as string} />,
-}))
 
 const media = (id: number, alt = ''): Media => ({ id, url: `/m${id}.jpg`, alt, updatedAt: '', createdAt: '' }) as Media
 const event = {

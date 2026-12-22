@@ -13,6 +13,7 @@ import * as migration_20261221_235359_feature_flags from './20261221_235359_feat
 import * as migration_20261222_000514_contacts from './20261222_000514_contacts';
 import * as migration_20261222_001500_site_settings_defaults from './20261222_001500_site_settings_defaults';
 import * as migration_20261222_031721_guests from './20261222_031721_guests';
+import * as migration_20261222_034326_media_sizes from './20261222_034326_media_sizes';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261222_031721_guests.up,
     down: migration_20261222_031721_guests.down,
-    name: '20261222_031721_guests'
+    name: '20261222_031721_guests',
+  },
+  {
+    up: migration_20261222_034326_media_sizes.up,
+    down: migration_20261222_034326_media_sizes.down,
+    name: '20261222_034326_media_sizes'
   },
 ];

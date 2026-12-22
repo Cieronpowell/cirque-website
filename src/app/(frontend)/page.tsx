@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import { EventStub } from '@/components/EventStub'
@@ -11,6 +10,7 @@ import { Ticker } from '@/components/Ticker'
 import { getDJs, getHomepageEvents, getSiteSettings } from '@/lib/data'
 import { tickerItems } from '@/lib/ticker'
 import { mediaOf } from '@/lib/media'
+import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,8 +29,7 @@ export default async function HomePage() {
       {/* HERO: curtains, swinging spotlights and the bulb-lit sign */}
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_34%,#4a1013_0%,#22090b_42%,#0d0909_78%)] pb-12 pt-24 md:pb-24 md:pt-40">
         {hero && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={hero.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-luminosity" />
+          <Photo src={hero.url} srcSet={hero.srcSet} alt="" fill sizes="100vw" priority className="object-cover opacity-30 mix-blend-luminosity" />
         )}
         <div aria-hidden className="curtain animate-sway absolute left-0 top-0 h-full w-12 opacity-85 md:h-[760px] md:w-36" style={{ clipPath: curtainClip.left }} />
         <div aria-hidden className="curtain animate-sway absolute right-0 top-0 h-full w-12 opacity-85 [animation-delay:-3s] md:h-[760px] md:w-36" style={{ clipPath: curtainClip.right }} />
@@ -137,7 +136,7 @@ export default async function HomePage() {
                     >
                       <span className="halftone relative flex aspect-square items-center justify-center">
                         {img ? (
-                          <Image src={img.url} alt={img.alt || dj.name} fill sizes="(min-width: 768px) 33vw, 208px" className="object-cover" />
+                          <Photo src={img.url} srcSet={img.srcSet} alt={img.alt || dj.name} fill sizes="(min-width: 768px) 33vw, 208px" className="object-cover" />
                         ) : (
                           <DiscoIcon className="h-16 w-16 text-stub-ink/50" />
                         )}
