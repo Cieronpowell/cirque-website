@@ -61,6 +61,7 @@ describe('VenueOverviewBody', () => {
     expect(screen.getByText('4290 Mountain Square, Whistler, BC · Holds 300')).toBeTruthy()
     expect(screen.getByRole('link', { name: '+ Add an event here' }).getAttribute('href')).toBe('/admin/new-event?venue=4')
     expect(screen.getByRole('link', { name: 'View on website' }).getAttribute('href')).toBe('/venues/the-glc')
+    expect(screen.getByRole('group', { name: 'Table of events' }).tabIndex).toBe(0)
     expect(screen.getByText('292')).toBeTruthy()
     expect(screen.getByText('$3,500.00')).toBeTruthy()
 
