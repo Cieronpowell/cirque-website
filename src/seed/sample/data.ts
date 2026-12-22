@@ -259,8 +259,8 @@ export type SampleEvent = {
 
 export type SampleTier = { name: string; price: number; capacity: number; sortOrder: number; description?: string }
 
-/** 10pm Whistler winter time (06:00 UTC the next day), `days` from now. */
-export function nightOf(now: Date, days: number, hourUtc = 6) {
+/** 10pm in Whistler (05:00 UTC the next day), `days` from now. BC stays on UTC-7 all year since 2026. */
+export function nightOf(now: Date, days: number, hourUtc = 5) {
   const d = new Date(now)
   d.setUTCHours(hourUtc, 0, 0, 0)
   d.setUTCDate(d.getUTCDate() + days + 1)
@@ -318,8 +318,8 @@ export const REAL_EVENTS: RealEvent[] = [
   {
     title: 'The Cirque: Winter Edition',
     category: 'club-nights',
-    date: '2026-11-13T22:00:00-08:00',
-    endDate: '2026-11-14T02:00:00-08:00',
+    date: '2026-11-13T22:00:00-07:00',
+    endDate: '2026-11-14T02:00:00-07:00',
     venue: 'Après Après',
     summary: 'The winter series kicks off on Friday the 13th. Techno, breaks, garage, bassline and trance.',
     about: '4Shore, Suski, Jallen b2b White Chocolate and Donny Star b2b Lingg. This one sold out.',
@@ -330,8 +330,8 @@ export const REAL_EVENTS: RealEvent[] = [
   {
     title: 'Ullr All Night',
     category: 'promotions',
-    date: '2026-12-03T22:00:00-08:00',
-    endDate: '2026-12-04T02:00:00-08:00',
+    date: '2026-12-03T22:00:00-07:00',
+    endDate: '2026-12-04T02:00:00-07:00',
     venue: 'Maxx Fish',
     summary: 'The unoFISHal Ullr after party at Maxx Fish. Fast, bouncy and a whole lot of fun.',
     about: '4Shore, Suski, Tongko and White Chocolate. Sold out before the doors opened.',
@@ -342,8 +342,8 @@ export const REAL_EVENTS: RealEvent[] = [
   {
     title: "Meet the Momma's",
     category: 'club-nights',
-    date: '2026-12-11T22:00:00-08:00',
-    endDate: '2026-12-12T02:00:00-08:00',
+    date: '2026-12-11T22:00:00-07:00',
+    endDate: '2026-12-12T02:00:00-07:00',
     venue: 'Après Après',
     summary: 'Four of the best selectors in town take over Après Après.',
     about: 'Set times: KLN 10pm, 50Cal 11pm, Missy Milk midnight, Eeda 1am.',
@@ -354,8 +354,8 @@ export const REAL_EVENTS: RealEvent[] = [
   {
     title: "New Year's Eve at the GLC",
     category: 'promotions',
-    date: '2026-12-31T22:00:00-08:00',
-    endDate: '2027-01-01T03:00:00-08:00',
+    date: '2026-12-31T22:00:00-07:00',
+    endDate: '2027-01-01T03:00:00-07:00',
     venue: 'The GLC',
     summary: 'The Cirque brings the bush to the GLC. Think bright, colourful, glitter and glam. DnB to UKG into 2027.',
     about: 'Dress for the bush and arrive early. Doors at 10pm.',
@@ -394,16 +394,12 @@ export function buildEvents(now: Date, { upcoming = 8 } = {}): SampleEvent[] {
   // The first placeholder is the Friday at least 12 days after today and the last real event.
   const lastReal = new Date(events[events.length - 1].date)
   const first = nightOf(lastReal > now ? lastReal : now, lastReal > now ? 11 : 12)
-  // 06:00 UTC on a Saturday is Friday night in Whistler.
+  // 05:00 UTC on a Saturday is Friday night in Whistler.
   while (first.getUTCDay() !== 6) first.setUTCDate(first.getUTCDate() + 1)
   const isUpcoming = (e: { date: string }) => new Date(e.date) > now
   const placeholders = upcoming - events.filter(isUpcoming).length
   for (let i = 0; i < placeholders; i++) {
     const start = new Date(first.getTime() + i * 14 * 86_400_000)
-    // Keep doors at 10pm once the clocks go forward.
-    if (Number(start.toLocaleString('en-CA', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Vancouver' })) === 23) {
-      start.setUTCHours(start.getUTCHours() - 1)
-    }
     const venue = UPCOMING_VENUES[i % UPCOMING_VENUES.length]
     const day = start.toLocaleString('en-CA', { month: 'long', day: 'numeric', timeZone: 'America/Vancouver' })
     const title = `The Cirque at ${venue.replace(/^The /, 'the ')} · ${day}`

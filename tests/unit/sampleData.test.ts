@@ -73,11 +73,9 @@ describe('sample data', () => {
       expect(upcoming.filter((e) => e.tiers.length)).toHaveLength(4)
       expect(events.map((e) => e.date)).toEqual(events.map((e) => e.date).sort())
       expect(new Set(events.map((e) => e.slug)).size).toBe(events.length)
-      // Made-up nights are Fridays at 10pm, winter and summer.
-      for (const e of events.slice(REAL_EVENTS.length)) {
-        const local = new Date(e.date).toLocaleString('en-CA', { timeZone: 'America/Vancouver', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
-        expect(local).toMatch(/Fri.*22/)
-      }
+      // Every club night starts at 10pm (UTC-7), and made-up ones are on Fridays.
+      for (const e of events.slice(1)) expect(e.date, e.title).toMatch(/T05:00:00/)
+      for (const e of events.slice(REAL_EVENTS.length)) expect(new Date(e.date).getUTCDay()).toBe(6)
     },
   )
 
@@ -171,9 +169,9 @@ describe('sample data', () => {
 })
 
 describe('helpers', () => {
-  it('nightOf gives 06:00 UTC the day after the offset (10pm in Whistler)', () => {
-    expect(nightOf(now, 0).toISOString()).toBe('2026-12-22T06:00:00.000Z')
-    expect(nightOf(now, -3).toISOString()).toBe('2026-12-19T06:00:00.000Z')
+  it('nightOf gives 05:00 UTC the day after the offset (10pm in Whistler)', () => {
+    expect(nightOf(now, 0).toISOString()).toBe('2026-12-22T05:00:00.000Z')
+    expect(nightOf(now, -3).toISOString()).toBe('2026-12-19T05:00:00.000Z')
   })
 
   it('random repeats for the same seed and stays in range', () => {
