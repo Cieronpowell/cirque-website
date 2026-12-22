@@ -36,7 +36,9 @@ describe('Cloudflare logger', () => {
 
     const own = new Error('caused by itself')
     own.cause = own
-    expect(JSON.parse(formatLogLine('error', { err: own })).err.message).toBe('caused by itself')
+    const { err: logged } = JSON.parse(formatLogLine('error', { err: own }))
+    expect(logged).toMatchObject({ message: 'caused by itself', stack: expect.stringContaining('caused by itself') })
+    expect(logged.cause.cause.cause.cause).toBe('[more causes]')
   })
 
   it('logs a bare Error passed as the object', () => {

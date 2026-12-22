@@ -7,7 +7,7 @@ import type { PayloadLogger } from 'payload'
 function serialize(value: unknown, depth = 0): unknown {
   if (value instanceof Error) {
     // Causes can be nested, or even point back at the same error, so stop after a few.
-    const cause = value.cause === undefined || depth >= 3 ? {} : { cause: serialize(value.cause, depth + 1) }
+    const cause = value.cause === undefined ? {} : { cause: depth >= 3 ? '[more causes]' : serialize(value.cause, depth + 1) }
     return { ...value, name: value.name, message: value.message, stack: value.stack, ...cause }
   }
   return value
