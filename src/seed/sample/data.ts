@@ -8,6 +8,7 @@
  * Everything here is plain data built from a fixed random seed and a "now", so the unit tests can
  * check it without a database. `index.ts` writes it to Payload.
  */
+import type { MerchSize } from '../../lib/merch/sizes'
 import { slugify } from '../../lib/slugField'
 import { computeTotals } from '../../lib/ticketing/pricing'
 
@@ -604,11 +605,15 @@ export function buildLedger(events: SampleEvent[], now: Date): SampleLedgerEntry
   return out
 }
 
+const stockOf = (quantities: Partial<Record<MerchSize, number>>) =>
+  Object.entries(quantities).map(([size, quantity]) => ({ size: size as MerchSize, quantity: quantity! }))
+
+/** The first three can be bought on the site; XL Big Top tees are sold out. */
 export const SAMPLE_MERCH = [
-  { name: 'Big Top Tee', price: 40, sizes: ['S', 'M', 'L', 'XL'], image: 'merch-1.jpg', description: 'Red and cream big top on heavyweight cotton.', available: true },
-  { name: 'The Cirque Toque', price: 30, sizes: ['One size'], image: 'merch-2.jpg', description: 'Keeps your ears warm on the walk home.', available: true },
-  { name: 'Ringmaster Tee', price: 45, sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], image: 'merch-3.jpg', description: 'Limited run, sepia print.', available: true },
-  { name: 'Festival Tote', price: 25, sizes: ['One size'], image: 'merch-2.jpg', description: 'Sold out, back next summer.', available: false },
+  { name: 'Big Top Tee', price: 40, sizes: ['S', 'M', 'L', 'XL'], stock: stockOf({ S: 8, M: 12, L: 10, XL: 0 }), image: 'merch-1.jpg', description: 'Red and cream big top on heavyweight cotton.', available: true },
+  { name: 'The Cirque Toque', price: 30, sizes: ['One size'], stock: stockOf({ 'One size': 20 }), image: 'merch-2.jpg', description: 'Keeps your ears warm on the walk home.', available: true },
+  { name: 'Ringmaster Tee', price: 45, sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], stock: stockOf({ XS: 2, S: 4, M: 6, L: 6, XL: 4, XXL: 2 }), image: 'merch-3.jpg', description: 'Limited run, sepia print.', available: true },
+  { name: 'Festival Tote', price: 25, sizes: ['One size'], stock: [], image: 'merch-2.jpg', description: 'Sold out, back next summer.', available: false },
 ] as const
 
 /** Newsletter signups, all sample-…@example.com. */

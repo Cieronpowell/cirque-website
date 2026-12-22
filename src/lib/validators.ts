@@ -29,3 +29,15 @@ export function validateTicketLimit(value: unknown): true | string {
   if (value == null) return true
   return Number.isInteger(value) && (value as number) >= 1 ? true : 'Use a whole number, 1 or more, or leave it blank.'
 }
+
+/** Merch stock: whole numbers, and each size only once. */
+export function validateStock(value: unknown): true | string {
+  if (!Array.isArray(value)) return true
+  const sizes = value.map((r) => (r as { size?: string } | null)?.size).filter(Boolean)
+  if (new Set(sizes).size !== sizes.length) return 'Each size can only be listed once.'
+  const bad = value.some((r) => {
+    const q = (r as { quantity?: unknown } | null)?.quantity
+    return !Number.isInteger(q) || (q as number) < 0
+  })
+  return bad ? 'Use a whole number, 0 or more, for each size.' : true
+}

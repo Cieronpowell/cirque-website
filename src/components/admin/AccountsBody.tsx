@@ -14,12 +14,14 @@ type Column = { label: string; value: (r: EventSummary) => string; optional?: bo
 export function AccountsBody({ report, now }: { report: AccountingReport; now: Date }) {
   const { rows, totals } = report
   const { moneyIn, moneyOut, totalIn, totalOut } = moneyInOut(report)
+  const hasMerch = totals.merchSales > 0
   const hasGst = rows.some((r) => r.gstCollected !== 0 || r.gstPaid !== 0)
 
   // Optional columns drop out on a phone. Everything else is in the CSV.
   const columns: Column[] = [
     { label: 'Tickets', value: (r) => String(r.ticketsSold), optional: true },
     { label: 'Ticket sales', value: (r) => amount(r.ticketSales) },
+    ...(hasMerch ? [{ label: 'Merch sales', value: (r: EventSummary) => amount(r.merchSales) }] : []),
     { label: 'Other income', value: (r) => amount(r.otherIncome), optional: true },
     { label: 'Expenses', value: (r) => amount(r.expenses) },
     { label: 'Square fees', value: (r) => amount(r.squareFees), optional: true },
@@ -45,7 +47,7 @@ export function AccountsBody({ report, now }: { report: AccountingReport; now: D
       <header className="cirque-accounts__header">
         <div>
           <h1>Accounts</h1>
-          <p className="cirque-muted">Online ticket sales are counted for you. Add everything else yourself. All amounts are in CAD.</p>
+          <p className="cirque-muted">Online sales are counted for you. Add everything else yourself. All amounts are in CAD.</p>
         </div>
         <div className="cirque-accounts__actions">
           <Link className="cirque-button" href="/admin/collections/ledger-entries/create">
@@ -115,7 +117,7 @@ export function AccountsBody({ report, now }: { report: AccountingReport; now: D
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.eventId ?? 'general'}>
+                  <tr key={r.eventId ?? r.title}>
                     <th scope="row">
                       {r.eventId ? <Link href={`${eventHref(r.eventId)}/overview`}>{r.title}</Link> : r.title}
                       {r.date && <span className="cirque-muted">{dayLabel(eventDay(r))}</span>}

@@ -164,6 +164,10 @@ html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing,
   animation: none;
 }
 
+/* The cart bar shows at every width. */
+body:has([data-cart-bar]) footer {
+  padding-bottom: 6rem;
+}
 /* The phone buy bar is fixed to the bottom of event pages: keep it off the last lines of the page. */
 @media (width < 48rem) {
   body:has([data-buy-bar]) footer {

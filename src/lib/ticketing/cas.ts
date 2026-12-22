@@ -10,6 +10,15 @@ type Drizzle = {
   }
 }
 
+/** Collections whose rows are changed directly. */
+export type CasCollection = 'orders' | 'tickets' | 'guests' | 'merch-orders'
+
+/** Payload names a collection's table after its slug, with underscores. */
+function tableOf(payload: Payload, collection: CasCollection) {
+  const db = payload.db as unknown as { drizzle: Drizzle; tables: Record<string, Table> }
+  return { drizzle: db.drizzle, table: db.tables[collection.replaceAll('-', '_')] }
+}
+
 /**
  * Changes a row's status only if it is still one of `from`, in a single SQL statement, and
  * says whether this call made the change. Payload's own update reads then writes, so two
@@ -17,14 +26,13 @@ type Drizzle = {
  */
 export async function compareAndSetStatus(
   payload: Payload,
-  collection: 'orders' | 'tickets',
+  collection: CasCollection,
   id: number | string,
   from: string[],
   set: Record<string, unknown>,
 ): Promise<boolean> {
-  const db = payload.db as unknown as { drizzle: Drizzle; tables: Record<string, Table> }
-  const table = db.tables[collection]
-  const rows = await db.drizzle
+  const { drizzle, table } = tableOf(payload, collection)
+  const rows = await drizzle
     .update(table)
     .set({ ...set, updatedAt: new Date().toISOString() })
     .where(and(eq(table.id as never, Number(id)), inArray(table.status as never, from)))
@@ -39,16 +47,15 @@ export async function compareAndSetStatus(
  */
 export async function setColumns(
   payload: Payload,
-  collection: 'orders' | 'tickets',
+  collection: CasCollection,
   id: number | string,
   set: Record<string, unknown>,
 ): Promise<void> {
-  const db = payload.db as unknown as { drizzle: Drizzle; tables: Record<string, Table> }
-  const table = db.tables[collection]
+  const { drizzle, table } = tableOf(payload, collection)
   for (const key of Object.keys(set)) {
     if (!(key in table)) throw new Error(`Unknown column ${collection}.${key}`)
   }
-  await db.drizzle
+  await drizzle
     .update(table)
     .set({ ...set, updatedAt: new Date().toISOString() })
     .where(eq(table.id as never, Number(id)))
@@ -62,13 +69,12 @@ export async function setColumns(
  */
 export async function setColumnsIf(
   payload: Payload,
-  collection: 'orders' | 'tickets' | 'guests',
+  collection: CasCollection,
   id: number | string,
   guard: Record<string, unknown>,
   set: Record<string, unknown>,
 ): Promise<boolean> {
-  const db = payload.db as unknown as { drizzle: Drizzle; tables: Record<string, Table> }
-  const table = db.tables[collection]
+  const { drizzle, table } = tableOf(payload, collection)
   for (const key of [...Object.keys(set), ...Object.keys(guard)]) {
     if (!(key in table)) throw new Error(`Unknown column ${collection}.${key}`)
   }
@@ -80,7 +86,7 @@ export async function setColumnsIf(
         : eq(table[key] as never, value as never),
     )
   }
-  const rows = await db.drizzle
+  const rows = await drizzle
     .update(table)
     .set({ ...set, updatedAt: new Date().toISOString() })
     .where(and(...conditions))

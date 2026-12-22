@@ -132,7 +132,7 @@ describe('EventOverviewBody', () => {
     sold: 40,
     checkedIn: 0,
     guests: { entries: 0, people: 0, arrived: 0 },
-    money: { eventId: '1', title: '', date: null, orders: 3, ticketsSold: 40, ticketSales: 100000, discounts: 0, bookingFees: 0, refunds: 0, gstCollected: 0, squareFees: 3000, otherIncome: 0, expenses: 50000, gstPaid: 0, profit: 47000 },
+    money: { eventId: '1', title: '', date: null, orders: 3, ticketsSold: 40, ticketSales: 100000, merchSales: 0, discounts: 0, bookingFees: 0, refunds: 0, gstCollected: 0, squareFees: 3000, otherIncome: 0, expenses: 50000, gstPaid: 0, profit: 47000 },
     entries: [{ id: 9, type: 'expense', category: 'venue', description: 'Room hire', amount: 500, date: '', updatedAt: '', createdAt: '' }],
     gallery: null,
     checklist: [{ label: 'Lineup', done: true }],
