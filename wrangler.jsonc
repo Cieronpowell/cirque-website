@@ -29,6 +29,8 @@
     },
   ],
   "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media" }],
+  // Shrinks photos as they are uploaded (src/lib/images). Runs locally in tests, free up to 5,000 a month live.
+  "images": { "binding": "IMAGES" },
   // Ticketing (docs/ticketing.md). Square keys and RESEND_API_KEY are secrets (scripts/cloudflare/config.mjs).
   "vars": {
     "SITE_URL": "https://cirquewhis.com",
@@ -52,6 +54,7 @@
         },
       ],
       "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-test" }],
+      "images": { "binding": "IMAGES" },
       // Pretend checkout for the e2e tests. Never set ALLOW_FAKE_PAYMENTS anywhere else.
       "vars": {
         "SITE_URL": "http://localhost:3000",
@@ -80,6 +83,7 @@
         },
       ],
       "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-dev" }],
+      "images": { "binding": "IMAGES" },
       // Square's sandbox: test cards only, no real money.
       "vars": {
         "SITE_URL": "https://dev.cirquewhis.com",

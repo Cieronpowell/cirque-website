@@ -1,10 +1,11 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import type { Gallery } from '@/payload-types'
 import { eventDateParts } from '@/lib/format'
 import { galleryCover, galleryEvent, galleryPhotos } from '@/lib/galleries'
 import { ArrowIcon } from './Icons'
+import { srcSetOf } from '@/lib/images/sizes'
+import { Photo } from './Photo'
 
 /** A gallery on the Gallery page. Clicking it opens its event's page at the photos. */
 export function GalleryCard({ gallery }: { gallery: Gallery }) {
@@ -17,8 +18,9 @@ export function GalleryCard({ gallery }: { gallery: Gallery }) {
     <>
       <div className="relative aspect-[4/3] overflow-hidden bg-night">
         {cover?.url && (
-          <Image
+          <Photo
             src={cover.url}
+            srcSet={srcSetOf(cover)}
             alt={cover.alt || title}
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"

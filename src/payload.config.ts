@@ -19,6 +19,9 @@ import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
 import { newEventEndpoints } from './lib/admin/createNewEvent'
+import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
+import { isFeatureOn } from './lib/featureFlags'
+import { shrinkPhotos } from './lib/images/plugin'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -70,6 +73,7 @@ export default buildConfig({
       views: {
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting', meta: { title: 'Accounts' } },
         newEvent: { Component: '/components/admin/NewEventView#NewEventView', path: '/new-event', meta: { title: 'Add an event' } },
+        uploadPhotos: { Component: '/components/admin/UploadPhotosView#UploadPhotosView', path: '/upload-photos', meta: { title: 'Add photos' } },
       },
     },
     importMap: {
@@ -84,7 +88,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, TicketingSettings, MerchSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...newEventEndpoints],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
@@ -105,6 +109,8 @@ export default buildConfig({
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   logger: isProduction ? createCloudflareLogger(process.env.PAYLOAD_LOG_LEVEL || 'info') : undefined,
   plugins: [
+    // Before r2Storage, which saves whatever this leaves on the request.
+    shrinkPhotos({ collection: 'media', images: cloudflare.env.IMAGES, enabled: (req) => isFeatureOn(req.payload, 'shrinkPhotos') }),
     r2Storage({
       bucket: cloudflare.env.R2,
       collections: { media: true },

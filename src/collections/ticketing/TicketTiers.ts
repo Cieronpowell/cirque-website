@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-import { GROUPS } from '../../lib/admin/groups'
 
 import { adminOnly, isAdminUser } from '../../lib/ticketing/access'
 import { validateTicketLimit } from '../../lib/validators'
@@ -8,7 +7,9 @@ export const TicketTiers: CollectionConfig = {
   slug: 'ticket-tiers',
   labels: { singular: 'Ticket tier', plural: 'Ticket tiers' },
   admin: {
-    group: GROUPS.tickets,
+    // Not in the menu: tiers are managed on each event's Tickets tab. Don't use `hidden` here, it
+    // would also switch off the pages and drawers that tab opens to add and edit tiers.
+    group: false,
     useAsTitle: 'name',
     defaultColumns: ['name', 'event', 'price', 'capacity', 'salesStart', 'active'],
     description:

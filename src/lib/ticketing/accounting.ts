@@ -300,9 +300,9 @@ const MONEY = new Set<keyof EventSummary>(['ticketSales', 'merchSales', 'discoun
 /** The report's columns. Merch sales only shows once there are some, so it stays out of the way with the shop off. */
 export const accountingColumns = (report: Pick<AccountingReport, 'totals'>) =>
   CSV_COLUMNS.filter(([k]) => k !== 'merchSales' || report.totals.merchSales > 0)
+
 /** The event's date as a Whistler day: a 10pm show is already the next day in UTC. */
 export const eventDay = (r: Pick<EventSummary, 'date'>) => (r.date ? dayIn(new Date(r.date)) : '')
-export const isMoneyColumn = (k: keyof EventSummary) => MONEY.has(k)
 
 function cell(v: unknown): string {
   const s = v == null ? '' : String(v)

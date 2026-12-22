@@ -11,7 +11,7 @@ type Drizzle = {
 }
 
 /** Collections whose rows are changed directly. */
-export type CasCollection = 'orders' | 'tickets' | 'merch-orders'
+export type CasCollection = 'orders' | 'tickets' | 'guests' | 'merch-orders'
 
 /** Payload names a collection's table after its slug, with underscores. */
 function tableOf(payload: Payload, collection: CasCollection) {

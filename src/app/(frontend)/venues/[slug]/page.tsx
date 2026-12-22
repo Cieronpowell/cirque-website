@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -7,6 +6,7 @@ import { PageHero } from '@/components/PageHero'
 import { VenueDetails } from '@/components/VenueDetails'
 import { getEventsAtVenue, getVenueBySlug } from '@/lib/data'
 import { mediaOf } from '@/lib/media'
+import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +31,7 @@ export default async function VenuePage({ params }: Props) {
           <div className="space-y-6">
             {img && (
               <div className="relative aspect-[4/3] -rotate-1 overflow-hidden border-8 border-cream shadow-2xl">
-                <Image src={img.url} alt={img.alt || venue.name} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" priority />
+                <Photo src={img.url} srcSet={img.srcSet} alt={img.alt || venue.name} fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" priority />
               </div>
             )}
             <VenueDetails venue={venue} linkName={false} />

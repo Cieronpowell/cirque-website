@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useActionState, useState } from 'react'
 
@@ -10,6 +9,7 @@ import { matchCart, MAX_PER_LINE, merchTotals, setQuantity, type ShopProduct } f
 import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
 import { ArrowIcon } from '../Icons'
+import { Photo } from '../Photo'
 import { CardPayment, type CardLabels } from '../tickets/CardPayment'
 import { saveCart, useCart } from './useCart'
 
@@ -131,7 +131,7 @@ function Steps(props: StepProps) {
           return (
             <li key={`${product.id}-${size}`} data-testid="cart-line" className="flex gap-4 border-b border-sepia/30 pb-4">
               <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-night">
-                {product.image && <Image src={product.image.url} alt="" fill sizes="80px" className="object-cover" />}
+                {product.image && <Photo src={product.image.url} srcSet={product.image.srcSet} alt="" fill sizes="80px" className="object-cover" />}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-bold">{product.name}</p>

@@ -15,6 +15,25 @@ export const FEATURES = {
     description:
       'Fans buy merch on the site by card, and collect it at an event or get it delivered in Whistler. Adds stock to Merch items, and Merch orders and Merch settings to the menu. Links to orders already placed keep working when this is off.',
   },
+  shrinkPhotos: {
+    label: 'Smaller, faster photos',
+    description:
+      'New photos are shrunk as they are uploaded, so pages load faster and take up less space. The original is not kept.',
+  },
+  bulkPhotoUpload: {
+    label: 'Upload lots of photos at once',
+    description:
+      'Adds an Add photos page: drop in a whole night of photos, tag the DJs and put them straight into a gallery.',
+  },
+  guestList: {
+    label: 'Guest list',
+    description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
+  },
+  doorLookup: {
+    label: 'Find tickets by name at the door',
+    description:
+      'Door staff can look someone up by name, email or order number and let them in without their QR code. Staff see names and part of each email.',
+  },
   contacts: {
     label: 'Contacts book',
     description:

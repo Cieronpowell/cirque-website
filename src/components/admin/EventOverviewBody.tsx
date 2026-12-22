@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { EVENT_CATEGORIES } from '@/collections/Events'
 import { formatEventDateTime, formatPrice } from '@/lib/format'
 import { formatCents } from '@/lib/ticketing/money'
+import { photoUploadHref } from '@/lib/admin/photoUpload'
 import { venueOf } from '@/lib/venues'
 import { STAGE_LABEL, tierStateLabel, type EventOverview as Data } from '@/lib/admin/eventOverview'
 
@@ -123,6 +124,25 @@ export function EventOverviewBody({ data }: { data: Data }) {
             </p>
           </section>
 
+          {data.guests && (
+            <section className="cirque-card" aria-labelledby="ov-guests" data-testid="event-guests">
+              <header className="cirque-card__head">
+                <h2 id="ov-guests">Guest list</h2>
+                <Link href={edit('events', event.id)}>Add guests</Link>
+              </header>
+              {data.guests.entries === 0 ? (
+                <p className="cirque-muted">No one yet. Add names on the Tickets tab.</p>
+              ) : (
+                <p>
+                  <Link href={`/admin/collections/guests?where[event][equals]=${event.id}`}>
+                    {data.guests.arrived} of {data.guests.people} in
+                  </Link>{' '}
+                  <span className="cirque-muted">{plural(data.guests.entries, 'name')}, counting everyone they can bring</span>
+                </p>
+              )}
+            </section>
+          )}
+
           <section className="cirque-card" aria-labelledby="ov-money">
             <header className="cirque-card__head">
               <h2 id="ov-money">Money for this night</h2>
@@ -158,11 +178,14 @@ export function EventOverviewBody({ data }: { data: Data }) {
             </ul>
           </section>
           <section className="cirque-card" aria-labelledby="ov-photos">
-            <h2 id="ov-photos">Photos</h2>
+            <header className="cirque-card__head">
+              <h2 id="ov-photos">Photos</h2>
+              {data.bulkUpload && data.gallery && <Link href={photoUploadHref(data.gallery.id)}>Add photos</Link>}
+            </header>
             {data.gallery ? (
               <p>
                 <Link href={edit('galleries', data.gallery.id)}>
-                  {data.gallery.photoCount ? `${data.gallery.photoCount} photos` : 'Gallery is empty: add photos'}
+                  {data.gallery.photoCount ? `${data.gallery.photoCount} photos` : data.bulkUpload ? 'Gallery is empty' : 'Gallery is empty: add photos'}
                 </Link>
               </p>
             ) : (

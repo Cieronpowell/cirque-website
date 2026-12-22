@@ -12,6 +12,7 @@ import { Subscribers } from './Subscribers'
 import { TeamMembers } from './TeamMembers'
 import { Users } from './Users'
 import { Venues } from './Venues'
+import { Guests } from './ticketing/Guests'
 import { LedgerEntries } from './ticketing/LedgerEntries'
 import { Orders } from './ticketing/Orders'
 import { PromoCodes } from './ticketing/PromoCodes'
@@ -29,6 +30,7 @@ export const collections: CollectionConfig[] = [
   Orders,
   Tickets,
   MerchOrders,
+  Guests,
   LedgerEntries,
   Pages,
   TeamMembers,

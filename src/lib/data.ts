@@ -4,36 +4,32 @@ import { cache } from 'react'
 
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
-import { defaultCategories, defaultSocials } from './defaults'
 import { photoContexts, sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
 
 export const getClient = cache(async () => getPayload({ config }))
 
-// Reads pass `joins` to skip the admin's join fields (an event's gallery and money, a DJ's events), which
+// Reads pass `joins` to skip the admin's join fields (an event's gallery, money and guest list, a DJ's events), which
 // would otherwise cost extra queries per document for data the site never shows. Lists of events keep one
 // ticket tier, which is how a stub knows to say "Tickets".
 // A new object every time: Payload adds its access filter to the one it's given, so sharing one made the
 // query grow with every page view until the database refused it.
-const stubJoins = () => ({ ticketTiers: { limit: 1 }, gallery: false, money: false }) as const
+const stubJoins = () => ({ ticketTiers: { limit: 1 }, gallery: false, money: false, guests: false }) as const
 
 export const getSiteSettings = cache(async () => {
   const payload = await getClient()
   const s = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
+  // Exactly what Site settings shows in the admin, blanks included. Its starting values are field defaults.
   return {
     ...s,
-    tagline: s.tagline || 'Music ✶ Events ✶ Promotions ✶ Whistler',
-    categories: s.categories?.length ? s.categories : defaultCategories,
-    newsletter: {
-      heading: s.newsletter?.heading || 'Stay in the loop',
-      subheading: s.newsletter?.subheading || 'Events, lineups, promos & more',
-    },
+    categories: s.categories ?? [],
+    newsletter: { heading: s.newsletter?.heading ?? '', subheading: s.newsletter?.subheading ?? '' },
     socials: {
-      instagram: s.socials?.instagram || defaultSocials.instagram,
-      soundcloud: s.socials?.soundcloud || defaultSocials.soundcloud,
-      spotify: s.socials?.spotify || defaultSocials.spotify,
-      youtube: s.socials?.youtube || defaultSocials.youtube,
+      instagram: s.socials?.instagram ?? '',
+      soundcloud: s.socials?.soundcloud ?? '',
+      spotify: s.socials?.spotify ?? '',
+      youtube: s.socials?.youtube ?? '',
     },
   }
 })

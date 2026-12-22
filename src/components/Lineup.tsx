@@ -1,10 +1,10 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import type { Event } from '@/payload-types'
 import { populated } from '@/lib/djs'
 import { mediaOf } from '@/lib/media'
 import { DiscoIcon } from './Icons'
+import { Photo } from './Photo'
 
 /**
  * An event's lineup, set like a poster bill: DJs with profiles first (linked, with photo and
@@ -31,7 +31,7 @@ export function Lineup({ djs, others }: { djs: Event['djs']; others: Event['line
                   }`}
                 >
                   {img ? (
-                    <Image src={img.url} alt="" fill sizes="64px" className="object-cover grayscale-[40%]" />
+                    <Photo src={img.url} srcSet={img.srcSet} alt="" fill sizes="64px" className="object-cover grayscale-[40%]" />
                   ) : (
                     <DiscoIcon className="h-8 w-8 text-paper/60" />
                   )}

@@ -1,11 +1,10 @@
-import Image from 'next/image'
-
 import type { Merch } from '@/payload-types'
 import { formatPrice } from '@/lib/format'
 import type { ShopProduct } from '@/lib/merch/cart'
 import { mediaOf } from '@/lib/media'
 import { ArrowIcon, TentIcon } from './Icons'
 import { AddToCart } from './merch/AddToCart'
+import { Photo } from './Photo'
 
 /**
  * One piece of merch: photo, a swing tag with the price, and how to get it. Pass `shop` when it's
@@ -19,7 +18,7 @@ export function MerchItem({ item, shop }: { item: Merch; shop?: ShopProduct | nu
     <article data-testid="merch-item" className="flex h-full flex-col bg-cream p-2 text-stub-ink shadow-xl">
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-night">
         {img ? (
-          <Image src={img.url} alt={img.alt} fill sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover" />
+          <Photo src={img.url} srcSet={img.srcSet} alt={img.alt} fill sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover" />
         ) : (
           <TentIcon className="h-16 w-16 text-paper/60 md:h-24 md:w-24" />
         )}

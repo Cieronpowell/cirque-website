@@ -4,13 +4,23 @@ import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
+import { isFeatureOn } from '@/lib/featureFlags'
+import { cleanQuery, searchDoorTickets } from './doorSearch'
+import { addGuests, checkInGuest, searchDoorGuests } from './guests'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const unauthorized = () => json({ error: 'Please log in.' }, 401)
 const forbidden = () => json({ error: 'Admins only.' }, 403)
+const lookupOff = () => json({ error: 'Finding people by name is switched off.' }, 404)
+/** An id sent as a string or a number, else ''. */
+const idFrom = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
 /** null when allowed, else the response to send. */
 const requireAdmin = (req: PayloadRequest) => (!req.user ? unauthorized() : !isAdminUser(req.user) ? forbidden() : null)
+
+/** null when the guest list feature is on, else the response to send. */
+const guestListOff = async (req: PayloadRequest) =>
+  (await isFeatureOn(req.payload, 'guestList')) ? null : json({ error: 'The guest list is switched off.' }, 404)
 
 async function body(req: PayloadRequest): Promise<Record<string, unknown>> {
   try {
@@ -46,12 +56,64 @@ export const ticketingEndpoints: Endpoint[] = [
       if (!req.user) return unauthorized()
       const data = await body(req)
       const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
-      if (!isTicketCode(code)) return json({ result: 'invalid', message: 'Not a ticket for the Cirque.' })
+      // From the name lookup, which knows the ticket but never its code.
+      const ticketId = idFrom(data.ticketId)
+      if (ticketId && !(await isFeatureOn(req.payload, 'doorLookup'))) return lookupOff()
+      if (!ticketId && !isTicketCode(code)) return json({ result: 'invalid', message: 'Not a ticket for the Cirque.' })
       // A scan only counts for the event the scanner is set to, so a ticket for another night is never used up.
-      const eventId = typeof data.eventId === 'string' || typeof data.eventId === 'number' ? String(data.eventId) : ''
+      const eventId = idFrom(data.eventId)
       if (!eventId) return json({ result: 'invalid', message: 'Pick the event first.' })
-      const res = await checkInTicket(req.payload, { code, eventId, user: req.user })
+      const res = await checkInTicket(req.payload, { ...(ticketId ? { ticketId } : { code }), eventId, user: req.user })
       return json({ result: res.result, message: res.message })
+    },
+  },
+  {
+    // Finds tickets and guests by name or email. POST, so names and emails stay out of addresses and logs.
+    path: '/door/search',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      // Two features share this search. Each only finds its own.
+      const [ticketsOn, guestsOn] = await Promise.all([isFeatureOn(req.payload, 'doorLookup'), isFeatureOn(req.payload, 'guestList')])
+      if (!ticketsOn && !guestsOn) return lookupOff()
+      const data = await body(req)
+      const eventId = idFrom(data.eventId)
+      if (!eventId) return json({ error: 'Pick the event first.' }, 400)
+      const query = cleanQuery(data.query)
+      if (!query) return json({ error: 'Type at least 2 letters.' }, 400)
+      const [found, onList] = await Promise.all([
+        ticketsOn ? searchDoorTickets(req.payload, { eventId, query }) : { tickets: [], more: false },
+        guestsOn ? searchDoorGuests(req.payload, { eventId, query }) : { guests: [], more: false },
+      ])
+      return json({ tickets: found.tickets, guests: onList.guests, more: found.more || onList.more })
+    },
+  },
+  {
+    path: '/door/guest-check-in',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return unauthorized()
+      const off = await guestListOff(req)
+      if (off) return off
+      const data = await body(req)
+      const res = await checkInGuest(req.payload, {
+        guestId: Number(data.guestId),
+        eventId: Number(data.eventId),
+        count: Number(data.count ?? 1),
+        user: req.user,
+      })
+      return json(res)
+    },
+  },
+  {
+    path: '/guest-list/:eventId/add',
+    method: 'post',
+    handler: async (req) => {
+      const denied = requireAdmin(req) ?? (await guestListOff(req))
+      if (denied) return denied
+      const data = await body(req)
+      const res = await addGuests(req.payload, String(req.routeParams?.eventId), typeof data?.names === 'string' ? data.names : '')
+      return res.ok ? json(res) : json({ ok: false, error: res.error }, res.status)
     },
   },
   {

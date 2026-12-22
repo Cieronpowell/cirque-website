@@ -2478,346 +2478,63 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "merch_orders_items": {
-      "name": "merch_orders_items",
+    "guests": {
+      "name": "guests",
       "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "integer",
           "primaryKey": true,
           "notNull": true,
           "autoincrement": false
         },
-        "product_id": {
-          "name": "product_id",
+        "event_id": {
+          "name": "event_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "name": {
           "name": "name",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
-        "size": {
-          "name": "size",
+        "plus_ones": {
+          "name": "plus_ones",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": 0
+        },
+        "arrived": {
+          "name": "arrived",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": 0
+        },
+        "note": {
+          "name": "note",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "quantity": {
-          "name": "quantity",
-          "type": "numeric",
+        "checked_in_at": {
+          "name": "checked_in_at",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "unit_price": {
-          "name": "unit_price",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "merch_orders_items_order_idx": {
-          "name": "merch_orders_items_order_idx",
-          "columns": [
-            "_order"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_items_parent_id_idx": {
-          "name": "merch_orders_items_parent_id_idx",
-          "columns": [
-            "_parent_id"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_items_product_idx": {
-          "name": "merch_orders_items_product_idx",
-          "columns": [
-            "product_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "merch_orders_items_product_id_merch_id_fk": {
-          "name": "merch_orders_items_product_id_merch_id_fk",
-          "tableFrom": "merch_orders_items",
-          "tableTo": "merch",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "merch_orders_items_parent_id_fk": {
-          "name": "merch_orders_items_parent_id_fk",
-          "tableFrom": "merch_orders_items",
-          "tableTo": "merch_orders",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "merch_orders": {
-      "name": "merch_orders",
-      "columns": {
-        "id": {
-          "name": "id",
+        "checked_in_by_id": {
+          "name": "checked_in_by_id",
           "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "order_number": {
-          "name": "order_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'pending'"
-        },
-        "handover": {
-          "name": "handover",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'waiting'"
-        },
-        "summary": {
-          "name": "summary",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "buyer_name": {
-          "name": "buyer_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "buyer_email": {
-          "name": "buyer_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "delivery": {
-          "name": "delivery",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'pickup'"
-        },
-        "pickup_event_id": {
-          "name": "pickup_event_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "address_line1": {
-          "name": "address_line1",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "address_line2": {
-          "name": "address_line2",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "address_postal_code": {
-          "name": "address_postal_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "subtotal": {
-          "name": "subtotal",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "shipping": {
-          "name": "shipping",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "gst": {
-          "name": "gst",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "total": {
-          "name": "total",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "processing_fee": {
-          "name": "processing_fee",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "refunded_amount": {
-          "name": "refunded_amount",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "square_order_id": {
-          "name": "square_order_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "square_payment_id": {
-          "name": "square_payment_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "square_receipt_url": {
-          "name": "square_receipt_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "refund_refund_id": {
-          "name": "refund_refund_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "refund_status": {
-          "name": "refund_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "refund_seen_ids": {
-          "name": "refund_seen_ids",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ip_hash": {
-          "name": "ip_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "access_token": {
-          "name": "access_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "refunded_at": {
-          "name": "refunded_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "email_sent_at": {
-          "name": "email_sent_at",
-          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2840,92 +2557,36 @@
         }
       },
       "indexes": {
-        "merch_orders_order_number_idx": {
-          "name": "merch_orders_order_number_idx",
+        "guests_event_idx": {
+          "name": "guests_event_idx",
           "columns": [
-            "order_number"
-          ],
-          "isUnique": true
-        },
-        "merch_orders_status_idx": {
-          "name": "merch_orders_status_idx",
-          "columns": [
-            "status"
+            "event_id"
           ],
           "isUnique": false
         },
-        "merch_orders_handover_idx": {
-          "name": "merch_orders_handover_idx",
+        "guests_name_idx": {
+          "name": "guests_name_idx",
           "columns": [
-            "handover"
+            "name"
           ],
           "isUnique": false
         },
-        "merch_orders_buyer_email_idx": {
-          "name": "merch_orders_buyer_email_idx",
+        "guests_checked_in_by_idx": {
+          "name": "guests_checked_in_by_idx",
           "columns": [
-            "buyer_email"
+            "checked_in_by_id"
           ],
           "isUnique": false
         },
-        "merch_orders_pickup_event_idx": {
-          "name": "merch_orders_pickup_event_idx",
-          "columns": [
-            "pickup_event_id"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_square_square_order_id_idx": {
-          "name": "merch_orders_square_square_order_id_idx",
-          "columns": [
-            "square_order_id"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_square_square_payment_id_idx": {
-          "name": "merch_orders_square_square_payment_id_idx",
-          "columns": [
-            "square_payment_id"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_ip_hash_idx": {
-          "name": "merch_orders_ip_hash_idx",
-          "columns": [
-            "ip_hash"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_access_token_idx": {
-          "name": "merch_orders_access_token_idx",
-          "columns": [
-            "access_token"
-          ],
-          "isUnique": true
-        },
-        "merch_orders_paid_at_idx": {
-          "name": "merch_orders_paid_at_idx",
-          "columns": [
-            "paid_at"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_refunded_at_idx": {
-          "name": "merch_orders_refunded_at_idx",
-          "columns": [
-            "refunded_at"
-          ],
-          "isUnique": false
-        },
-        "merch_orders_updated_at_idx": {
-          "name": "merch_orders_updated_at_idx",
+        "guests_updated_at_idx": {
+          "name": "guests_updated_at_idx",
           "columns": [
             "updated_at"
           ],
           "isUnique": false
         },
-        "merch_orders_created_at_idx": {
-          "name": "merch_orders_created_at_idx",
+        "guests_created_at_idx": {
+          "name": "guests_created_at_idx",
           "columns": [
             "created_at"
           ],
@@ -2933,12 +2594,25 @@
         }
       },
       "foreignKeys": {
-        "merch_orders_pickup_event_id_events_id_fk": {
-          "name": "merch_orders_pickup_event_id_events_id_fk",
-          "tableFrom": "merch_orders",
+        "guests_event_id_events_id_fk": {
+          "name": "guests_event_id_events_id_fk",
+          "tableFrom": "guests",
           "tableTo": "events",
           "columnsFrom": [
-            "pickup_event_id"
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "guests_checked_in_by_id_users_id_fk": {
+          "name": "guests_checked_in_by_id_users_id_fk",
+          "tableFrom": "guests",
+          "tableTo": "users",
+          "columnsFrom": [
+            "checked_in_by_id"
           ],
           "columnsTo": [
             "id"
@@ -3558,81 +3232,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "merch_stock": {
-      "name": "merch_stock",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "size": {
-          "name": "size",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "merch_stock_order_idx": {
-          "name": "merch_stock_order_idx",
-          "columns": [
-            "_order"
-          ],
-          "isUnique": false
-        },
-        "merch_stock_parent_id_idx": {
-          "name": "merch_stock_parent_id_idx",
-          "columns": [
-            "_parent_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "merch_stock_parent_id_fk": {
-          "name": "merch_stock_parent_id_fk",
-          "tableFrom": "merch_stock",
-          "tableTo": "merch",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "merch_sizes": {
       "name": "merch_sizes",
       "columns": {
@@ -3922,6 +3521,132 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "sizes_small_url": {
+          "name": "sizes_small_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_small_width": {
+          "name": "sizes_small_width",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_small_height": {
+          "name": "sizes_small_height",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_small_mime_type": {
+          "name": "sizes_small_mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_small_filesize": {
+          "name": "sizes_small_filesize",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_small_filename": {
+          "name": "sizes_small_filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_medium_url": {
+          "name": "sizes_medium_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_medium_width": {
+          "name": "sizes_medium_width",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_medium_height": {
+          "name": "sizes_medium_height",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_medium_mime_type": {
+          "name": "sizes_medium_mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_medium_filesize": {
+          "name": "sizes_medium_filesize",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_medium_filename": {
+          "name": "sizes_medium_filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_large_url": {
+          "name": "sizes_large_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_large_width": {
+          "name": "sizes_large_width",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_large_height": {
+          "name": "sizes_large_height",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_large_mime_type": {
+          "name": "sizes_large_mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_large_filesize": {
+          "name": "sizes_large_filesize",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sizes_large_filename": {
+          "name": "sizes_large_filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -3952,6 +3677,27 @@
             "filename"
           ],
           "isUnique": true
+        },
+        "media_sizes_small_sizes_small_filename_idx": {
+          "name": "media_sizes_small_sizes_small_filename_idx",
+          "columns": [
+            "sizes_small_filename"
+          ],
+          "isUnique": false
+        },
+        "media_sizes_medium_sizes_medium_filename_idx": {
+          "name": "media_sizes_medium_sizes_medium_filename_idx",
+          "columns": [
+            "sizes_medium_filename"
+          ],
+          "isUnique": false
+        },
+        "media_sizes_large_sizes_large_filename_idx": {
+          "name": "media_sizes_large_sizes_large_filename_idx",
+          "columns": [
+            "sizes_large_filename"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -4785,8 +4531,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "merch_orders_id": {
-          "name": "merch_orders_id",
+        "guests_id": {
+          "name": "guests_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -4927,10 +4673,10 @@
           ],
           "isUnique": false
         },
-        "payload_locked_documents_rels_merch_orders_id_idx": {
-          "name": "payload_locked_documents_rels_merch_orders_id_idx",
+        "payload_locked_documents_rels_guests_id_idx": {
+          "name": "payload_locked_documents_rels_guests_id_idx",
           "columns": [
-            "merch_orders_id"
+            "guests_id"
           ],
           "isUnique": false
         },
@@ -5109,12 +4855,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_merch_orders_fk": {
-          "name": "payload_locked_documents_rels_merch_orders_fk",
+        "payload_locked_documents_rels_guests_fk": {
+          "name": "payload_locked_documents_rels_guests_fk",
           "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "merch_orders",
+          "tableTo": "guests",
           "columnsFrom": [
-            "merch_orders_id"
+            "guests_id"
           ],
           "columnsTo": [
             "id"
@@ -5757,69 +5503,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "merch_settings": {
-      "name": "merch_settings",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "pickup_note": {
-          "name": "pickup_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": "'Show your order number at the merch table.'"
-        },
-        "policy": {
-          "name": "policy",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": "'All merch sales are final, but we can swap a size if we have yours in stock. If something is faulty or we gave you the wrong item, get in touch and we will put it right.'"
-        },
-        "shipping_enabled": {
-          "name": "shipping_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": true
-        },
-        "shipping_price": {
-          "name": "shipping_price",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "feature_flags_enabled": {
       "name": "feature_flags_enabled",
       "columns": {
@@ -5928,6 +5611,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "3ac72dc9-72d9-4005-8eb9-1835fac40edb",
+  "id": "c063d46c-05e3-4702-92c5-6005a5dd99d0",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -83,7 +83,7 @@ export function toShopProduct(p: Merch, sold: Map<string, number>): ShopProduct 
     id: String(p.id),
     name: p.name,
     price: toCents(p.price),
-    image: img ? { url: img.url, alt: img.alt } : null,
+    image: img ? { url: img.url, alt: img.alt, srcSet: img.srcSet } : null,
     sizes: (p.stock ?? []).map((s) => ({ size: s.size as MerchSize, left: Math.max(0, leftOf(p, s.size, sold)) })),
   }
 }

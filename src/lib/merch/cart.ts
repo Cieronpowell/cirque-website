@@ -49,7 +49,7 @@ export type ShopProduct = {
   name: string
   /** cents */
   price: number
-  image?: { url: string; alt: string } | null
+  image?: { url: string; alt: string; srcSet?: string } | null
   sizes: Array<{ size: MerchSize; left: number }>
 }
 
