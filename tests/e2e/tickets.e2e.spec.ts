@@ -14,6 +14,12 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await seedTicketedEvent()
     await seedTestUser()
   })
+  // Each test (and each retry) is a different visitor. From one address, the whole suite shares the
+  // checkout's limit of 10 tries in 10 minutes, and the last tests get turned away.
+  test.beforeEach(async ({ page }) => {
+    const part = () => 1 + Math.floor(Math.random() * 250)
+    await page.setExtraHTTPHeaders({ 'cf-connecting-ip': `10.${part()}.${part()}.${part()}` })
+  })
   test.afterAll(async () => {
     await switchFeatures([])
     await cleanupTickets()
@@ -97,6 +103,17 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await form.getByRole('checkbox').check()
     await form.getByRole('button', { name: /continue to payment/i }).click()
     await expect(form.getByRole('status')).toHaveText('Early bird is limited to 2 per person, and this email already has 2.')
+
+    // They can still buy tickets for friends: the next tier is open alongside the limited one.
+    await form.getByLabel('How many Early bird tickets').selectOption('0')
+    await form.getByLabel('How many Tier 1 tickets').selectOption('3')
+    await expect(form.getByTestId('total')).toHaveText('$93.00')
+    await form.getByRole('checkbox').check()
+    await form.getByRole('button', { name: /continue to payment/i }).click()
+    const pay = page.getByRole('region', { name: 'Pay for tickets' })
+    await expect(pay.getByTestId('pay-total')).toHaveText('$93.00')
+    await pay.getByRole('button', { name: 'Change tickets' }).click()
+    await expect(form.getByLabel('Name')).toHaveValue('E2E Fan')
     await limitTier('Early bird', null)
   })
 
