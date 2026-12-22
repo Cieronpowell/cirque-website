@@ -80,7 +80,9 @@ test.describe('Public site', () => {
       new Date(e2eEvents[0].date),
     )
     const group = page.getByRole('region', { name: month })
-    await expect(group.getByRole('heading', { level: 3 })).toHaveText(month.split(' ')[0])
+    // The year only shows when it isn't this year in Whistler.
+    const sameYear = month.endsWith(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver', year: 'numeric' }))
+    await expect(group.getByRole('heading', { level: 3 })).toHaveText(sameYear ? month.split(' ')[0] : month)
     await expect(group.getByTestId('event-card').filter({ hasText: e2eEvents[0].title })).toBeVisible()
     await expect(page.getByText('Never miss a show')).toBeVisible()
   })
