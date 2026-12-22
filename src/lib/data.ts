@@ -152,6 +152,21 @@ export async function getDJs() {
   return sortDJs(res.docs)
 }
 
+/** The first few resident DJs for the homepage, in the same order as the DJs page. */
+export async function getResidents(limit = 3) {
+  const payload = await getClient()
+  const res = await payload.find({
+    joins: false,
+    collection: 'djs',
+    where: { resident: { equals: true } },
+    // All of them, not `limit`: the order ignores a leading "DJ ", which the database can't do.
+    pagination: false,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return sortDJs(res.docs).slice(0, limit)
+}
+
 export async function getDJBySlug(slug: string) {
   const payload = await getClient()
   const res = await payload.find({

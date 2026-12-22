@@ -7,14 +7,13 @@ type Props = {
   srcSet?: string
   /** How wide the photo is shown, e.g. "(min-width: 768px) 33vw, 100vw". */
   sizes?: string
-  /** Cover the parent, which must be positioned. Otherwise give width and height. */
-  fill?: boolean
-  width?: number
-  height?: number
   /** For the main photo at the top of a page: loads right away instead of when scrolled to. */
   priority?: boolean
   className?: string
-}
+} & (
+  | { /** Cover the parent, which must be positioned. */ fill: true; width?: never; height?: never }
+  | { fill?: false; /** Needed so the page doesn't jump as the photo loads. */ width: number; height: number }
+)
 
 const cover: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' }
 
@@ -30,8 +29,8 @@ export function Photo({ src, alt, srcSet, sizes, fill, width, height, priority, 
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
       decoding="async"
-      width={fill ? undefined : width}
-      height={fill ? undefined : height}
+      width={width}
+      height={height}
       sizes={srcSet ? sizes : undefined}
       srcSet={srcSet}
       src={src}

@@ -7,7 +7,7 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
 import { Starburst } from '@/components/Starburst'
 import { Ticker } from '@/components/Ticker'
-import { getDJs, getHomepageEvents, getSiteSettings } from '@/lib/data'
+import { getHomepageEvents, getResidents, getSiteSettings } from '@/lib/data'
 import { tickerItems } from '@/lib/ticker'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
@@ -20,9 +20,8 @@ const curtainClip = {
 }
 
 export default async function HomePage() {
-  const [settings, events, djs] = await Promise.all([getSiteSettings(), getHomepageEvents(3), getDJs()])
+  const [settings, events, residents] = await Promise.all([getSiteSettings(), getHomepageEvents(3), getResidents(3)])
   const hero = mediaOf(settings.heroImage)
-  const residents = djs.filter((d) => d.resident).slice(0, 3)
 
   return (
     <>
