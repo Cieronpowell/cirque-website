@@ -267,6 +267,7 @@ export function nightOf(now: Date, days: number, hourUtc = 5) {
   return d
 }
 
+/** The $10 early bird is on the posters; the later prices are made up. */
 const DEFAULT_TIERS: SampleTier[] = [
   { name: 'Early bird', price: 10, capacity: 60, sortOrder: 1, description: 'Limited, first come first served' },
   { name: 'Second release', price: 15, capacity: 120, sortOrder: 2 },
@@ -322,7 +323,7 @@ export const REAL_EVENTS: RealEvent[] = [
     endDate: '2026-11-14T02:00:00-07:00',
     venue: 'Après Après',
     summary: 'The winter series kicks off on Friday the 13th. Techno, breaks, garage, bassline and trance.',
-    about: '4Shore, Suski, Jallen b2b White Chocolate and Donny Star b2b Lingg. This one sold out.',
+    about: '4Shore, Suski, Jallen b2b White Chocolate and Donny Star b2b Lingg.',
     image: 'crowd-5.jpg',
     djs: ['4shore', 'suski', 'jallen', 'white-chocolate', 'donny-star', 'lingg'],
     tiers: DEFAULT_TIERS,
@@ -334,7 +335,7 @@ export const REAL_EVENTS: RealEvent[] = [
     endDate: '2026-12-04T02:00:00-07:00',
     venue: 'Maxx Fish',
     summary: 'The unoFISHal Ullr after party at Maxx Fish. Fast, bouncy and a whole lot of fun.',
-    about: '4Shore, Suski, Tongko and White Chocolate. Sold out before the doors opened.',
+    about: '4Shore, Suski, Tongko and White Chocolate.',
     image: 'crowd-3.jpg',
     djs: ['4shore', 'suski', 'tongko', 'white-chocolate'],
     tiers: DEFAULT_TIERS,
