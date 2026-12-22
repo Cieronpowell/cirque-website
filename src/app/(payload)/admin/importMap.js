@@ -22,6 +22,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { AddGuestsField as AddGuestsField_4392410236645d44bba80c96ffd02163 } from '../../../components/admin/AddGuestsField'
+import { PhoneListLabels as PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3 } from '../../../components/admin/PhoneListLabels'
 import { EventOverview as EventOverview_8991cbe1bc9074b4097a40b0272ef24d } from '../../../components/admin/EventOverview'
 import { DjOverview as DjOverview_0b9065360034ec86e57c5dc9a8c348e1 } from '../../../components/admin/DjOverview'
 import { VenueOverview as VenueOverview_93681700c26466017187ede1603a9fe0 } from '../../../components/admin/VenueOverview'
@@ -74,6 +75,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/AddGuestsField#AddGuestsField": AddGuestsField_4392410236645d44bba80c96ffd02163,
+  "/components/admin/PhoneListLabels#PhoneListLabels": PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3,
   "/components/admin/EventOverview#EventOverview": EventOverview_8991cbe1bc9074b4097a40b0272ef24d,
   "/components/admin/DjOverview#DjOverview": DjOverview_0b9065360034ec86e57c5dc9a8c348e1,
   "/components/admin/VenueOverview#VenueOverview": VenueOverview_93681700c26466017187ede1603a9fe0,

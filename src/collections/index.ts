@@ -18,6 +18,21 @@ import { PromoCodes } from './ticketing/PromoCodes'
 import { TicketTiers } from './ticketing/TicketTiers'
 import { Tickets } from './ticketing/Tickets'
 
+/** Lists turn into cards on phones; this gives each value on a card its column name. */
+const withPhoneLabels = (c: CollectionConfig): CollectionConfig => ({
+  ...c,
+  admin: {
+    ...c.admin,
+    components: {
+      ...c.admin?.components,
+      beforeListTable: [
+        ...(c.admin?.components?.beforeListTable ?? []),
+        '/components/admin/PhoneListLabels#PhoneListLabels',
+      ],
+    },
+  },
+})
+
 /** Order sets the admin menu: Events & DJs, Tickets & sales, Money, Website, People. */
 export const collections: CollectionConfig[] = [
   Events,
@@ -37,4 +52,4 @@ export const collections: CollectionConfig[] = [
   Contacts,
   Subscribers,
   Users,
-]
+].map(withPhoneLabels)
