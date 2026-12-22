@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { Photo } from '@/components/Photo'
-import { cachePhotos } from '@/lib/images/plugin'
+import { cachePhotos, hasMetadata } from '@/lib/images/plugin'
 import { baseName, canShrink, MAX_INPUT_BYTES, srcSetOf } from '@/lib/images/sizes'
 
 const file = (mimetype: string, data = new Uint8Array(100)) => ({ mimetype, data })
@@ -69,6 +69,16 @@ describe('Photo', () => {
     expect(img.hasAttribute('sizes')).toBe(false)
     expect(img.getAttribute('loading')).toBe('eager')
     expect(img.style.position).toBe('absolute')
+  })
+})
+
+describe('hasMetadata', () => {
+  it('spots EXIF and XMP anywhere in the file', () => {
+    const padding = 'x'.repeat(100_000)
+    for (const mark of ['Exif\0\0', 'eXIf', 'EXIF', 'http://ns.adobe.com/xap/1.0/']) {
+      expect(hasMetadata(Buffer.from(padding + mark + padding, 'latin1'))).toBe(true)
+    }
+    expect(hasMetadata(Buffer.from(padding))).toBe(false)
   })
 })
 

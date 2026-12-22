@@ -9,11 +9,13 @@ While that is off, new photos are stored as uploaded; ones already shrunk stay s
   kept**, so keep your own copy of anything you might print.
 - Smaller copies 480, 960 and 1600 pixels wide are stored next to it. `src/components/Photo.tsx`
   offers them to the browser, which downloads the one that fits its screen.
+- File names get a few random characters on the end, so a replaced photo shows up right away.
 - Camera details, including where the photo was taken, are removed.
 - Browsers keep a photo for a day, so moving between pages doesn't download it again.
 - GIFs, animated WebPs, SVGs, PDFs and videos are stored exactly as uploaded. So is any photo over
   20 MB, or one that can't be read: an upload never fails because of this.
-- Photos uploaded before this existed still work. Upload them again to shrink them.
+- Photos uploaded before this existed still work. Like photos uploaded while the switch is
+  off, they have no smaller copies, so visitors download them full size. Upload them again to shrink them.
 
 ## Adding many at once
 

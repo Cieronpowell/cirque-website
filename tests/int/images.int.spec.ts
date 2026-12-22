@@ -39,7 +39,8 @@ describe('shrinking uploaded photos', () => {
 
   it('stores a phone photo as a much smaller WebP, the right way up, without its location', async () => {
     const doc = await upload('crowd.JPG', photo, 'image/jpeg')
-    expect(doc).toMatchObject({ filename: `${tag}-crowd.webp`, mimeType: 'image/webp', width: 1920, height: 2560 })
+    expect(doc.filename).toMatch(new RegExp(`^${tag}-crowd-[0-9a-f]{8}\\.webp$`))
+    expect(doc).toMatchObject({ mimeType: 'image/webp', width: 1920, height: 2560 })
     const stored = await bytes(doc.url!)
     expect(stored.length).toBe(doc.filesize)
     expect(stored.length).toBeLessThan(photo.length / 3)
@@ -85,6 +86,17 @@ describe('shrinking uploaded photos', () => {
     const R2 = bucket()
     expect(await R2.head(doc.filename!)).toBeNull()
     expect(await R2.head(doc.sizes!.small!.filename!)).toBeNull()
+  })
+
+  it('never gives a new photo an old address, which browsers may have kept', async () => {
+    const seen = new Set<string>()
+    const doc = await upload('same.jpg', photo, 'image/jpeg')
+    seen.add(doc.url!)
+    for (let i = 0; i < 2; i++) {
+      const file = { data: photo, mimetype: 'image/jpeg', name: `${tag}-same.jpg`, size: photo.length }
+      seen.add((await payload.update({ collection: 'media', id: doc.id, data: {}, file })).url!)
+    }
+    expect(seen.size).toBe(3)
   })
 
   it('deletes the copies with the photo', async () => {

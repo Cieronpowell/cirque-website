@@ -38,7 +38,7 @@ test.describe('Uploaded photos', () => {
   })
 
   test('are stored as a smaller WebP', () => {
-    expect(media.filename).toMatch(/^e2e-phone.*\.webp$/)
+    expect(media.filename).toMatch(/^e2e-phone-[0-9a-f]{8}.*\.webp$/)
     expect(media.mimeType).toBe('image/webp')
     expect(media.filesize).toBeLessThan(photoSize / 3)
   })

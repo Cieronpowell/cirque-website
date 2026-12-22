@@ -11,16 +11,30 @@ type Options = {
 
 type Handler = NonNullable<UploadConfig['handlers']>[number]
 
+/** Hands the file over in pieces without copying it, because a Worker has only 128 MB of memory. */
+function streamOf(data: Uint8Array) {
+  const step = 256 * 1024
+  let at = 0
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (at >= data.length) return controller.close()
+      controller.enqueue(data.slice(at, at + step))
+      at += step
+    },
+  })
+}
+
 async function toWebp(images: ImagesBinding, data: Uint8Array, limit: { width: number; height?: number }) {
   const result = await images
-    .input(new Blob([data as Uint8Array<ArrayBuffer>]).stream())
+    .input(streamOf(data))
     .transform({ ...limit, fit: 'scale-down' })
     .output({ format: 'image/webp', quality: QUALITY })
   return Buffer.from(await new Response(result.image()).arrayBuffer())
 }
 
-/** Camera details, including location and which way up the photo is, sit near the start of the file. */
-const hasExif = (data: Buffer) => data.subarray(0, 64 * 1024).includes('Exif\0\0')
+/** Camera details (EXIF or XMP), which can say where a photo was taken, as JPEG, HEIC, PNG and WebP files mark them. */
+const METADATA_MARKS = ['Exif\0\0', 'eXIf', 'EXIF', 'ns.adobe.com/xap']
+export const hasMetadata = (data: Buffer) => METADATA_MARKS.some((mark) => data.includes(mark))
 
 /**
  * Lets browsers keep a photo for a day instead of asking again on every page. Only for photos
@@ -51,10 +65,14 @@ export const shrinkPhotos =
       if (!images || !file || !canShrink(file) || !(await enabled(req))) return
       try {
         const data = await toWebp(images, file.data, { width: MAX_EDGE, height: MAX_EDGE })
-        // Already small and well compressed: re-encoding would only make it worse. Camera photos are
-        // always re-encoded, because their EXIF data can say where they were taken.
-        if (data.length >= file.data.length && !hasExif(file.data)) return
-        req.file = { ...file, data, size: data.length, mimetype: 'image/webp', name: `${baseName(file.name)}.webp` }
+        // Browsers keep photos for a day (cachePhotos), so a name must never be used for a second photo.
+        const name = `${baseName(file.name)}-${crypto.randomUUID().slice(0, 8)}`
+        if (data.length >= file.data.length && !hasMetadata(file.data)) {
+          // Already small and well compressed: re-encoding would only make it worse.
+          req.file = { ...file, name: file.name.replace(baseName(file.name), name) }
+        } else {
+          req.file = { ...file, data, size: data.length, mimetype: 'image/webp', name: `${name}.webp` }
+        }
       } catch (err) {
         req.payload.logger.warn({ err, file: file.name }, 'Could not shrink this photo; keeping it as uploaded')
       }
@@ -71,7 +89,8 @@ export const shrinkPhotos =
       const files: Record<string, Buffer> = {}
       if (images && data.filename && data.width && data.height && canShrink(file) && (await enabled(req))) {
         try {
-          // One at a time: a Worker has 128 MB of memory.
+          // Made from the shrunk file, not the original, and one at a time, to save memory. Shrinking
+          // further hides any loss from compressing twice.
           for (const { name, width } of IMAGE_SIZES) {
             if (width >= data.width) continue
             const copy = await toWebp(images, file.data, { width })
