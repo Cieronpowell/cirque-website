@@ -118,6 +118,89 @@ test.describe('Admin on a phone', () => {
     await expect(page.getByRole('link', { name: '+ Add an event' })).toBeInViewport()
   })
 
+  const menu = () => page.locator('.nav')
+  /** A real fingertip: Playwright's own tap() scrolls the page first, which would hide a jump. */
+  const touch = async (selector: string) => {
+    const box = (await page.locator(selector).filter({ visible: true }).boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  const openMenu = async () => {
+    await touch('.app-header__mobile-nav-toggler, .template-default__nav-toggler')
+    await expect(page.getByRole('link', { name: 'Door scanner' })).toBeInViewport()
+    // Finished sliding in.
+    await expect.poll(async () => (await menu().boundingBox())!.x).toBe(0)
+  }
+  const expectMenuClosed = async () => {
+    await expect(menu()).toBeHidden()
+    await expect(page.locator('.template-default__wrap')).not.toHaveAttribute('inert')
+  }
+
+  for (const [name, size] of [
+    ['upright', { width: 390, height: 844 }],
+    ['sideways', { width: 844, height: 390 }],
+  ] as const) {
+    test(`the menu slides over the page and closes every way you would expect, phone ${name}`, async () => {
+      await page.setViewportSize(size)
+      await openList('events')
+      await expectMenuClosed()
+      const list = page.locator('.collection-list')
+      // Not the height, which grows while the list loads.
+      const place = async () => {
+        const { x, y, width } = (await list.boundingBox())!
+        return { x, y, width }
+      }
+      const before = await place()
+
+      await openMenu()
+      expect((await menu().boundingBox())!.width).toBeLessThan(size.width - 40)
+      expect(await place()).toEqual(before)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width)
+      await expect(page.locator('.nav__mobile-close')).toBeFocused()
+
+      // The dimmed page beside it.
+      await page.touchscreen.tap(size.width - 15, size.height / 2)
+      await expectMenuClosed()
+      await expect(page).toHaveURL(/\/admin\/collections\/events(\?|$)/)
+
+      await openMenu()
+      await page.locator('.nav__mobile-close').tap()
+      await expectMenuClosed()
+
+      await openMenu()
+      await page.keyboard.press('Escape')
+      await expectMenuClosed()
+
+      // The page already open, then a different one.
+      await openMenu()
+      await page.locator('#nav-events').tap()
+      await expectMenuClosed()
+      await openMenu()
+      await page.locator('#nav-djs').tap()
+      await page.waitForURL(/\/admin\/collections\/djs/)
+      await expectMenuClosed()
+      await page.setViewportSize({ width: 390, height: 844 })
+    })
+  }
+
+  test('the menu button stays in reach down a long page, and closing the menu keeps your place', async () => {
+    await page.goto(`/admin/collections/events/${tieredId}`)
+    await expect(page.locator('#field-title')).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 600))
+    const place = await page.evaluate(() => window.scrollY)
+    expect(place).toBeGreaterThan(100)
+
+    // The Save bar stops below the header instead of hiding behind it.
+    const header = (await page.locator('.app-header').boundingBox())!
+    expect(header.y).toBe(0)
+    expect((await page.locator('#action-save').boundingBox())!.y).toBeGreaterThanOrEqual(header.height)
+
+    await openMenu()
+    expect(await page.evaluate(() => window.scrollY)).toBe(place)
+    await touch('.nav__mobile-close')
+    await expectMenuClosed()
+    expect(await page.evaluate(() => window.scrollY)).toBe(place)
+  })
+
   test('Home puts each coming event beside its date', async () => {
     await page.goto('/admin')
     const row = page.getByRole('region', { name: 'Coming up' }).locator('tbody tr').first()

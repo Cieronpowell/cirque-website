@@ -1,6 +1,187 @@
 // The admin on a phone. Payload's own breakpoint for phones is 768px, so this uses the same one.
 // Payload's styles are in a cascade layer, so these win without !important unless noted.
 
+// ---- Menu: slides over the page on phones and tablets (MenuDrawer.tsx handles taps and focus) ----
+// Payload's own version squeezes the page to nothing and puts the menu where it was.
+
+@media (max-width: 1024px) {
+  .template-default,
+  .template-default--nav-hydrated,
+  .template-default--nav-hydrated.template-default--nav-open {
+    grid-template-columns: minmax(0, 1fr);
+    transition: none;
+  }
+
+  // The dimmed page behind the menu.
+  .template-default::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 35; // over the page header (30), under the menu
+    background: rgb(0 0 0 / 60%);
+    opacity: 0;
+    visibility: hidden;
+    touch-action: none;
+    transition:
+      opacity 0.2s ease,
+      visibility 0s 0.2s;
+  }
+
+  // Payload draws the menu open for a moment while the page loads. It is only really open once
+  // the "animate" class is there.
+  .template-default--nav-open.template-default--nav-animate::before {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease;
+  }
+
+  // The page behind stays where it was. On <body>, because Payload already sets its overflow:
+  // on <html> it would jump the page back to the top.
+  body:has(.template-default--nav-open.template-default--nav-animate) {
+    overflow: hidden;
+  }
+
+  .nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 36;
+    width: min(86vw, 340px);
+    height: 100dvh;
+    background: var(--theme-bg);
+    box-shadow: 0 0 32px rgb(0 0 0 / 40%);
+    opacity: 1;
+    visibility: hidden;
+    transform: translateX(-105%);
+    transition:
+      transform 0.2s ease,
+      visibility 0s 0.2s;
+
+    &.nav--nav-open.nav--nav-animate {
+      visibility: visible;
+      transform: none;
+      transition: transform 0.2s ease;
+    }
+  }
+
+  .nav__scroll {
+    padding: calc(56px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+
+  // Stays at the top while the menu scrolls, so the X is always there.
+  .nav__header {
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 6px 0;
+    background: var(--theme-bg);
+  }
+
+  .nav__header-content {
+    display: flex;
+    align-items: center;
+  }
+
+  // The menu has its own X, so the button behind it doesn't also turn into an arrow.
+  .template-default__nav-toggler.nav-toggler--is-open {
+    visibility: hidden;
+  }
+
+  // A plain, finger-sized button for both ☰ and X.
+  .app-header__mobile-nav-toggler,
+  .nav__mobile-close {
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+
+    .hamburger {
+      --hamburger-size: 28px;
+
+      display: grid;
+      place-items: center;
+      background: none;
+      box-shadow: none;
+
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--accessibility-outline);
+    }
+  }
+
+  .nav__mobile-close {
+    display: flex;
+  }
+
+  .nav__wrap,
+  .nav__controls {
+    width: 100%;
+  }
+
+  .nav__link,
+  .nav-group__toggle {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .nav__link {
+    padding: 0 10px;
+    font-size: 17px;
+    border-radius: 8px;
+
+    // The page you are on.
+    &:has(.nav__link-indicator) {
+      padding-left: 10px;
+      background: var(--theme-elevation-100);
+    }
+  }
+
+  .nav__link-indicator {
+    display: none;
+  }
+
+  .nav-group__toggle {
+    margin-bottom: 0;
+    padding: 0 10px;
+  }
+
+  // Payload shows only an icon. Screen readers already hear "Log out" from its label.
+  .nav__log-out {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 17px;
+    text-decoration: none;
+
+    &::after {
+      content: 'Log out' / '';
+    }
+  }
+
+  .cirque-quicknav {
+    gap: 0;
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav,
+    .nav.nav--nav-open.nav--nav-animate,
+    .template-default::before {
+      transition: none;
+    }
+  }
+}
+
 @media (max-width: 768px) {
   // Payload shrinks all text to 12px on small screens. Its spacing follows this size too.
   html {
@@ -21,8 +202,6 @@
 
   // ---- Things to tap: at least 44px, the size of a fingertip ----
 
-  .app-header__mobile-nav-toggler,
-  .nav__mobile-close,
   .app-header__account,
   .step-nav__home,
   .popup-button,
@@ -62,7 +241,33 @@
     align-items: center;
   }
 
-  // ---- Menu ----
+  // ---- Page header ----
+
+  // Stays at the top, so the menu button is there however far down a long list you are.
+  .app-header {
+    position: sticky;
+    top: 0;
+    background: var(--theme-bg);
+  }
+
+  .app-header__mobile-nav-toggler {
+    margin-inline: -10px -8px; // lines the icon up with the page, not the edge of its tap area
+  }
+
+  html {
+    scroll-padding-top: var(--app-header-height);
+  }
+
+  // Payload pins these to the top of the screen too, so they stop below the header.
+  .template-default__wrap {
+    .doc-controls {
+      top: var(--app-header-height);
+    }
+
+    .fixed-toolbar {
+      top: calc(var(--app-header-height) + var(--doc-controls-height));
+    }
+  }
 
   // A long page name shortens instead of pushing the account button off the screen.
   .app-header__step-nav-wrapper,
@@ -88,16 +293,9 @@
   }
 
   .cirque-quicknav {
-    width: 100%;
-
     &__add {
       padding-block: 14px;
     }
-  }
-
-  .nav__wrap,
-  .nav__controls {
-    width: 100%;
   }
 
   // ---- Lists: each row is a card instead of a table that scrolls sideways ----
