@@ -1,0 +1,40 @@
+# Merch shop
+
+The Cirque sells merch on its own site, through the same Square account as tickets. Fans fill a cart on
+`/merch`, pay by card at `/merch/cart`, and collect their order at an event. There is nothing extra to set
+up: if tickets can be sold (see [ticketing.md](ticketing.md)), so can merch.
+
+## Day to day
+
+| Task | Where in the admin |
+| --- | --- |
+| Sell something | **Website → Merch → Create**: name, price, photo, and a line of stock for each size. It goes on sale as soon as it has a price and stock. |
+| Restock | Open the item and add to the size's number. The number is the **total for sale online, including those already sold online**; the site takes sales off by itself. Got 10 more? Add 10. |
+| Sold some at a show | Take that many off the size's number. The site doesn't see sales made on the card reader. |
+| Stop selling something | Untick **Available**. It stays on the page, stamped Sold out. |
+| Pickup list for a night | **Tickets & sales → Merch orders**, then filter by *Pickup event* and *Handover is To hand over*. |
+| Hand an order over | Find it by order number (`CM-…`) or name, check it says **Paid**, and press **Mark as handed over**. |
+| Refund | **Refund order** on the order. It refunds the full amount through Square and puts the items back in stock. If they were faulty, take them off the stock number. For part of an order, refund in the Square dashboard: the site picks it up. |
+| Pickup note, returns policy, shipping | **Tickets & sales → Merch settings**. |
+| Takings | **Accounts** has a *Merch (online)* row, with Square's fees and refunds. |
+
+**Shipping is off.** Switching it on in Merch settings adds one flat price per order and asks for a Canadian address.
+Labels are bought separately.
+
+**No upcoming event, no orders** (while shipping is off), because there would be nowhere to collect. If an event is cancelled, change the
+*Pickup event* on its orders and press **Resend confirmation**.
+
+**Tax.** GST follows the switch in Ticketing settings. BC PST is not charged: check with an accountant before
+merch sales near $10,000 a year.
+
+## How it works
+
+- Stock left = the number in the admin, less paid orders, less checkouts being paid for right now
+  (`src/lib/merch/stock.ts`). Nothing is stored, so refunds and abandoned checkouts free stock by themselves.
+- A checkout writes its order first, then counts again, and gives up if it went over. Two people can't both
+  buy the last one. D1 has no transactions, so tickets work the same way.
+- A payment that lands after the hold ran out is honoured if there's stock, or refunded with an email if not.
+- The cart is kept in the browser and only holds items and quantities. Prices always come from the server.
+- Square sends one webhook for the whole account. `handleSquareWebhook` tries merch orders first, then tickets.
+
+Code: `src/lib/merch/*`, `src/components/merch/*`, `src/collections/merch/MerchOrders.ts`, `src/globals/MerchSettings.ts`.

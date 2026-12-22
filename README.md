@@ -17,7 +17,7 @@ festival, promotions and pop-ups.
 | Pages | Simple pages. The page with slug `about` is the About page. |
 | Team members | The people under "The team" on the About page: name, what they do, photo, short bio, Instagram. Drag rows to reorder. |
 | Galleries | One photo gallery per event, created automatically once the event has ended (hourly Worker cron, `custom-worker.ts`). Add photos after the night; it shows at the bottom of the event page and on the Gallery page. |
-| Merch | Products with price, sizes, stock and a buy link. |
+| Merch | Products with price and stock by size, sold on the site. See [docs/merch.md](docs/merch.md). |
 | Signups | Emails collected from the newsletter forms. Private. |
 | Site settings | Homepage tagline, hero image, the four category cards, social links. |
 
