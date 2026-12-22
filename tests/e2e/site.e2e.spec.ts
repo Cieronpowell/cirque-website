@@ -51,12 +51,19 @@ test.describe('Public site', () => {
       ['DJs', '/djs', 'DJs'],
       ['Gallery', '/gallery', 'Gallery'],
       ['Merch', '/merch', 'Merch'],
-      ['Sign up', '/signup', 'Sign up'],
     ] as const) {
       await nav.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(heading, 'i'))
     }
+  })
+
+  test('sign up is not in the nav bar but is still in the footer', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /sign up/i })).toHaveCount(0)
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Sign up' }).click()
+    await expect(page).toHaveURL('/signup')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/sign up/i)
   })
 
   test('events page filters by category', async ({ page }) => {
@@ -343,7 +350,7 @@ test.describe('Brand name', () => {
       // Clear of the link after it, which still fits on the screen.
       const next = header.getByRole('link', { name: width < 768 ? 'Tickets' : 'DJs', exact: true }).filter({ visible: true }).first()
       expect((await next.boundingBox())!.x).toBeGreaterThanOrEqual(box.x + box.width + 8)
-      const last = width < 768 ? header.locator('summary') : header.getByRole('link', { name: 'Sign up' }).filter({ visible: true })
+      const last = width < 768 ? header.locator('summary') : header.getByRole('link', { name: 'Merch' }).filter({ visible: true })
       const end = (await last.boundingBox())!
       expect(end.x + end.width).toBeLessThanOrEqual(width)
     })

@@ -100,16 +100,10 @@ export function SiteHeader() {
         >
           The Cirque
         </Link>
-        <div className="flex items-center justify-end gap-3 lg:gap-7">
+        <div className="flex items-center justify-end gap-3 lg:gap-7 xl:gap-10">
           {rightLinks.map((l) => (
             <NavLink key={l.href} {...l} pathname={pathname} />
           ))}
-          <Link
-            href="/signup"
-            className="tracked inline-flex items-center gap-2 whitespace-nowrap border border-circus px-3 py-3 lg:px-5 text-sm text-cream hover:bg-circus"
-          >
-            Sign up <ArrowIcon className="hidden h-4 w-4 lg:block" />
-          </Link>
         </div>
       </nav>
 
