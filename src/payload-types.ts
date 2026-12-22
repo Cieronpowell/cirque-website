@@ -249,7 +249,7 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Places Cirque puts on events. Each one gets its own page listing what is on there.
+ * Places the Cirque puts on events. Each one gets its own page listing what is on there.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "venues".
@@ -1271,7 +1271,7 @@ export interface SiteSetting {
 export interface TicketingSetting {
   id: number;
   /**
-   * CAD added per ticket. 0 = Cirque covers card fees.
+   * CAD added per ticket. 0 = the Cirque covers card fees.
    */
   bookingFee?: number | null;
   maxTicketsPerOrder?: number | null;

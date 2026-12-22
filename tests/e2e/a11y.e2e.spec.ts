@@ -97,7 +97,7 @@ test.describe('Accessibility', () => {
     await page.goto('/')
     const ticker = page.locator('.animate-ticker')
     await expect(ticker).not.toHaveCSS('animation-name', 'none')
-    await page.getByRole('region', { name: 'Cirque news' }).getByRole('button', { name: 'Pause motion' }).click()
+    await page.getByRole('region', { name: 'News from the Cirque' }).getByRole('button', { name: 'Pause motion' }).click()
     await expect(ticker).toHaveCSS('animation-name', 'none')
     await page.goto('/about')
     await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible()
@@ -117,7 +117,7 @@ test.describe('Accessibility', () => {
 
   // Payload's own forms and tables have problems of their own that we can't fix here, so these
   // checks cover the parts of the admin that are ours.
-  test("Cirque's own admin screens pass the checks", async ({ page }) => {
+  test("The Cirque's own admin screens pass the checks", async ({ page }) => {
     await login({ page, user: testUser })
     for (const [path, within] of [
       ['/admin', '.cirque-home'],
@@ -128,10 +128,10 @@ test.describe('Accessibility', () => {
       await page.goto(path)
       await expectAccessible(page, `${path} ${within}`, within)
     }
-    await expect(page).toHaveTitle(/Cirque/)
+    await expect(page).toHaveTitle(/The Cirque/)
 
     await page.goto('/admin/new-event')
-    await expect(page).toHaveTitle('Add an event · Cirque')
+    await expect(page).toHaveTitle('Add an event · The Cirque')
     const next = page.getByRole('button', { name: /^Next/ })
     await next.click()
     await expectAccessible(page, 'Add an event with errors', '.cirque-wizard-page')

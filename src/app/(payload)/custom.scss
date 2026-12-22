@@ -1,7 +1,7 @@
 // The admin has its own layout, so it loads the site's fonts itself.
 @import url('https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Rye&display=swap');
 
-// Cirque admin look: the site's burgundy and cream instead of Payload's grey, dark by default.
+// The Cirque admin look: the site's burgundy and cream instead of Payload's grey, dark by default.
 // Payload builds every surface from --color-base-*, so warming that scale re-skins the whole admin.
 
 :root {
@@ -61,6 +61,7 @@ html[data-theme='dark'] {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     line-height: 1;
+    text-align: center;
     color: var(--cirque-cream);
   }
 

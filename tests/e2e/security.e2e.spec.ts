@@ -65,7 +65,7 @@ test.describe('Links, headers and what the public can reach', () => {
   test('has an icon, a title on missing pages, and rules for search engines', async ({ page, request }) => {
     const res = await page.goto('/no-such-page')
     expect(res?.status()).toBe(404)
-    await expect(page).toHaveTitle('Page not found · Cirque Whistler')
+    await expect(page).toHaveTitle('Page not found · The Cirque Whistler')
     const icon = await page.locator('link[rel="icon"]').first().getAttribute('href')
     expect((await request.get(icon!)).status()).toBe(200)
     const robots = await (await request.get('/robots.txt')).text()

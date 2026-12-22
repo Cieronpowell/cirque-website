@@ -53,7 +53,7 @@ export default buildConfig({
     user: 'users',
     // Payload's default picture sends a hash of each person's email to gravatar.com.
     avatar: 'default',
-    meta: { titleSuffix: ' · Cirque' },
+    meta: { titleSuffix: ' · The Cirque' },
     components: {
       // Dark by default; anyone can still pick Light under Account → Theme.
       providers: ['/components/admin/DefaultDarkTheme#DefaultDarkTheme'],
@@ -87,7 +87,7 @@ export default buildConfig({
     ? resendAdapter({
         apiKey: process.env.RESEND_API_KEY,
         defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhis.com',
-        defaultFromName: 'Cirque',
+        defaultFromName: 'The Cirque',
       })
     : undefined,
   editor: lexicalEditor(),
