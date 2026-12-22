@@ -25,7 +25,8 @@ night of photos. It is linked from Home, Photos & files, each gallery and each e
 - The browser sends photos to `/api/media` two at a time, because a Worker has 128 MB of memory. Each
   photo is its own request, so one failure doesn't lose the rest, and only failed ones are retried.
 - `POST /api/admin/gallery-photos` then adds them to the gallery in order. Photos already in it are
-  skipped, so it is safe to send again.
+  skipped, so it is safe to send again. Two people adding to the same gallery in the same instant could
+  still lose one set from the gallery (the photos stay in Photos & files); upload to one gallery at a time.
 - HEIC files are refused, because only Safari can show them. An iPhone converts them to JPEG by itself.
 
 ## Cost

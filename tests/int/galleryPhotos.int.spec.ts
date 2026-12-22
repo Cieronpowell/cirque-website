@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import { addPhotosToGallery, galleryPhotosEndpoints } from '@/lib/admin/galleryPhotos'
@@ -50,6 +50,28 @@ describe('Adding many photos to a gallery', () => {
     expect((await payload.findByID({ collection: 'galleries', id: g.id, depth: 0 })).photos?.[0].caption).toBe('Peak time')
     // Sending it again after a dropped connection changes nothing.
     expect(await addPhotosToGallery(payload, { galleryId: g.id, photoIds: [c, b] })).toEqual({ ok: true, added: 0, total: 3 })
+  })
+
+  it('keeps photos someone else adds while it is checking the new ones', async () => {
+    const [a, b] = [await photo(), await photo()]
+    const g = await payload.create({ collection: 'galleries', data: { title: `Shared ${tag}` } })
+    const realFind = payload.find.bind(payload)
+    let interrupted = false
+    const spy = vi.spyOn(payload, 'find').mockImplementation((async (args: Parameters<Payload['find']>[0]) => {
+      const found = await realFind(args)
+      // Once only: saving a gallery looks up its photos too.
+      if (args.collection === 'media' && !interrupted) {
+        interrupted = true
+        await payload.update({ collection: 'galleries', id: g.id, data: { photos: [{ image: a }] } })
+      }
+      return found
+    }) as Payload['find'])
+    try {
+      await addPhotosToGallery(payload, { galleryId: g.id, photoIds: [b] })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(await imagesOf(g.id)).toEqual([a, b])
   })
 
   it('says so when the gallery is gone', async () => {

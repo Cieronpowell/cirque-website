@@ -20,10 +20,6 @@ export async function addPhotosToGallery(
   { galleryId, photoIds }: { galleryId: number; photoIds: number[] },
   req?: PayloadRequest,
 ): Promise<AddPhotosResult> {
-  const { docs } = await payload.find({ collection: 'galleries', where: { id: { equals: galleryId } }, limit: 1, depth: 0, req })
-  const gallery = docs[0]
-  if (!gallery) return { ok: false, error: 'That gallery has been removed. Pick another one.' }
-
   const there = new Set<number>()
   for (let i = 0; i < photoIds.length; i += ID_BATCH) {
     const found = await payload.find({
@@ -37,6 +33,10 @@ export async function addPhotosToGallery(
     for (const m of found.docs) there.add(m.id)
   }
 
+  // Read last, right before the save, so photos someone else has just added aren't written over.
+  const { docs } = await payload.find({ collection: 'galleries', where: { id: { equals: galleryId } }, limit: 1, depth: 0, req })
+  const gallery = docs[0]
+  if (!gallery) return { ok: false, error: 'That gallery has been removed. Pick another one.' }
   const current = gallery.photos ?? []
   const already = new Set(current.map((p) => (typeof p.image === 'object' ? p.image?.id : p.image)))
   const fresh = photoIds.filter((id) => there.has(id) && !already.has(id))
