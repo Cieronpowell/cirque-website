@@ -9,6 +9,7 @@ import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
 import { getClient } from '@/lib/data'
 import { formatEventDateTime } from '@/lib/format'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { ticketingDeps } from '@/lib/ticketing/deps'
 import { locationOf } from '@/lib/venues'
 import { canUseAppleWallet } from '@/lib/wallet/device'
@@ -46,7 +47,11 @@ export default async function OrderPage({ params }: Props) {
   const tickets = paid ? await orderTickets(payload, order.id) : []
   const qrs = await Promise.all(tickets.map((t) => QRCode.toString(t.code, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })))
   const settings = await getTicketingSettings(payload)
-  const wallet = paid && canUseAppleWallet((await headers()).get('user-agent')) && walletFromEnv() !== null
+  const wallet =
+    paid &&
+    canUseAppleWallet((await headers()).get('user-agent')) &&
+    walletFromEnv() !== null &&
+    (await isFeatureOn(payload, 'appleWallet'))
   const expired = order.status === 'pending' && gaveUp(order.expiresAt)
 
   return (
