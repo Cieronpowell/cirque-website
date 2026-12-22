@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 
+import { defaultCategories, defaultInstagram } from '../../src/lib/defaults.js'
 import config from '../../src/payload.config.js'
 
 export const E2E_TAG = 'e2e'
@@ -183,4 +184,17 @@ export async function findSubscriber(email: string) {
   const payload = await getPayload({ config })
   const res = await payload.find({ collection: 'subscribers', where: { email: { equals: email } } })
   return res.docs[0] ?? null
+}
+
+/** Puts Site settings back to its starting values, as on a new site. */
+export async function resetSiteSettings() {
+  const payload = await getPayload({ config })
+  await payload.updateGlobal({
+    slug: 'site-settings',
+    data: {
+      categories: defaultCategories.map((c) => ({ ...c })),
+      newsletter: { heading: 'Stay in the loop', subheading: 'Events, lineups, promos & more' },
+      socials: { instagram: defaultInstagram, soundcloud: '', spotify: '', youtube: '' },
+    },
+  })
 }
