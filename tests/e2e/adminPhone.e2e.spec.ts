@@ -51,6 +51,7 @@ test.describe('Admin on a phone', () => {
       for (const [path, ready] of [
         ['/admin', '.cirque-home'],
         ['/admin/new-event', '.cirque-wizard'],
+        ['/admin/accounting', 'main'],
         ['/admin/account', '#field-email'],
         ['/admin/globals/site-settings', '#action-save'],
         [`/admin/collections/events/${tieredId}`, '#field-title'],
@@ -110,6 +111,15 @@ test.describe('Admin on a phone', () => {
     const menu = (await page.locator('.app-header__mobile-nav-toggler').boundingBox())!
     await page.touchscreen.tap(menu.x + menu.width / 2 + 20, menu.y + menu.height / 2)
     await expect(page.getByRole('link', { name: '+ Add an event' })).toBeInViewport()
+  })
+
+  test('Home puts each coming event beside its date', async () => {
+    await page.goto('/admin')
+    const row = page.getByRole('region', { name: 'Coming up' }).locator('tbody tr').first()
+    const date = (await row.locator('td').nth(0).boundingBox())!
+    const name = (await row.locator('td').nth(1).boundingBox())!
+    expect(date.x + date.width).toBeLessThanOrEqual(name.x)
+    expect(Math.abs(date.y - name.y)).toBeLessThan(5)
   })
 
   test("an event's Overview keeps each ticket's name clear of its price", async () => {
