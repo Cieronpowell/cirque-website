@@ -3,6 +3,7 @@ import { GROUPS } from '../lib/admin/groups'
 
 import { adminOnly } from '../lib/ticketing/access'
 
+import { defaultCategories, defaultInstagram } from '../lib/defaults'
 import { validateLink, validateUrl } from '../lib/validators'
 
 export const SiteSettings: GlobalConfig = {
@@ -23,7 +24,8 @@ export const SiteSettings: GlobalConfig = {
       name: 'categories',
       type: 'array',
       maxRows: 4,
-      admin: { description: 'The four cards under the hero.' },
+      defaultValue: () => defaultCategories.map((c) => ({ ...c })),
+      admin: { description: 'The cards under the Cirque sign on the homepage, up to four. Remove them all to hide the row.' },
       fields: [
         { name: 'title', type: 'text', required: true },
         { name: 'subtitle', type: 'text' },
@@ -31,6 +33,9 @@ export const SiteSettings: GlobalConfig = {
           name: 'icon',
           type: 'select',
           required: true,
+          // The cards no longer show icons. Kept, with a value for new cards, so the database doesn't change.
+          defaultValue: () => 'disco',
+          admin: { hidden: true },
           options: [
             { label: 'Disco ball', value: 'disco' },
             { label: 'Big top', value: 'tent' },
@@ -44,6 +49,7 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'newsletter',
       type: 'group',
+      admin: { description: 'Text above the signup form. Leave a line blank to hide it.' },
       fields: [
         { name: 'heading', type: 'text', defaultValue: 'Stay in the loop' },
         { name: 'subheading', type: 'text', defaultValue: 'Events, lineups, promos & more' },
@@ -52,8 +58,10 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'socials',
       type: 'group',
+      admin: { description: 'Icons on the homepage, sign up page and footer. Leave one blank to hide it.' },
       fields: [
-        { name: 'instagram', type: 'text', validate: validateUrl },
+        // A function, so the default isn't written into the database schema (changing it would mean a migration).
+        { name: 'instagram', type: 'text', defaultValue: () => defaultInstagram, validate: validateUrl },
         { name: 'soundcloud', type: 'text', validate: validateUrl },
         { name: 'spotify', type: 'text', validate: validateUrl },
         { name: 'youtube', type: 'text', validate: validateUrl },
