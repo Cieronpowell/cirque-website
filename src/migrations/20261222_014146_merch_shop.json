@@ -5496,7 +5496,7 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": false
+          "default": true
         },
         "shipping_price": {
           "name": "shipping_price",
@@ -5635,6 +5635,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "cffa589b-cd7a-4178-b5f0-21c3d39f3a72",
+  "id": "de074fcd-29ba-4d32-a008-e7ac308318e5",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

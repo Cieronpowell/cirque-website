@@ -23,10 +23,10 @@ Merch orders and Merch settings are hidden. Orders already placed keep their ord
 | Pickup note, returns policy, delivery | **Tickets & sales → Merch settings**. |
 | Takings | **Accounts** has a *Merch (online)* row, with Square's fees and refunds. |
 
-**Delivery is off until you set a price.** Switch it on in Merch settings with one flat price per order. It covers
-Whistler only: postal codes starting V8E, or V0N 1B. Someone on the team drops it off.
+**Delivery is free and covers Whistler only.** Merch settings can turn it off or add one flat price per order. It accepts postal codes
+starting V8E or V0N 1B. Someone on the team drops it off.
 
-**No upcoming event, no orders** (while delivery is off), because there would be nowhere to collect. If an event is cancelled, change the
+**No upcoming event, no orders** (if delivery is turned off), because there would be nowhere to collect. If an event is cancelled, change the
 *Pickup event* on its orders and press **Resend confirmation**.
 
 **Tax.** GST follows the switch in Ticketing settings. BC PST is not charged: check with an accountant before

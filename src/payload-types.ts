@@ -1472,7 +1472,7 @@ export interface MerchSetting {
    */
   shippingEnabled?: boolean | null;
   /**
-   * CAD, one flat price per order
+   * CAD, one flat price per order. 0 is free.
    */
   shippingPrice?: number | null;
   updatedAt?: string | null;

@@ -33,7 +33,7 @@ export const MerchSettings: GlobalConfig = {
         {
           name: 'shippingEnabled',
           type: 'checkbox',
-          defaultValue: false,
+          defaultValue: true,
           label: 'Offer delivery in Whistler',
           admin: { width: '50%', description: 'Off: pickup at an event only.' },
         },
@@ -46,7 +46,7 @@ export const MerchSettings: GlobalConfig = {
           admin: {
             width: '50%',
             step: 0.01,
-            description: 'CAD, one flat price per order',
+            description: 'CAD, one flat price per order. 0 is free.',
             condition: (data) => Boolean(data?.shippingEnabled),
           },
         },

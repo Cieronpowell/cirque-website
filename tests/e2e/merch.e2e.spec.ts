@@ -38,7 +38,12 @@ test.describe.serial('Buying merch', () => {
     // The cart is still there after a refresh.
     await page.reload()
     await expect(form.getByTestId('total')).toHaveText('$80.00')
-    await form.getByLabel('Pick up at').selectOption({ label: (await form.locator('option', { hasText: MERCH_EVENT }).textContent())! })
+    // Local delivery is on and free unless the team changes it.
+    await form.getByRole('radio', { name: 'Delivery in Whistler, free' }).check()
+    await expect(form.getByLabel('Street address')).toBeVisible()
+    await expect(form.getByTestId('total')).toHaveText('$80.00')
+    await form.getByRole('radio', { name: /Pick up at an event/ }).check()
+    await form.getByRole('combobox', { name: /^Pick up at/ }).selectOption({ label: (await form.locator('option', { hasText: MERCH_EVENT }).textContent())! })
     await form.getByLabel('Name').fill('E2E Merch Fan')
     await form.getByLabel(/^Email/).fill(MERCH_FAN)
     await form.getByRole('checkbox').check()
