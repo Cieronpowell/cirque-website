@@ -2,6 +2,9 @@
  * Sample content for the dev site: DJs, a season of events either side of today, galleries,
  * ticket sales, accounting entries, merch and newsletter signups.
  *
+ * The DJs, past events and New Year's Eve are real, taken from the posters on
+ * instagram.com/thecirquewhis. Everything about sales, money and guests is made up.
+ *
  * Everything here is plain data built from a fixed random seed and a "now", so the unit tests can
  * check it without a database. `index.ts` writes it to Payload.
  */
@@ -52,22 +55,22 @@ export type SampleImage = { file: string; alt: string; djs: string[] }
 
 /** Photos in src/seed/sample/images, with the DJs tagged in each. */
 export const SAMPLE_IMAGES: SampleImage[] = [
-  { file: 'crowd-1.jpg', alt: 'Hands up under the lasers at the GLC', djs: ['ringmaster'] },
-  { file: 'crowd-2.jpg', alt: 'Blue beams over a packed floor', djs: ['velvet-rope'] },
-  { file: 'crowd-3.jpg', alt: 'Peak time at the Cirque club night', djs: ['ringmaster', 'tightrope'] },
-  { file: 'crowd-4.jpg', alt: 'Purple haze and a full room', djs: ['lion-tamer'] },
-  { file: 'crowd-5.jpg', alt: 'Strobes at the stroke of midnight', djs: ['tightrope'] },
+  { file: 'crowd-1.jpg', alt: 'Hands up under the lasers', djs: ['4shore'] },
+  { file: 'crowd-2.jpg', alt: 'Blue beams over a packed floor', djs: ['white-chocolate'] },
+  { file: 'crowd-3.jpg', alt: 'Peak time on the dance floor', djs: ['4shore', 'suski'] },
+  { file: 'crowd-4.jpg', alt: 'Purple haze and a full room', djs: ['eeda'] },
+  { file: 'crowd-5.jpg', alt: 'Strobes at the stroke of midnight', djs: ['suski'] },
   { file: 'crowd-6.jpg', alt: 'Confetti over the crowd', djs: [] },
-  { file: 'crowd-7.jpg', alt: 'Spotlights sweep the dance floor', djs: ['fire-breather'] },
-  { file: 'crowd-8.jpg', alt: 'Last track of the night', djs: ['ringmaster'] },
-  { file: 'bigtop-1.jpg', alt: 'The big top lit up at the Summer Series', djs: ['velvet-rope', 'lion-tamer'] },
+  { file: 'crowd-7.jpg', alt: 'Spotlights sweep the dance floor', djs: ['50cal'] },
+  { file: 'crowd-8.jpg', alt: 'Last track of the night', djs: ['4shore'] },
+  { file: 'bigtop-1.jpg', alt: 'The big top lit up at night', djs: ['white-chocolate', 'eeda'] },
   { file: 'bigtop-2.jpg', alt: 'Crowd outside the big top at dusk', djs: [] },
-  { file: 'dj-1.jpg', alt: 'Ringmaster behind the decks', djs: ['ringmaster'] },
-  { file: 'dj-2.jpg', alt: 'Tightrope in the booth', djs: ['tightrope'] },
-  { file: 'dj-3.jpg', alt: 'Velvet Rope mid-mix', djs: ['velvet-rope'] },
-  { file: 'dj-4.jpg', alt: 'Lion Tamer on the decks', djs: ['lion-tamer'] },
-  { file: 'dj-5.jpg', alt: 'Fire Breather in the spotlight', djs: ['fire-breather'] },
-  { file: 'dj-6.jpg', alt: 'Trapeze warming up the room', djs: ['trapeze'] },
+  { file: 'dj-1.jpg', alt: '4Shore behind the decks', djs: ['4shore'] },
+  { file: 'dj-2.jpg', alt: 'Suski in the booth', djs: ['suski'] },
+  { file: 'dj-3.jpg', alt: 'White Chocolate mid-mix', djs: ['white-chocolate'] },
+  { file: 'dj-4.jpg', alt: 'Eeda on the decks', djs: ['eeda'] },
+  { file: 'dj-5.jpg', alt: '50Cal in the spotlight', djs: ['50cal'] },
+  { file: 'dj-6.jpg', alt: 'Jallen warming up the room', djs: ['jallen'] },
   { file: 'merch-1.jpg', alt: 'Red Big Top tee', djs: [] },
   { file: 'merch-2.jpg', alt: 'Black toque from the Cirque', djs: [] },
   { file: 'merch-3.jpg', alt: 'Sepia Ringmaster tee', djs: [] },
@@ -85,121 +88,149 @@ export type SampleDJ = {
   links: Partial<Record<'instagram' | 'soundcloud' | 'spotify' | 'residentAdvisor', string>>
 }
 
+/** The artists on the Cirque's posters. Genres are the ones on their own poster; bios only say what they played. */
 export const SAMPLE_DJS: SampleDJ[] = [
   {
-    slug: 'ringmaster',
-    name: 'Ringmaster',
-    genres: ['House', 'Tech House'],
+    slug: '4shore',
+    name: '4Shore',
+    genres: ['Hard Groove', 'Hard House', 'Techno', 'Trance'],
     basedIn: 'Whistler, BC',
     resident: true,
-    shortBio: 'Founding resident at the Cirque. Rolling grooves from warm-up to lights on.',
-    bio: [
-      'Ringmaster has held down the Cirque booth since the very first night in a Whistler basement.',
-      'Expect long blends, deep basslines and the odd disco curveball.',
-    ],
+    shortBio: 'Hard groove, hard house, techno and trance.',
+    bio: ['4Shore has played almost every night the Cirque has put on, from the first summer weekend to Ullr All Night.'],
     photo: 'dj-1.jpg',
-    links: { instagram: 'https://instagram.com/sample-ringmaster', soundcloud: 'https://soundcloud.com/sample-ringmaster' },
+    links: { instagram: 'https://www.instagram.com/foursh4re/' },
   },
   {
-    slug: 'tightrope',
-    name: 'Tightrope',
-    genres: ['Disco', 'House'],
-    basedIn: 'Squamish, BC',
+    slug: 'suski',
+    name: 'Suski',
+    genres: ['UKG', 'Hard House', 'Speed Garage', 'Bassline'],
+    basedIn: 'Whistler, BC',
     resident: true,
-    shortBio: 'Walks the line between disco edits and peak-time house.',
-    bio: ['A crate digger with a soft spot for 70s strings and 90s piano house.'],
+    shortBio: 'UKG and speed garage, with plenty of bassline.',
+    bio: ['Suski has been on the bill since the first summer weekend, and played the Winter Edition and Ullr All Night.'],
     photo: 'dj-2.jpg',
-    links: { instagram: 'https://instagram.com/sample-tightrope', spotify: 'https://open.spotify.com/artist/sample-tightrope' },
+    links: { instagram: 'https://www.instagram.com/ethansuski/' },
   },
   {
-    slug: 'velvet-rope',
-    name: 'Velvet Rope',
-    genres: ['Techno', 'Minimal'],
-    basedIn: 'Vancouver, BC',
+    slug: 'white-chocolate',
+    name: 'White Chocolate',
+    genres: ['Speed Garage', 'Bassline'],
+    basedIn: 'Whistler, BC',
     resident: true,
-    shortBio: 'Hypnotic, stripped-back techno for the after hours.',
-    bio: ['Velvet Rope runs a monthly warehouse series in Vancouver and brings the dark room to the Cirque.'],
+    shortBio: 'Speed garage and bassline.',
+    bio: ['White Chocolate opened the September fundraiser and went back to back with Jallen at the Winter Edition.'],
     photo: 'dj-3.jpg',
-    links: { soundcloud: 'https://soundcloud.com/sample-velvet-rope', residentAdvisor: 'https://ra.co/dj/sample-velvet-rope' },
+    links: { instagram: 'https://www.instagram.com/jakobcadeau/' },
   },
   {
-    slug: 'lion-tamer',
-    name: 'Lion Tamer',
-    genres: ['Drum & Bass', 'Jungle'],
+    slug: 'eeda',
+    name: 'Eeda',
+    genres: ['Hard Groove', 'Bounce', 'Techno'],
     basedIn: 'Whistler, BC',
     resident: true,
-    shortBio: 'Rolling liquid to full-throttle jungle.',
-    bio: ['Lion Tamer closes the big nights. Bring water.'],
+    shortBio: 'Hard groove, bounce and techno.',
+    bio: ['Eeda went back to back with 50Cal at the September fundraiser and closed Meet the Momma\'s.'],
     photo: 'dj-4.jpg',
-    links: { instagram: 'https://instagram.com/sample-lion-tamer' },
+    links: { instagram: 'https://www.instagram.com/idaglargaard/' },
   },
   {
-    slug: 'fire-breather',
-    name: 'Fire Breather',
-    genres: ['Afro House', 'Organic House'],
-    basedIn: 'Montreal, QC',
-    resident: false,
-    shortBio: 'Percussive, sunlit afro house from Montreal.',
-    bio: ['A regular guest who never fails to fill the floor.'],
+    slug: '50cal',
+    name: '50Cal',
+    genres: ['Bassline', 'Drum & Bass'],
+    basedIn: 'Whistler, BC',
+    resident: true,
+    shortBio: 'Bassline and drum and bass.',
+    bio: ['50Cal went back to back with Eeda at the September fundraiser and returned for Meet the Momma\'s.'],
     photo: 'dj-5.jpg',
-    links: { instagram: 'https://instagram.com/sample-fire-breather', soundcloud: 'https://soundcloud.com/sample-fire-breather' },
+    links: { instagram: 'https://www.instagram.com/fty.cal/' },
   },
   {
-    slug: 'trapeze',
-    name: 'Trapeze',
-    genres: ['Breaks', 'UK Garage'],
-    basedIn: 'London, UK',
-    resident: false,
-    shortBio: 'Two-step and breaks, straight from London.',
-    bio: ['Trapeze tours the west coast every winter.'],
-    photo: 'dj-6.jpg',
-    links: { spotify: 'https://open.spotify.com/artist/sample-trapeze' },
-  },
-  {
-    slug: 'juggler',
-    name: 'The Juggler',
-    genres: ['Electro', 'Acid'],
-    basedIn: 'Calgary, AB',
-    resident: false,
-    shortBio: 'Squelchy acid lines and electro workouts.',
-    bio: ['Three decks, no rules.'],
-    links: { soundcloud: 'https://soundcloud.com/sample-juggler' },
-  },
-  {
-    slug: 'contortionist',
-    name: 'Contortionist',
-    genres: ['Deep House'],
+    slug: 'jallen',
+    name: 'Jallen',
+    genres: ['Tech House', 'Garage'],
     basedIn: 'Whistler, BC',
     resident: false,
-    shortBio: 'Deep, dubby house for sunset sets.',
-    bio: ['Local favourite for the Summer Series opening slot.'],
-    links: { instagram: 'https://instagram.com/sample-contortionist' },
+    shortBio: 'Tech house and garage.',
+    bio: ['Jallen played both summer parties and went back to back with White Chocolate at the Winter Edition.'],
+    photo: 'dj-6.jpg',
+    links: { instagram: 'https://www.instagram.com/jackson.allen__/' },
   },
   {
-    slug: 'strongman',
-    name: 'Strongman',
-    genres: ['Hard Techno', 'Trance'],
-    basedIn: 'Berlin, DE',
+    slug: 'lingg',
+    name: 'Lingg',
+    genres: ['Hardstyle', 'Techno', 'UKG'],
+    basedIn: 'Whistler, BC',
     resident: false,
-    shortBio: 'Fast, hard and euphoric.',
-    bio: ['Strongman plays the Cirque once a year and it is always loud.'],
-    links: { residentAdvisor: 'https://ra.co/dj/sample-strongman' },
-  },
-  {
-    slug: 'mime',
-    name: 'Mime',
-    genres: ['Ambient', 'Downtempo'],
-    basedIn: 'Pemberton, BC',
-    resident: false,
-    shortBio: 'Says nothing, plays beautifully. Chill-out room specialist.',
-    bio: ['Mime looks after the chill-out tent at every festival.'],
+    shortBio: 'Hardstyle, techno and UKG.',
+    bio: ['Lingg played both summer parties and went back to back with Donny Star at the Winter Edition.'],
     links: {},
+  },
+  {
+    slug: 'donny-star',
+    name: 'Donny Star',
+    genres: ['UKG', 'Groove'],
+    basedIn: 'Whistler, BC',
+    resident: false,
+    shortBio: 'UKG and groove.',
+    bio: ['Donny Star played Vol 2.0 and went back to back with Lingg at the Winter Edition.'],
+    links: { instagram: 'https://www.instagram.com/itsdonnystar/' },
+  },
+  {
+    slug: 'castimir',
+    name: 'Castimir',
+    genres: ['UKG', 'Jungle'],
+    basedIn: 'Whistler, BC',
+    resident: false,
+    shortBio: 'UKG and jungle.',
+    bio: ['Castimir played both summer parties.'],
+    links: { instagram: 'https://www.instagram.com/castimir80/' },
+  },
+  {
+    slug: 'tatsu',
+    name: 'Tatsu',
+    genres: ['Drum & Bass'],
+    basedIn: 'Whistler, BC',
+    resident: false,
+    shortBio: 'Drum and bass.',
+    bio: ['Tatsu brought the drum and bass to Vol 2.0.'],
+    links: { instagram: 'https://www.instagram.com/tatsudnb/' },
+  },
+  {
+    slug: 'tongko',
+    name: 'Tongko',
+    genres: [],
+    basedIn: 'Whistler, BC',
+    resident: false,
+    shortBio: 'On the bill at Ullr All Night.',
+    bio: ['Tongko played the first summer weekend and Ullr All Night at Maxx Fish.'],
+    links: { instagram: 'https://www.instagram.com/_tongko/' },
+  },
+  {
+    slug: 'kln',
+    name: 'KLN',
+    genres: ['Melodic House', 'Techno'],
+    basedIn: 'Whistler, BC',
+    resident: false,
+    shortBio: 'Melodic house and techno.',
+    bio: ['KLN played the first summer weekend and opened Meet the Momma\'s.'],
+    links: { instagram: 'https://www.instagram.com/d.j.kln/' },
+  },
+  {
+    slug: 'missy-milk',
+    name: 'Missy Milk',
+    genres: ['Psytrance'],
+    basedIn: 'Whistler, BC',
+    resident: false,
+    shortBio: 'Psytrance.',
+    bio: ['Missy Milk played the first summer weekend and the midnight set at Meet the Momma\'s.'],
+    links: { instagram: 'https://www.instagram.com/missymilk__/' },
   },
 ]
 
-const OTHER_ARTISTS = ['MC Calliope', 'Stilt Walkers Crew', 'DJ Popcorn', 'The Sideshow Band', 'Clown Prince', 'Sword Swallower']
 /** Sample venues. Events name one of these; anything else (e.g. 'TBA') gets no venue. */
 export const SAMPLE_VENUES = [
+  { name: 'Après Après', address: '102-4204 Village Square', capacity: 300 },
   { name: 'The GLC', address: '4290 Mountain Square', capacity: 300 },
   { name: 'Garfinkel’s', address: '1-4308 Main Street', capacity: 500 },
   { name: 'Maxx Fish', address: '4232 Village Stroll', capacity: 350 },
@@ -207,8 +238,6 @@ export const SAMPLE_VENUES = [
   { name: 'Village Square', address: 'Village Stroll', capacity: 800 },
   { name: 'Olympic Plaza', address: '4365 Blackcomb Way', capacity: 2000 },
 ]
-const VENUES = SAMPLE_VENUES.map((v) => v.name)
-
 export type SampleEvent = {
   slug: string
   title: string
@@ -230,78 +259,181 @@ export type SampleEvent = {
 
 export type SampleTier = { name: string; price: number; capacity: number; sortOrder: number; description?: string }
 
-const EVENT_TITLES: Record<Category, string[]> = {
-  'club-nights': ['The Cirque Club Night', 'Midnight Circus', 'Under the Big Top', 'Lights Out', 'Disco Inferno'],
-  festival: ['Summer Series Opening', 'Summer Series: Sunset Sessions', 'The Cirque Weekender'],
-  promotions: ['Guest DJ Takeover', 'The Cirque Presents', 'Headliner Night'],
-  events: ['Pop Up on the Plaza', 'Après Pop Up', 'Secret Location Pop Up'],
-}
-
-/** 10pm Whistler time (06:00 UTC the next day, ignoring daylight saving), `days` from now. */
-export function nightOf(now: Date, days: number, hourUtc = 6) {
+/** 10pm in Whistler (05:00 UTC the next day), `days` from now. BC stays on UTC-7 all year since 2026. */
+export function nightOf(now: Date, days: number, hourUtc = 5) {
   const d = new Date(now)
   d.setUTCHours(hourUtc, 0, 0, 0)
   d.setUTCDate(d.getUTCDate() + days + 1)
   return d
 }
 
-
+/** The $10 early bird is on the posters; the later prices are made up. */
 const DEFAULT_TIERS: SampleTier[] = [
-  { name: 'Early bird', price: 20, capacity: 60, sortOrder: 1, description: 'Limited, first come first served' },
-  { name: 'Tier 1', price: 30, capacity: 120, sortOrder: 2 },
-  { name: 'Tier 2', price: 40, capacity: 120, sortOrder: 3 },
+  { name: 'Early bird', price: 10, capacity: 60, sortOrder: 1, description: 'Limited, first come first served' },
+  { name: 'Second release', price: 15, capacity: 120, sortOrder: 2 },
+  { name: 'Final release', price: 20, capacity: 120, sortOrder: 3 },
 ]
 
+type RealEvent = Pick<SampleEvent, 'title' | 'category' | 'date' | 'endDate' | 'venue' | 'summary' | 'image' | 'djs'> & {
+  about: string
+  lineup?: string[]
+  tiers?: SampleTier[]
+}
+
+/** Real nights from the posters on Instagram, oldest first. Dates are Whistler time. */
+export const REAL_EVENTS: RealEvent[] = [
+  {
+    title: 'The Cirque Vol 1',
+    category: 'festival',
+    date: '2026-06-12T20:00:00-07:00',
+    endDate: '2026-06-14T20:00:00-07:00',
+    venue: 'TBA',
+    summary: 'A whole weekend out in the bush with 19 DJs. Techno, garage, hard house, trance, DnB and more.',
+    about: 'The first one: 19 DJs over a full weekend, 12 to 14 June.',
+    image: 'bigtop-1.jpg',
+    djs: ['4shore', 'suski', 'white-chocolate', 'eeda', '50cal', 'jallen', 'lingg', 'castimir', 'tongko', 'kln', 'missy-milk'],
+    lineup: ['Booj', 'C.Love', 'DJ Knackers', 'E-Zak', 'Glaes', 'Milkman', 'Willy.mp3', 'How-Z'],
+  },
+  {
+    title: 'The Cirque Fundraiser',
+    category: 'club-nights',
+    date: '2026-09-04T22:00:00-07:00',
+    endDate: '2026-09-05T02:00:00-07:00',
+    venue: 'Après Après',
+    summary: 'Garage, drum and bass, techno, hard groove and more at Après Après.',
+    about: 'Set times: White Chocolate 10pm, Suski 11pm, 50Cal b2b Eeda midnight, 4Shore 1am to close.',
+    image: 'crowd-2.jpg',
+    djs: ['white-chocolate', 'suski', '50cal', 'eeda', '4shore'],
+  },
+  {
+    title: 'The Cirque Vol 2.0',
+    category: 'events',
+    date: '2026-09-11T22:00:00-07:00',
+    endDate: '2026-09-12T04:00:00-07:00',
+    venue: 'TBA',
+    summary: 'The final doof of the summer, at a brand new secret spot. Location shared on the day.',
+    about: 'Ten local DJs at a new outdoor site for the last party of the summer.',
+    image: 'bigtop-2.jpg',
+    djs: ['eeda', 'castimir', 'donny-star', 'jallen', 'lingg', 'suski', 'tatsu', 'white-chocolate', '4shore', '50cal'],
+  },
+  {
+    title: 'The Cirque: Winter Edition',
+    category: 'club-nights',
+    date: '2026-11-13T22:00:00-07:00',
+    endDate: '2026-11-14T02:00:00-07:00',
+    venue: 'Après Après',
+    summary: 'The winter series kicks off on Friday the 13th. Techno, breaks, garage, bassline and trance.',
+    about: '4Shore, Suski, Jallen b2b White Chocolate and Donny Star b2b Lingg.',
+    image: 'crowd-5.jpg',
+    djs: ['4shore', 'suski', 'jallen', 'white-chocolate', 'donny-star', 'lingg'],
+    tiers: DEFAULT_TIERS,
+  },
+  {
+    title: 'Ullr All Night',
+    category: 'promotions',
+    date: '2026-12-03T22:00:00-07:00',
+    endDate: '2026-12-04T02:00:00-07:00',
+    venue: 'Maxx Fish',
+    summary: 'The unoFISHal Ullr after party at Maxx Fish. Fast, bouncy and a whole lot of fun.',
+    about: '4Shore, Suski, Tongko and White Chocolate.',
+    image: 'crowd-3.jpg',
+    djs: ['4shore', 'suski', 'tongko', 'white-chocolate'],
+    tiers: DEFAULT_TIERS,
+  },
+  {
+    title: "Meet the Momma's",
+    category: 'club-nights',
+    date: '2026-12-11T22:00:00-07:00',
+    endDate: '2026-12-12T02:00:00-07:00',
+    venue: 'Après Après',
+    summary: 'Four of the best selectors in town take over Après Après.',
+    about: 'Set times: KLN 10pm, 50Cal 11pm, Missy Milk midnight, Eeda 1am.',
+    image: 'crowd-4.jpg',
+    djs: ['kln', '50cal', 'missy-milk', 'eeda'],
+    tiers: DEFAULT_TIERS,
+  },
+  {
+    title: "New Year's Eve at the GLC",
+    category: 'promotions',
+    date: '2026-12-31T22:00:00-07:00',
+    endDate: '2027-01-01T03:00:00-07:00',
+    venue: 'The GLC',
+    summary: 'The Cirque brings the bush to the GLC. Think bright, colourful, glitter and glam. DnB to UKG into 2027.',
+    about: 'Dress for the bush and arrive early. Doors at 10pm.',
+    image: 'crowd-6.jpg',
+    // The poster names nobody; these are the DJs tagged in the post.
+    djs: ['4shore', '50cal', 'eeda', 'tatsu'],
+    tiers: [
+      { name: 'Locals', price: 40, capacity: 100, sortOrder: 1, description: 'For Whistler locals' },
+      { name: 'General', price: 50, capacity: 200, sortOrder: 2 },
+    ],
+  },
+]
+
+const UPCOMING_VENUES = ['Après Après', 'Maxx Fish', 'The GLC', 'Buffalo Bills', 'Garfinkel’s']
+
 /**
- * A season of events: `past` events over the last months and `upcoming` ones over the next,
- * roughly every 10 days, plus one draft. The first three upcoming are featured.
+ * The real events, then made-up nights every second Friday so there are always `upcoming` events
+ * to show (Instagram only has the next one), plus one draft. The next three are featured; the
+ * last three past events and the next four have tickets on the site.
  */
-export function buildEvents(now: Date, { past = 10, upcoming = 8 } = {}): SampleEvent[] {
+export function buildEvents(now: Date, { upcoming = 8 } = {}): SampleEvent[] {
   const rnd = random(2027)
-  const categories: Category[] = ['club-nights', 'club-nights', 'promotions', 'festival', 'club-nights', 'events']
-  const used = new Set<string>()
-  const events: SampleEvent[] = []
-  const offsets = [
-    ...Array.from({ length: past }, (_, i) => -(past - i) * 10 - 2),
-    ...Array.from({ length: upcoming }, (_, i) => 5 + i * 10),
-  ]
-  offsets.forEach((offset, i) => {
-    const category = categories[i % categories.length]
-    const start = nightOf(now, offset, category === 'festival' ? 23 : 6)
-    const end = new Date(start.getTime() + (category === 'festival' ? 8 : 5) * 3600_000)
-    const base = rnd.pick(EVENT_TITLES[category])
-    const month = start.toLocaleString('en-CA', { month: 'long', timeZone: 'America/Vancouver' })
-    let title = `${base} · ${month}`
-    let n = 2
-    while (used.has(slugify(title))) title = `${base} · ${month} ${n++}`
-    used.add(slugify(title))
-    const djs = Array.from(new Set([rnd.pick(SAMPLE_DJS.slice(0, 4)).slug, rnd.pick(SAMPLE_DJS).slug, rnd.pick(SAMPLE_DJS).slug]))
-    const isUpcoming = offset > 0
-    const upcomingIndex = isUpcoming ? i - past : -1
-    const venue = category === 'events' ? rnd.pick(VENUES.slice(4)) : category === 'festival' ? 'Olympic Plaza' : rnd.pick(VENUES.slice(0, 4))
-    const ticketed = upcomingIndex >= 0 ? upcomingIndex < 4 : i >= past - 3
+  const note = 'Sample event created by the dev seed. Edit or delete it in the admin under Events.'
+  const events: SampleEvent[] = REAL_EVENTS.map(({ about, lineup = [], tiers = [], ...e }) => ({
+    ...e,
+    slug: `${SAMPLE_PREFIX}${slugify(e.title)}`,
+    date: new Date(e.date).toISOString(),
+    endDate: new Date(e.endDate).toISOString(),
+    description: [about, note],
+    lineup,
+    featured: false,
+    status: 'published',
+    tiers: tiers.map((t) => ({ ...t })),
+  }))
+
+  // The first placeholder is the Friday at least 12 days after today and the last real event.
+  const lastReal = new Date(events[events.length - 1].date)
+  const first = nightOf(lastReal > now ? lastReal : now, lastReal > now ? 11 : 12)
+  // 05:00 UTC on a Saturday is Friday night in Whistler.
+  while (first.getUTCDay() !== 6) first.setUTCDate(first.getUTCDate() + 1)
+  const isUpcoming = (e: { date: string }) => new Date(e.date) > now
+  const placeholders = upcoming - events.filter(isUpcoming).length
+  for (let i = 0; i < placeholders; i++) {
+    const start = new Date(first.getTime() + i * 14 * 86_400_000)
+    const venue = UPCOMING_VENUES[i % UPCOMING_VENUES.length]
+    const day = start.toLocaleString('en-CA', { month: 'long', day: 'numeric', timeZone: 'America/Vancouver' })
+    const title = `The Cirque at ${venue.replace(/^The /, 'the ')} · ${day}`
+    const djs = Array.from({ length: 4 }, (_, n) => SAMPLE_DJS[(i * 4 + n) % SAMPLE_DJS.length])
     events.push({
       slug: `${SAMPLE_PREFIX}${slugify(title)}`,
       title,
-      category,
+      category: i % 3 === 1 ? 'promotions' : 'club-nights',
       date: start.toISOString(),
-      endDate: end.toISOString(),
+      endDate: new Date(start.getTime() + 4 * 3600_000).toISOString(),
       venue,
-      summary: `${base} at ${venue}. ${rnd.pick(['House and techno till late.', 'Bring your dancing shoes.', 'Circus acts, confetti and big tunes.', 'Doors at 10pm, no re-entry.'])}`,
-      description: [
-        `The Cirque is back at ${venue} for ${base}.`,
-        'Sample event created by the dev seed. Edit or delete it in the admin under Events.',
-      ],
-      image: category === 'festival' ? rnd.pick(['bigtop-1.jpg', 'bigtop-2.jpg']) : `crowd-${rnd.int(1, 8)}.jpg`,
-      djs,
-      lineup: rnd.next() < 0.6 ? [rnd.pick(OTHER_ARTISTS)] : [],
-      featured: upcomingIndex >= 0 && upcomingIndex < 3,
-      // Events not sold on the site link out, like the old RA links did.
-      ticketUrl: !ticketed && isUpcoming ? 'https://example.com/tickets' : undefined,
+      summary: `${djs.map((d) => d.name).join(', ')} at ${venue}. Doors at 10pm.`,
+      description: [`The Cirque is back at ${venue}. A made-up night to fill the calendar.`, note],
+      image: `crowd-${rnd.int(1, 8)}.jpg`,
+      djs: djs.map((d) => d.slug),
+      lineup: [],
+      featured: false,
       status: 'published',
-      tiers: ticketed ? DEFAULT_TIERS.map((t) => ({ ...t })) : [],
+      tiers: DEFAULT_TIERS.map((t) => ({ ...t })),
     })
+  }
+
+  const past = events.filter((e) => !isUpcoming(e))
+  for (const e of past.slice(0, -3)) e.tiers = []
+  events.filter(isUpcoming).forEach((e, i) => {
+    e.featured = i < 3
+    // Events not sold on the site link out, like the old RA links did.
+    if (i >= 4) {
+      e.tiers = []
+      e.ticketUrl = 'https://example.com/tickets'
+    }
   })
+
   const draftDate = nightOf(now, 120)
   events.push({
     slug: 'sample-secret-draft',
@@ -313,7 +445,7 @@ export function buildEvents(now: Date, { past = 10, upcoming = 8 } = {}): Sample
     summary: 'Not announced yet. Only admins can see this draft.',
     description: ['A draft event, hidden from the public site.'],
     image: 'crowd-6.jpg',
-    djs: ['strongman'],
+    djs: [],
     lineup: [],
     featured: false,
     status: 'draft',
