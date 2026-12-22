@@ -45,7 +45,7 @@ export default async function HomePage() {
             <p className="tracked text-xs text-dust md:text-sm">Whistler, BC</p>
             <h1 className="mt-1 md:mt-2">
               <span className="rough block font-display text-6xl leading-none text-cream [text-shadow:0_5px_0_#4a1013] sm:text-8xl md:text-[150px]">
-                Cirque
+                <span className="block text-3xl sm:text-5xl md:text-7xl">The</span> Cirque
               </span>
             </h1>
             <p className="tracked mt-3 text-xs text-dust md:mt-8 md:text-sm">Club nights · Guest DJs · Summer series</p>
@@ -73,7 +73,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <Ticker items={tickerItems(events)} label="Cirque news" />
+      <Ticker items={tickerItems(events)} label="News from the Cirque" />
 
       {/* UPCOMING + NEWSLETTER on aged paper */}
       <section className="paper px-5 pb-14 pt-10 md:px-6 md:pb-20 md:pt-16">
