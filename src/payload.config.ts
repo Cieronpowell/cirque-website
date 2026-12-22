@@ -16,6 +16,7 @@ import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
 import { newEventEndpoints } from './lib/admin/createNewEvent'
+import { shrinkPhotos } from './lib/images/plugin'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -102,6 +103,8 @@ export default buildConfig({
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   logger: isProduction ? createCloudflareLogger(process.env.PAYLOAD_LOG_LEVEL || 'info') : undefined,
   plugins: [
+    // Before r2Storage, which saves whatever this leaves on the request.
+    shrinkPhotos({ collection: 'media', images: cloudflare.env.IMAGES, enabled: () => true }),
     r2Storage({
       bucket: cloudflare.env.R2,
       collections: { media: true },
