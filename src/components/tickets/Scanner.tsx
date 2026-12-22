@@ -260,7 +260,7 @@ export function Scanner({
       </form>
       {!lookup && (
         <p className="text-sm text-neutral-400">
-          Lost their email? An admin can find them under Tickets &amp; sales → Tickets by name, then type their code here.
+          Lost their email? An admin can search their name under Tickets &amp; sales → Tickets. Then type the code here.
         </p>
       )}
     </div>

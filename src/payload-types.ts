@@ -80,6 +80,7 @@ export interface Config {
     'team-members': TeamMember;
     merch: Merch;
     media: Media;
+    contacts: Contact;
     subscribers: Subscriber;
     users: User;
     'payload-kv': PayloadKv;
@@ -94,10 +95,15 @@ export interface Config {
       money: 'ledger-entries';
     };
     djs: {
+      contacts: 'contacts';
       events: 'events';
     };
     venues: {
+      contacts: 'contacts';
       events: 'events';
+    };
+    'team-members': {
+      contacts: 'contacts';
     };
   };
   collectionsSelect: {
@@ -114,6 +120,7 @@ export interface Config {
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    contacts: ContactsSelect<false> | ContactsSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -286,6 +293,14 @@ export interface Venue {
     curfew?: string | null;
     notes?: string | null;
   };
+  /**
+   * Only admins see these. They never appear on the site.
+   */
+  contacts?: {
+    docs?: (number | Contact)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   events?: {
     docs?: (number | Event)[];
     hasNextPage?: boolean;
@@ -377,8 +392,81 @@ export interface Dj {
     residentAdvisor?: string | null;
     website?: string | null;
   };
+  /**
+   * Only admins see these. They never appear on the site.
+   */
+  contacts?: {
+    docs?: (number | Contact)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   events?: {
     docs?: (number | Event)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Phone numbers, emails and notes for venues, DJs, the team, production companies, suppliers and anyone else. Only admins see these. They never appear on the site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contacts".
+ */
+export interface Contact {
+  id: number;
+  /**
+   * A person or a company.
+   */
+  name: string;
+  /**
+   * Leave blank to set it from what they are linked to.
+   */
+  kind?: ('venue' | 'dj' | 'team' | 'production' | 'supplier' | 'agent' | 'media' | 'other') | null;
+  company?: string | null;
+  role?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  /**
+   * Best time to call, rates, anything worth remembering.
+   */
+  notes?: string | null;
+  venues?: (number | Venue)[] | null;
+  djs?: (number | Dj)[] | null;
+  teamMembers?: (number | TeamMember)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The people shown under "The team" on the About page. Drag the rows to change the order. This is not for admin logins; those are under Team logins.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  _order?: string | null;
+  /**
+   * As it should appear on the site.
+   */
+  name: string;
+  role?: string | null;
+  /**
+   * Shown as a square. Without one, their initials are shown.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * A couple of lines about them.
+   */
+  bio?: string | null;
+  instagram?: string | null;
+  /**
+   * Only admins see these. They never appear on the site.
+   */
+  contacts?: {
+    docs?: (number | Contact)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -677,32 +765,6 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * The people shown under "The team" on the About page. Drag the rows to change the order. This is not for admin logins; those are under Team logins.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "team-members".
- */
-export interface TeamMember {
-  id: number;
-  _order?: string | null;
-  /**
-   * As it should appear on the site.
-   */
-  name: string;
-  role?: string | null;
-  /**
-   * Shown as a square. Without one, their initials are shown.
-   */
-  photo?: (number | null) | Media;
-  /**
-   * A couple of lines about them.
-   */
-  bio?: string | null;
-  instagram?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * Products shown on the Merch page. Link each one to where it can be bought.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -814,6 +876,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'contacts';
+        value: number | Contact;
+      } | null)
+    | ({
         relationTo: 'subscribers';
         value: number | Subscriber;
       } | null)
@@ -917,6 +983,7 @@ export interface DjsSelect<T extends boolean = true> {
         residentAdvisor?: T;
         website?: T;
       };
+  contacts?: T;
   events?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -941,6 +1008,7 @@ export interface VenuesSelect<T extends boolean = true> {
         curfew?: T;
         notes?: T;
       };
+  contacts?: T;
   events?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1114,6 +1182,7 @@ export interface TeamMembersSelect<T extends boolean = true> {
   photo?: T;
   bio?: T;
   instagram?: T;
+  contacts?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1152,6 +1221,25 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contacts_select".
+ */
+export interface ContactsSelect<T extends boolean = true> {
+  name?: T;
+  kind?: T;
+  company?: T;
+  role?: T;
+  phone?: T;
+  email?: T;
+  website?: T;
+  notes?: T;
+  venues?: T;
+  djs?: T;
+  teamMembers?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1311,7 +1399,7 @@ export interface TicketingSetting {
  */
 export interface FeatureFlag {
   id: number;
-  enabled?: ('appleWallet' | 'doorLookup')[] | null;
+  enabled?: ('appleWallet' | 'doorLookup' | 'contacts')[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }

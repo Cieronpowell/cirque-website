@@ -180,7 +180,7 @@ describe('Scanner', () => {
   it('has no name lookup while that feature is off', () => {
     render(<Scanner events={events} />)
     expect(screen.queryByRole('region', { name: 'Find a ticket' })).toBeNull()
-    expect(screen.getByText(/An admin can find them/)).toBeTruthy()
+    expect(screen.getByText(/An admin can search their name/)).toBeTruthy()
   })
 
   it('lets someone in from the name lookup', async () => {
