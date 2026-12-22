@@ -5,6 +5,17 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/events/cirque-takeover'
 
 import { SiteHeader } from '@/components/SiteHeader'
 
+describe('SiteHeader on desktop', () => {
+  it('shows only the section links, with no sign up button', () => {
+    render(<SiteHeader />)
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    for (const label of ['Home', 'Events', 'About', 'DJs', 'Gallery', 'Merch']) {
+      expect(within(nav).getByRole('link', { name: label })).toBeTruthy()
+    }
+    expect(within(nav).queryByRole('link', { name: /sign up/i })).toBeNull()
+  })
+})
+
 describe('SiteHeader on phones', () => {
   it('keeps a Tickets button in the top bar that goes to the events list', () => {
     render(<SiteHeader />)

@@ -104,12 +104,6 @@ export function SiteHeader() {
           {rightLinks.map((l) => (
             <NavLink key={l.href} {...l} pathname={pathname} />
           ))}
-          <Link
-            href="/signup"
-            className="tracked inline-flex items-center gap-2 border border-circus px-5 py-3 text-sm text-cream hover:bg-circus"
-          >
-            Sign up <ArrowIcon className="h-4 w-4" />
-          </Link>
         </div>
       </nav>
 
