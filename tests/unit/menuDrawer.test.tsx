@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MenuDrawer } from '@/components/admin/MenuDrawer'
@@ -27,12 +27,19 @@ const Admin = () => (
   </>
 )
 
-const screenIs = (small: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: small }))
+let small = true
+let resized = () => {}
+const screenIs = (isSmall: boolean) => (small = isSmall)
 
 describe('MenuDrawer', () => {
   beforeEach(() => {
     Object.assign(nav, { navOpen: true, shouldAnimate: true, setNavOpen: vi.fn() })
     screenIs(true)
+    vi.stubGlobal('matchMedia', () => ({
+      matches: small,
+      addEventListener: (_: string, onChange: () => void) => (resized = onChange),
+      removeEventListener: () => {},
+    }))
   })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -66,6 +73,16 @@ describe('MenuDrawer', () => {
     nav.navOpen = false
     rerender(<Admin />)
     expect(getByTestId('page').hasAttribute('inert')).toBe(false)
+  })
+
+  it('frees the page if the window is widened past the drawer size while the menu is open', () => {
+    const { getByTestId } = render(<Admin />)
+    expect(getByTestId('page').hasAttribute('inert')).toBe(true)
+    screenIs(false)
+    act(() => resized())
+    expect(getByTestId('page').hasAttribute('inert')).toBe(false)
+    fireEvent.click(getByTestId('dimmed'))
+    expect(nav.setNavOpen).not.toHaveBeenCalled()
   })
 
   it.each([

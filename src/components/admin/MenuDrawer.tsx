@@ -1,7 +1,7 @@
 'use client'
 
 import { useNav } from '@payloadcms/ui'
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 /** Phones and tablets, where phone.scss makes the menu slide over the page. Keep the two in step. */
 export const DRAWER_QUERY = '(max-width: 1024px)'
@@ -11,6 +11,12 @@ const TOGGLERS = '.app-header__mobile-nav-toggler, .template-default__nav-toggle
 
 const isShown = (el: HTMLElement) => el.offsetWidth > 0
 
+const watchWidth = (onChange: () => void) => {
+  const query = window.matchMedia(DRAWER_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
 /**
  * Makes the admin menu behave like a normal phone menu. Payload only opens and closes it: this
  * adds closing by tapping the dimmed page, a link (even to the page already open) or Escape, and
@@ -18,11 +24,17 @@ const isShown = (el: HTMLElement) => el.offsetWidth > 0
  */
 export function MenuDrawer() {
   const { navOpen, setNavOpen, shouldAnimate } = useNav()
+  // Kept up to date, so widening the window with the menu open frees the page again.
+  const isDrawer = useSyncExternalStore(
+    watchWidth,
+    () => window.matchMedia(DRAWER_QUERY).matches,
+    () => false,
+  )
   // Payload says the menu is open for a moment while a page loads, before it starts animating.
-  const isOpen = navOpen && shouldAnimate
+  const isOpen = isDrawer && navOpen && shouldAnimate
 
   useEffect(() => {
-    if (!isOpen || !window.matchMedia(DRAWER_QUERY).matches) return
+    if (!isOpen) return
 
     const close = () => setNavOpen(false)
     const onClick = ({ target }: MouseEvent) => {
