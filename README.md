@@ -20,6 +20,7 @@ festival, promotions and pop-ups.
 | Merch | Products with price, sizes, stock and a buy link. |
 | Signups | Emails collected from the newsletter forms. Private. |
 | Site settings | Homepage tagline, hero image, the four category cards, social links. |
+| Features | On/off switches for new features. Super admins only, see [docs/feature-flags.md](docs/feature-flags.md). |
 
 ## Run it locally
 

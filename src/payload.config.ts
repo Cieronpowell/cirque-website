@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 import type { GetPlatformProxyOptions } from 'wrangler'
 
 import { collections } from './collections'
+import { FeatureFlags } from './globals/FeatureFlags'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
 import { TicketingSettings } from './globals/TicketingSettings'
@@ -81,7 +82,7 @@ export default buildConfig({
     passwordHashIterations: 100000,
   },
   collections,
-  globals: [SiteSettings, TicketingSettings],
+  globals: [SiteSettings, TicketingSettings, FeatureFlags],
   endpoints: [...ticketingEndpoints, ...galleryEndpoints, ...newEventEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY

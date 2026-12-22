@@ -1,5 +1,6 @@
 import { getPayload } from 'payload'
 
+import type { FeatureKey } from '../../src/lib/featureFlags'
 import config from '../../src/payload.config.js'
 
 export const TICKET_EVENT_SLUG = 'e2e-ticketed-night'
@@ -21,6 +22,12 @@ export async function seedTicketedEvent() {
   await payload.create({ collection: 'ticket-tiers', data: { event: event.id, name: 'Tier 1', price: 30, capacity: 50, sortOrder: 2 } })
   await payload.updateGlobal({ slug: 'ticketing-settings', data: { bookingFee: 1, gst: { enabled: false } } })
   return event
+}
+
+/** Sets which features are on; the rest go off. */
+export async function switchFeatures(enabled: FeatureKey[]) {
+  const payload = await getPayload({ config })
+  await payload.updateGlobal({ slug: 'feature-flags', data: { enabled } })
 }
 
 /** Sets the per-person limit on one of the seeded tiers. */
