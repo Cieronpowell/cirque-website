@@ -51,12 +51,19 @@ test.describe('Public site', () => {
       ['DJs', '/djs', 'DJs'],
       ['Gallery', '/gallery', 'Gallery'],
       ['Merch', '/merch', 'Merch'],
-      ['Sign up', '/signup', 'Sign up'],
     ] as const) {
       await nav.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(heading, 'i'))
     }
+  })
+
+  test('sign up is not in the nav bar but is still in the footer', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /sign up/i })).toHaveCount(0)
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Sign up' }).click()
+    await expect(page).toHaveURL('/signup')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/sign up/i)
   })
 
   test('events page filters by category', async ({ page }) => {
