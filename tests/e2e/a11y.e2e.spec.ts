@@ -113,11 +113,17 @@ test.describe('Accessibility', () => {
     await expect(page.locator('.animate-ticker')).not.toHaveCSS('animation-name', 'none')
     expect(await page.locator('.animate-ticker').evaluate((el) => el.parentElement!.scrollLeft)).toBe(0)
 
-    // The band waits under the mouse, so a link can be clicked.
-    await page.locator('.animate-ticker').hover()
+    // The band waits under the mouse, so a link can be clicked. (hover() would wait for it to stop first.)
+    const band = (await page.locator('.animate-ticker').locator('..').boundingBox())!
+    await page.mouse.move(band.x + band.width / 2, band.y + band.height / 2)
     await expect(page.locator('.animate-ticker')).toHaveCSS('animation-play-state', 'paused')
-    await links.last().evaluate((el: HTMLElement) => el.click())
-    await expect(page).toHaveURL(/\/signup$/)
+    const target = await page.locator('.animate-ticker').evaluate((el) => {
+      const onScreen = [...el.querySelectorAll('a')].map((a) => ({ href: a.getAttribute('href')!, box: a.getBoundingClientRect() }))
+      const { href, box } = onScreen.find(({ box }) => box.right > 30 && box.left < innerWidth - 80)!
+      return { href, x: (Math.max(box.left, 0) + Math.min(box.right, innerWidth - 50)) / 2, y: box.top + box.height / 2 }
+    })
+    await page.mouse.click(target.x, target.y)
+    await expect(page).toHaveURL(target.href)
   })
 
   test('Pause motion stops the ticker and stays off on the next page', async ({ page }) => {
