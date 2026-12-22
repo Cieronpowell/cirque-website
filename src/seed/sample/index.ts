@@ -16,6 +16,7 @@ import type { CollectionSlug, Payload, Where } from 'payload'
 
 import { newAccessToken, newOrderNumber, newTicketCode } from '../../lib/ticketing/codes'
 import { slugify } from '../../lib/slugField'
+import { inParallel } from './inParallel'
 import { rich } from '../rich'
 import {
   SAMPLE_BOOKING_FEE,
@@ -77,7 +78,7 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
 
   log(`Creating ${data.djs.length} DJs`)
   const djs = new Map<string, Id>()
-  for (const dj of data.djs) {
+  await inParallel(data.djs, async (dj) => {
     const doc = await payload.create({
       collection: 'djs',
       data: {
@@ -94,11 +95,12 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
       ...opts,
     })
     djs.set(dj.slug, doc.id)
-  }
+  })
   // Tag DJs in photos now that the DJs exist, so their profiles show photos.
-  for (const img of data.images.filter((i) => i.djs.length)) {
-    await payload.update({ collection: 'media', id: media.get(img.file)!, data: { djs: img.djs.map((k) => djs.get(k)!) }, ...opts })
-  }
+  await inParallel(
+    data.images.filter((i) => i.djs.length),
+    (img) => payload.update({ collection: 'media', id: media.get(img.file)!, data: { djs: img.djs.map((k) => djs.get(k)!) }, ...opts }),
+  )
 
   log(`Creating ${SAMPLE_VENUES.length} venues`)
   const venues = new Map<string, Id>()
@@ -114,7 +116,7 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
   log(`Creating ${data.events.length} events`)
   const events = new Map<string, Id>()
   const tiers = new Map<string, Id>()
-  for (const e of data.events) {
+  await inParallel(data.events, async (e) => {
     const doc = await payload.create({
       collection: 'events',
       data: {
@@ -142,7 +144,7 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
       const tier = await payload.create({ collection: 'ticket-tiers', data: { event: doc.id, ...t }, ...opts })
       tiers.set(`${e.slug}/${t.name}`, tier.id)
     }
-  }
+  })
 
   // Publishing a past event creates its (empty) gallery; fill most of them with photos.
   log(`Filling ${data.galleries.length} galleries`)
@@ -165,7 +167,8 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
   }
 
   log(`Creating ${data.orders.length} orders and their tickets`)
-  for (const o of data.orders) {
+  // Each save is several trips to the database, so on the dev site one at a time takes minutes.
+  await inParallel(data.orders, async (o) => {
     const eventId = events.get(o.eventSlug)!
     const order = await payload.create({
       collection: 'orders',
@@ -208,17 +211,17 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
         ...opts,
       })
     }
-  }
+  })
 
   log(`Creating ${data.ledger.length} income and expense entries`)
-  for (const l of data.ledger) {
+  await inParallel(data.ledger, async (l) => {
     const { eventSlug, ...entry } = l
     await payload.create({
       collection: 'ledger-entries',
       data: { ...entry, category: entry.category as never, event: events.get(eventSlug), notes: SAMPLE_NOTE },
       ...opts,
     })
-  }
+  })
 
   log('Adding merch')
   for (const m of data.merch) {
@@ -228,10 +231,10 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
   }
 
   log(`Adding ${data.subscribers.length} newsletter signups`)
-  for (const s of data.subscribers) {
+  await inParallel(data.subscribers, async (s) => {
     const exists = await payload.count({ collection: 'subscribers', where: { email: { equals: s.email } }, ...opts })
     if (!exists.totalDocs) await payload.create({ collection: 'subscribers', data: s, ...opts })
-  }
+  })
 
   // Only fill in settings that are still empty, so real choices are never overwritten.
   const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
