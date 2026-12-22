@@ -244,6 +244,34 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     const csv = await page.request.get('/api/accounting/export.csv')
     expect(csv.status()).toBe(200)
     expect(await csv.text()).toContain('E2E Ticketed Night')
+    await page.context().close()
+  })
+
+  test('the accounts page switches period and fits a phone', async ({ browser }) => {
+    const page: Page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+    await login({ page, user: testUser })
+    await page.goto('/admin/accounting')
+    const periods = page.getByRole('navigation', { name: 'Period' })
+    await expect(periods.getByRole('link', { name: 'All time' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('row', { name: /E2E Ticketed Night/ })).toBeVisible()
+    const spare = await page
+      .getByRole('region', { name: 'Accounts by event' })
+      .evaluate((el) => el.clientWidth - el.scrollWidth)
+    expect(spare).toBeGreaterThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+
+    await periods.getByRole('link', { name: 'This month' }).click()
+    await expect(page).toHaveURL(/from=\d{4}-\d{2}-01&to=/)
+    await expect(periods.getByRole('link', { name: 'This month' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByLabel('From', { exact: true })).toHaveValue(/-01$/)
+    await expect(page.getByRole('row', { name: /E2E Ticketed Night/ })).toContainText('$42.00')
+
+    // A stretch with no sales says so, rather than showing an empty table.
+    await page.getByLabel('From', { exact: true }).fill('2001-01-01')
+    await page.getByLabel('To', { exact: true }).fill('2001-01-31')
+    await page.getByRole('button', { name: 'Show dates' }).click()
+    await expect(page.getByText('Nothing in this period yet.')).toBeVisible()
+    await page.context().close()
   })
 
   test('orders, tickets and accounts are private', async ({ request }) => {
