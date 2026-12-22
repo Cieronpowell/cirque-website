@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent, seedTieredEvent, seedVenueEvent } from '../helpers/seedContent'
+import { cleanupContent, resetSiteSettings, seedContent, seedDraftTonight, seedLinkedEvent, seedTieredEvent, seedVenueEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -71,6 +71,32 @@ test.describe('Admin panel', () => {
 
     await row.getByRole('link', { name: title }).click()
     await page.waitForURL(new RegExp(`/admin/collections/events/${id}$`))
+  })
+
+  test('the homepage cards and Instagram link show in Site settings, and edits reach the site', async () => {
+    await resetSiteSettings()
+    const card = (i: number, field: string) => page.locator(`[name="categories.${i}.${field}"]`)
+    try {
+      await page.goto('/admin/globals/site-settings')
+      for (const [i, title] of ['Underground Events', 'Summer Series', 'Guest DJs', 'Pop Ups'].entries()) {
+        await expect(card(i, 'title')).toHaveValue(title)
+      }
+      await expect(card(0, 'subtitle')).toHaveValue('Intimate shows & takeovers')
+      await expect(page.locator('[name="socials.instagram"]')).toHaveValue('https://www.instagram.com/thecirquewhis/')
+
+      await card(0, 'title').fill('E2E Secret Shows')
+      await page.locator('[name="socials.instagram"]').fill('')
+      await page.locator('#action-save').click()
+      await expect(page.getByText('Updated successfully.').first()).toBeVisible()
+
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'E2E Secret Shows' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Underground Events' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Summer Series' })).toBeVisible()
+      await expect(page.getByRole('link', { name: /on Instagram$/ })).toHaveCount(0)
+    } finally {
+      await resetSiteSettings()
+    }
   })
 
   test("an event's tabs link its lineup, tickets and money, and the DJ shows the event", async () => {
