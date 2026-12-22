@@ -195,6 +195,14 @@ test.describe('Admin on a phone', () => {
   test('the menu button stays in reach down a long page, and closing the menu keeps your place', async () => {
     await page.goto(`/admin/collections/events/${tieredId}`)
     await expect(page.locator('#field-title')).toBeVisible()
+    // The form changes height as its parts load, which moves the page by itself. Wait until its
+    // height has held for a second.
+    await page.waitForFunction(() => {
+      const w = window as unknown as { formHeight?: number; since?: number }
+      const height = document.documentElement.scrollHeight
+      if (w.formHeight !== height) Object.assign(w, { formHeight: height, since: Date.now() })
+      return Date.now() - w.since! > 1000
+    })
     await page.evaluate(() => window.scrollTo(0, 600))
     const place = await page.evaluate(() => window.scrollY)
     expect(place).toBeGreaterThan(100)
