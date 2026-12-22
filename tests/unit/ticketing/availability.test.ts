@@ -25,6 +25,17 @@ describe('tierAvailability', () => {
     expect(states(tierAvailability([tier(1, 1), tier(2, 1)], {}, { now }))).toEqual({ 1: 'on-sale', 2: 'on-sale' })
   })
 
+  it('opens the next tier alongside one with a per-person limit, but no further', () => {
+    const tiers = [tier(1, 1, { maxPerBuyer: 1 }), tier(2, 2), tier(3, 3)]
+    expect(states(tierAvailability(tiers, {}, { now }))).toEqual({ 1: 'on-sale', 2: 'on-sale', 3: 'locked' })
+    // An unlimited tier before it still holds everything back.
+    expect(states(tierAvailability([tier(1, 1), tier(2, 2, { maxPerBuyer: 1 }), tier(3, 3)], {}, { now }))).toEqual({
+      1: 'on-sale',
+      2: 'locked',
+      3: 'locked',
+    })
+  })
+
   it('respects sale windows and the event start', () => {
     const r = tierAvailability(
       [tier(1, 1, { salesEnd: '2027-01-01T00:00:00Z' }), tier(2, 2), tier(3, 3, { salesStart: '2027-02-01T00:00:00Z' })],

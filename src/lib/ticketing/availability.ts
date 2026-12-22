@@ -7,6 +7,8 @@ export type TierLike = {
   salesStart?: string | null
   salesEnd?: string | null
   active?: boolean | null
+  /** Most one person can buy; blank = no limit. */
+  maxPerBuyer?: number | null
   description?: string | null
 }
 
@@ -21,7 +23,8 @@ export type TierAvailability<T extends TierLike = TierLike> = T & {
 /**
  * Decides which tiers fans can buy now. Tiers sell in `sortOrder`: a later tier stays locked
  * until every earlier tier in its sale window has sold out. Tiers with the same `sortOrder`
- * (e.g. GA and VIP) sell side by side.
+ * (e.g. GA and VIP) sell side by side. A tier with a per-person limit doesn't hold back the next
+ * one, so someone who has their Early bird can still buy full-price tickets for friends.
  */
 export function tierAvailability<T extends TierLike>(
   tiers: T[],
@@ -44,7 +47,7 @@ export function tierAvailability<T extends TierLike>(
   return base.map((t) => {
     if (t.state !== 'on-sale') return t
     const earlierOpen = base.some(
-      (o) => (o.sortOrder ?? 0) < (t.sortOrder ?? 0) && o.state === 'on-sale',
+      (o) => (o.sortOrder ?? 0) < (t.sortOrder ?? 0) && o.state === 'on-sale' && !o.maxPerBuyer,
     )
     return earlierOpen ? { ...t, state: 'locked' as const } : t
   })
