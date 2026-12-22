@@ -62,7 +62,7 @@ export async function setColumns(
  */
 export async function setColumnsIf(
   payload: Payload,
-  collection: 'orders' | 'tickets',
+  collection: 'orders' | 'tickets' | 'guests',
   id: number | string,
   guard: Record<string, unknown>,
   set: Record<string, unknown>,

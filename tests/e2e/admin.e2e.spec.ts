@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { cleanupContent, seedContent, seedDraftTonight, seedLinkedEvent, seedTieredEvent, seedVenueEvent } from '../helpers/seedContent'
+import { cleanupContent, resetSiteSettings, seedContent, seedDraftTonight, seedLinkedEvent, seedTieredEvent, seedVenueEvent } from '../helpers/seedContent'
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
@@ -71,6 +71,52 @@ test.describe('Admin panel', () => {
 
     await row.getByRole('link', { name: title }).click()
     await page.waitForURL(new RegExp(`/admin/collections/events/${id}$`))
+  })
+
+  test('the homepage cards and Instagram link show in Site settings, and edits reach the site', async () => {
+    await resetSiteSettings()
+    const card = (i: number, field: string) => page.locator(`[name="categories.${i}.${field}"]`)
+    try {
+      await page.goto('/admin/globals/site-settings')
+      for (const [i, title] of ['Underground Events', 'Summer Series', 'Guest DJs', 'Pop Ups'].entries()) {
+        await expect(card(i, 'title')).toHaveValue(title)
+      }
+      await expect(card(0, 'subtitle')).toHaveValue('Intimate shows & takeovers')
+      await expect(page.locator('[name="socials.instagram"]')).toHaveValue('https://www.instagram.com/thecirquewhis/')
+
+      // The cards don't show icons, so there's no icon to pick.
+      await expect(page.locator('#field-categories').getByText('Icon', { exact: true })).toHaveCount(0)
+
+      // Swap the last card for a new one: adding a card must work without the hidden icon.
+      await page.locator('#categories-row-3 .array-actions__button').click()
+      await page.getByRole('button', { name: 'Remove', exact: true }).click()
+      await expect(card(3, 'title')).toHaveCount(0)
+      await page.locator('#field-categories .array-field__add-row').click()
+      await card(3, 'title').fill('E2E New Card')
+      await card(0, 'title').fill('E2E Secret Shows')
+      await page.locator('[name="socials.instagram"]').fill('')
+      await expect(page.locator('[name="newsletter.heading"]')).toHaveValue('Stay in the loop')
+      await page.locator('[name="newsletter.heading"]').fill('')
+      await page.locator('#action-save').click()
+      await expect(page.getByText('Updated successfully.').first()).toBeVisible()
+
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'E2E Secret Shows' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'E2E New Card' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Underground Events' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Summer Series' })).toBeVisible()
+      await expect(page.getByRole('link', { name: /on Instagram$/ })).toHaveCount(0)
+
+      // The blank heading is gone from both signup forms, and the forms still work without it.
+      for (const path of ['/', '/signup']) {
+        await page.goto(path)
+        await expect(page.getByRole('form', { name: 'Newsletter signup' })).toBeVisible()
+        await expect(page.getByText('Stay in the loop')).toHaveCount(0)
+        await expect(page.locator('h2:empty')).toHaveCount(0)
+      }
+    } finally {
+      await resetSiteSettings()
+    }
   })
 
   test("an event's tabs link its lineup, tickets and money, and the DJ shows the event", async () => {

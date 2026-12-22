@@ -4,6 +4,8 @@ import { eventDateParts } from '@/lib/format'
 import { formatCents } from '@/lib/ticketing/money'
 import { mapLinkOf } from '@/lib/venues'
 import { STAGE_LABEL, type EventStage } from '@/lib/admin/eventOverview'
+import { ContactsCard } from './ContactsCard'
+import type { Contact } from '@/payload-types'
 import type { VenueNight, VenueOverview as Data } from '@/lib/admin/venueOverview'
 
 const SHORT_STAGE: Record<EventStage, string> = {
@@ -19,7 +21,7 @@ const dayMonth = (iso: string) => {
 }
 
 /** Body of the venue Overview tab. */
-export function VenueOverviewBody({ data }: { data: Data }) {
+export function VenueOverviewBody({ data, contacts = null }: { data: Data; contacts?: Contact[] | null }) {
   const { venue, nights, stats } = data
   const map = mapLinkOf(venue)
   const notes = venue.teamNotes
@@ -116,6 +118,7 @@ export function VenueOverviewBody({ data }: { data: Data }) {
           </section>
         </div>
         <aside className="cirque-overview__side">
+          {contacts && <ContactsCard contacts={contacts} collection="venues" id={venue.id} />}
           <section className="cirque-card" aria-labelledby="venue-notes">
             <h2 id="venue-notes">Team notes</h2>
             {notes?.contact || notes?.loadIn || notes?.curfew || notes?.notes ? (

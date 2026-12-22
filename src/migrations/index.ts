@@ -10,6 +10,9 @@ import * as migration_20261221_214539_ticket_limit from './20261221_214539_ticke
 import * as migration_20261221_231947_media_private from './20261221_231947_media_private';
 import * as migration_20261221_233000_brand_name from './20261221_233000_brand_name';
 import * as migration_20261221_235359_feature_flags from './20261221_235359_feature_flags';
+import * as migration_20261222_000514_contacts from './20261222_000514_contacts';
+import * as migration_20261222_001500_site_settings_defaults from './20261222_001500_site_settings_defaults';
+import * as migration_20261222_031721_guests from './20261222_031721_guests';
 
 export const migrations = [
   {
@@ -70,6 +73,21 @@ export const migrations = [
   {
     up: migration_20261221_235359_feature_flags.up,
     down: migration_20261221_235359_feature_flags.down,
-    name: '20261221_235359_feature_flags'
+    name: '20261221_235359_feature_flags',
+  },
+  {
+    up: migration_20261222_000514_contacts.up,
+    down: migration_20261222_000514_contacts.down,
+    name: '20261222_000514_contacts',
+  },
+  {
+    up: migration_20261222_001500_site_settings_defaults.up,
+    down: migration_20261222_001500_site_settings_defaults.down,
+    name: '20261222_001500_site_settings_defaults',
+  },
+  {
+    up: migration_20261222_031721_guests.up,
+    down: migration_20261222_031721_guests.down,
+    name: '20261222_031721_guests'
   },
 ];

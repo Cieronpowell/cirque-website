@@ -10,11 +10,12 @@ email, and door staff scan them with a phone. Everything is managed in the admin
 | Put an event on sale | Open the event's **Tickets** tab and press **Add new** under Ticket tiers: name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out, has ended, or has a **Limit per person**. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
 | Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. The next tier opens alongside a limited one, so people can add full-price tickets for friends. |
-| Promo codes | **Tickets & sales → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square (guest list). |
+| Promo codes | **Tickets & sales → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square, for people who need a QR code. For names on the door, use the guest list. |
+| Guest list | Switched on under **People → Features** (super admins). On the event's **Tickets** tab, type or paste names, one per line. `Alex Roy +2, with DJ Nova` lets Alex bring two people and shows the note at the door. Names already on the list are skipped, so tell two people with the same name apart, e.g. `Alex Roy (photographer)`. Guests don't use up tickets, so leave room for them in the tier quantities. The event's Overview shows how many are in. To undo a check-in, change **Arrived** on the guest. |
 | Booking fee, GST, refund policy | **Tickets & sales → Ticketing settings**. GST is off until the Cirque is registered; when on it's added at checkout. |
 | See or fix an order | **Tickets & sales → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. |
 | Void a ticket | **Tickets & sales → Tickets**, set its status to Void. |
-| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
+| Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Green clears itself after 3 seconds; the others wait for a tap. No QR code? Find the person by name or email on the same page and tap **Let in** (a super admin switches this on under **People → Features**). With the guest list switched on, the same search finds guests too: a group can come in one at a time or all together. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
 | Costs and other income | **Money → Income and expenses**: artist fees, venue, door takings from the Square reader, bar, sponsorship. Attach receipts. |
 | Profit per event | **Accounts** in the sidebar (`/admin/accounting`). Filter by dates and download a CSV for the accountant. |
 
@@ -173,9 +174,11 @@ download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
 
 - `src/collections/ticketing/*`, `src/globals/TicketingSettings.ts`: CMS data.
 - `src/lib/ticketing/service.ts`: checkout, holds, payment completion, check-in, refunds.
+- `src/lib/ticketing/guests.ts`, `guestList.ts`: guest list adding, search and check-in.
 - `src/lib/ticketing/buyer.ts`: who counts as the same buyer, for per-person limits.
 - `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
-- `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`,
+- `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`, `/api/door/search`,
+  `/api/door/guest-check-in`, `/api/guest-list/:eventId/add`,
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
 - `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, card form, order page, QR images.
 - `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.

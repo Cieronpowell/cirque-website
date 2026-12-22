@@ -2,10 +2,12 @@ import Link from 'next/link'
 
 import { djLinks } from '@/lib/djs'
 import { eventDateParts } from '@/lib/format'
+import type { Contact } from '@/payload-types'
 import { slotLabel, type DjGig, type DjOverview as Data } from '@/lib/admin/djOverview'
+import { ContactsCard } from './ContactsCard'
 
 /** Body of the DJ Overview tab. */
-export function DjOverviewBody({ data }: { data: Data }) {
+export function DjOverviewBody({ data, contacts = null }: { data: Data; contacts?: Contact[] | null }) {
   const { dj, upcoming, played } = data
   const links = djLinks(dj.links)
   const next = upcoming[0]
@@ -43,6 +45,7 @@ export function DjOverviewBody({ data }: { data: Data }) {
           <Gigs id="dj-played" title="Played at the Cirque" gigs={played} empty="No nights with us yet." />
         </div>
         <aside className="cirque-overview__side">
+          {contacts && <ContactsCard contacts={contacts} collection="djs" id={dj.id} />}
           <section className="cirque-card" aria-labelledby="dj-bio">
             <h2 id="dj-bio">On the website</h2>
             <p>{dj.shortBio || <span className="cirque-muted">No short bio yet.</span>}</p>
