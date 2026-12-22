@@ -3,11 +3,14 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import {
+  REAL_EVENTS,
   SAMPLE_DJS,
   SAMPLE_EMAIL_DOMAIN,
   SAMPLE_IMAGES,
   SAMPLE_PREFIX,
+  SAMPLE_VENUES,
   assertNotProduction,
+  buildEvents,
   buildSampleData,
   nightOf,
   random,
@@ -32,12 +35,51 @@ describe('sample data', () => {
 
   it('builds past and upcoming events, three featured, and one draft', () => {
     const published = data.events.filter((e) => e.status === 'published')
-    expect(published.filter((e) => new Date(e.date) < now)).toHaveLength(10)
+    expect(published.filter((e) => new Date(e.date) < now)).toHaveLength(6)
     expect(published.filter((e) => new Date(e.date) > now)).toHaveLength(8)
     expect(data.events.filter((e) => e.featured)).toHaveLength(3)
     expect(data.events.filter((e) => e.featured).every((e) => new Date(e.date) > now)).toBe(true)
     expect(data.events.filter((e) => e.status === 'draft')).toHaveLength(1)
   })
+
+  it('uses the real nights from Instagram, on their real dates in Whistler', () => {
+    const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' })
+    expect(data.events.slice(0, REAL_EVENTS.length).map((e) => [day(e.date), e.title, e.venue])).toEqual([
+      ['2026-06-12', 'The Cirque Vol 1', 'TBA'],
+      ['2026-09-04', 'The Cirque Fundraiser', 'Après Après'],
+      ['2026-09-11', 'The Cirque Vol 2.0', 'TBA'],
+      ['2026-11-13', 'The Cirque: Winter Edition', 'Après Après'],
+      ['2026-12-03', 'Ullr All Night', 'Maxx Fish'],
+      ['2026-12-11', "Meet the Momma's", 'Après Après'],
+      ['2026-12-31', "New Year's Eve at the GLC", 'The GLC'],
+    ])
+  })
+
+  it('only names venues that are seeded, and gives every DJ a night', () => {
+    const venues = new Set(SAMPLE_VENUES.map((v) => v.name))
+    for (const e of data.events) expect(e.venue === 'TBA' || venues.has(e.venue), e.venue).toBe(true)
+    const booked = new Set(REAL_EVENTS.flatMap((e) => e.djs))
+    expect(SAMPLE_DJS.filter((d) => !booked.has(d.slug))).toEqual([])
+  })
+
+  it.each(['2026-12-21T03:00:00Z', '2027-01-01T07:00:00Z', '2027-02-10T20:00:00Z', '2027-07-01T06:30:00Z'])(
+    'keeps eight upcoming nights, in date order, when reset at %s',
+    (iso) => {
+      const at = new Date(iso)
+      const events = buildEvents(at).filter((e) => e.status === 'published')
+      const upcoming = events.filter((e) => new Date(e.date) > at)
+      expect(upcoming).toHaveLength(8)
+      expect(upcoming.filter((e) => e.featured)).toHaveLength(3)
+      expect(upcoming.filter((e) => e.tiers.length)).toHaveLength(4)
+      expect(events.map((e) => e.date)).toEqual(events.map((e) => e.date).sort())
+      expect(new Set(events.map((e) => e.slug)).size).toBe(events.length)
+      // Made-up nights are Fridays at 10pm, winter and summer.
+      for (const e of events.slice(REAL_EVENTS.length)) {
+        const local = new Date(e.date).toLocaleString('en-CA', { timeZone: 'America/Vancouver', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
+        expect(local).toMatch(/Fri.*22/)
+      }
+    },
+  )
 
   it('gives every event a unique sample slug, so removal never touches real events', () => {
     const slugs = data.events.map((e) => e.slug)
