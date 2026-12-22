@@ -35,6 +35,8 @@ const passJson = async (code: string) => {
   return file && JSON.parse(strFromU8(unzipSync(file)['pass.json']))
 }
 
+const switchWallet = (on: boolean) => payload.updateGlobal({ slug: 'feature-flags', data: { enabled: on ? ['appleWallet'] : [] } })
+
 describe('Apple Wallet passes for real tickets', () => {
   beforeAll(async () => {
     const env = testWalletEnv()
@@ -49,6 +51,7 @@ describe('Apple Wallet passes for real tickets', () => {
       data: { title: `Night ${tag}`, slug: tag, date: new Date(Date.now() + 5 * 86_400_000).toISOString(), category: 'club-nights', venue: venue.id, _status: 'published' },
     })
     const tier = await payload.create({ collection: 'ticket-tiers', data: { event: event.id, name: 'Early bird', price: 20, capacity: 10, sortOrder: 1 } })
+    await switchWallet(true)
     deps = { payload, square: null, mode: 'fake', siteUrl: 'https://cirque.test', appleWallet: true }
     const res = await startCheckout(deps, { eventId: event.id, quantities: { [tier.id]: 2 }, name: 'Ada Lovelace', email: `${tag}@example.com`, acceptPolicy: true })
     if (!res.ok || res.next !== 'pay') throw new Error('checkout failed')
@@ -61,6 +64,7 @@ describe('Apple Wallet passes for real tickets', () => {
     tickets = await orderTickets(payload, orderId)
   })
   afterAll(async () => {
+    await switchWallet(false)
     vi.unstubAllEnvs()
     await cleanup()
   })
@@ -72,6 +76,15 @@ describe('Apple Wallet passes for real tickets', () => {
     expect(pass.eventTicket.primaryFields[0].value).toBe(event.title)
     expect(pass.eventTicket.secondaryFields[0].value).toBe(`The GLC ${tag}`)
     expect(pass.eventTicket.auxiliaryFields.map((f: { value: string }) => f.value)).toEqual(['Early bird', 'Ada Lovelace'])
+  })
+
+  it('offers no pass, on the site or by email, while the feature is switched off', async () => {
+    await switchWallet(false)
+    const res = await GET(new Request('http://x'), { params: Promise.resolve({ code: tickets[0].code }) })
+    expect(res.status).toBe(404)
+    await sendTicketsEmail(deps, orderId)
+    expect(String(vi.mocked(payload.sendEmail).mock.lastCall![0].html)).not.toContain('/tickets/wallet/')
+    await switchWallet(true)
   })
 
   it('serves the pass, and stops one being fetched over and over', async () => {

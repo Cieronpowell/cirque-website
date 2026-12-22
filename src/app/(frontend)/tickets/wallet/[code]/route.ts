@@ -1,4 +1,5 @@
 import { getClient } from '@/lib/data'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { createRateLimiter } from '@/lib/rateLimit'
 import { isTicketCode } from '@/lib/ticketing/codes'
 import { walletFromEnv } from '@/lib/wallet/signer'
@@ -17,8 +18,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
   const { code } = await params
   // Before the limiter, so junk addresses don't fill its memory.
   if (!isTicketCode(code)) return new Response('Not found', { status: 404 })
+  const payload = await getClient()
+  if (!(await isFeatureOn(payload, 'appleWallet'))) return new Response('Not found', { status: 404 })
   if (!allow(code)) return new Response('Too many tries. Please wait a minute.', { status: 429 })
-  const pass = await walletPassFor(await getClient(), code, signer)
+  const pass = await walletPassFor(payload, code, signer)
   if (!pass) return new Response('This ticket is not valid any more, or was already used.', { status: 404 })
   return new Response(new Uint8Array(pass), {
     headers: {
