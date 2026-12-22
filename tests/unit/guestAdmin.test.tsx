@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AddGuests } from '@/components/admin/AddGuests'
-import { GuestArrivedCell, GuestPlusCell } from '@/components/admin/GuestCells'
+import { GuestArrivedCell, GuestNoteCell, GuestPlusCell } from '@/components/admin/GuestCells'
 
 const doc = vi.hoisted(() => ({ id: 5 as number | undefined }))
 vi.mock('@payloadcms/ui', () => ({ useDocumentInfo: () => doc }))
@@ -65,5 +65,7 @@ describe('guest table cells', () => {
     shows(<GuestArrivedCell cellData={0} rowData={{ plusOnes: 2 }} />, 'Not yet')
     shows(<GuestArrivedCell cellData={2} rowData={{ plusOnes: 2 }} />, '2 of 3 in')
     shows(<GuestArrivedCell cellData={1} rowData={{ plusOnes: 0 }} />, 'In')
+    shows(<GuestNoteCell cellData="photographer" />, 'photographer')
+    shows(<GuestNoteCell cellData={null} />, '')
   })
 })

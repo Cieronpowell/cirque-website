@@ -1073,6 +1073,11 @@ button.cirque-button {
   }
 }
 
+// Guests are listed by name; the columns shown are the ones that matter.
+#field-guests .relationship-table__toggle-columns {
+  display: none;
+}
+
 // An event has a handful of tiers, always in selling order: no sorting or column picking needed.
 #field-ticketTiers {
   .sort-column__buttons,

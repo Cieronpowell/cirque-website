@@ -14,3 +14,8 @@ export function GuestArrivedCell({ cellData, rowData }: Pick<DefaultCellComponen
   const size = partySize({ plusOnes: rowData?.plusOnes as number | null | undefined })
   return <span className="cirque-chip cirque-chip--listed">{size > 1 ? `${arrived} of ${size} in` : 'In'}</span>
 }
+
+/** Blank when there's no note, where Payload would show "<No Note>". */
+export function GuestNoteCell({ cellData }: Pick<DefaultCellComponentProps, 'cellData'>) {
+  return <span>{cellData ? String(cellData) : ''}</span>
+}

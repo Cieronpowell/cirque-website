@@ -57,7 +57,15 @@ export const Guests: CollectionConfig = {
         },
       ],
     },
-    { name: 'note', type: 'text', maxLength: 200, admin: { description: 'Shown to door staff, e.g. "with DJ Nova" or "photographer".' } },
+    {
+      name: 'note',
+      type: 'text',
+      maxLength: 200,
+      admin: {
+        description: 'Shown to door staff, e.g. "with DJ Nova" or "photographer".',
+        components: { Cell: '/components/admin/GuestCells#GuestNoteCell' },
+      },
+    },
     { name: 'checkedInAt', label: 'Last checked in', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'checkedInBy', type: 'relationship', relationTo: 'users', admin: { readOnly: true, position: 'sidebar' } },
   ],
