@@ -61,7 +61,7 @@ export function ticketEmail(input: TicketEmailInput) {
     <tr><td style="font-size:12px;color:#6b4f3a">
       <p>${esc(input.refundPolicy)}</p>
       ${input.supportEmail ? `<p>Questions? Email <a href="mailto:${esc(input.supportEmail)}">${esc(input.supportEmail)}</a>.</p>` : ''}
-      <p>Cirque · Whistler, BC</p>
+      <p>The Cirque · Whistler, BC</p>
     </td></tr>
   </table></td></tr></table></body></html>`
 

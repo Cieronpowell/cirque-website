@@ -1,7 +1,7 @@
 /**
  * Fills an empty database with sample content so the site has something to show.
  * Run with: pnpm seed
- * Every sample is a placeholder: replace it in the admin with real Cirque content.
+ * Every sample is a placeholder: replace it in the admin with the Cirque's real content.
  */
 import { getPayload } from 'payload'
 
@@ -45,7 +45,7 @@ export async function seed() {
 
   const events = [
     {
-      title: 'Cirque Club Night',
+      title: 'The Cirque Club Night',
       date: '2027-01-17T22:00:00-08:00',
       venue: null,
       category: 'club-nights' as const,
@@ -53,15 +53,15 @@ export async function seed() {
       featured: true,
     },
     {
-      title: 'Cirque Takeover',
+      title: 'The Cirque Takeover',
       date: '2027-02-06T22:00:00-08:00',
       venue: glc.id,
       category: 'club-nights' as const,
-      summary: 'Cirque takes over The GLC for one night only.',
+      summary: 'The Cirque takes over The GLC for one night only.',
       featured: true,
     },
     {
-      title: 'Cirque Festival',
+      title: 'The Cirque Festival',
       date: '2027-03-13T16:00:00-07:00',
       venue: null,
       category: 'festival' as const,
@@ -84,11 +84,11 @@ export async function seed() {
   await payload.create({
     collection: 'pages',
     data: {
-      title: 'About Cirque',
+      title: 'About the Cirque',
       slug: 'about',
       intro: 'Vintage circus meets rave, at the foot of the mountains.',
       content: rich(
-        'Cirque is a Whistler music and events crew. We throw club nights, an annual weekend circus festival, promotions and pop-ups.',
+        'The Cirque is a Whistler music and events crew. We throw club nights, an annual weekend circus festival, promotions and pop-ups.',
         'Sample text. Edit this page in the admin under Pages.',
       ),
       _status: 'published',
@@ -97,7 +97,7 @@ export async function seed() {
 
   for (const m of [
     { name: 'Big Top Tee', price: 40, sizes: ['S', 'M', 'L', 'XL'] as const, description: 'Sample product.' },
-    { name: 'Cirque Toque', price: 30, sizes: ['One size'] as const, description: 'Sample product.' },
+    { name: 'The Cirque Toque', price: 30, sizes: ['One size'] as const, description: 'Sample product.' },
   ]) {
     await payload.create({ collection: 'merch', data: { ...m, sizes: [...m.sizes], available: true } })
   }

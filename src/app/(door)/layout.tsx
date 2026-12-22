@@ -6,9 +6,9 @@ import { DoorApp } from '@/components/tickets/DoorApp'
 import './door.css'
 
 export const metadata: Metadata = {
-  title: 'Door · Cirque',
+  title: 'Door · The Cirque',
   robots: { index: false },
-  appleWebApp: { capable: true, title: 'Cirque Door', statusBarStyle: 'black' },
+  appleWebApp: { capable: true, title: 'The Cirque', statusBarStyle: 'black' },
   icons: { icon: '/door-app/icon-192.png', apple: '/door-app/icon-180.png' },
 }
 

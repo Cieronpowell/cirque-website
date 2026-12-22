@@ -16,7 +16,7 @@ const josefin = Josefin_Sans({
 })
 
 export const metadata: Metadata = {
-  title: { default: 'Cirque Whistler', template: '%s · Cirque Whistler' },
+  title: { default: 'The Cirque Whistler', template: '%s · The Cirque Whistler' },
   description: 'Music, events and promotions in Whistler, BC. Club nights, our annual circus festival and more.',
 }
 

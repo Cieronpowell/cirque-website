@@ -53,7 +53,7 @@ export const TicketTiers: CollectionConfig = {
           name: 'sortOrder',
           type: 'number',
           defaultValue: 0,
-          admin: { width: '33%', description: 'Lower shows first. The next tier opens when one sells out.' },
+          admin: { width: '33%', description: 'Lower sells first. The next opens when this sells out or has a limit per person.' },
         },
       ],
     },
@@ -67,7 +67,7 @@ export const TicketTiers: CollectionConfig = {
         step: 1,
         components: { Cell: '/components/admin/TierCells#TierLimitCell' },
         description:
-          'The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. Blank = no limit.',
+          'The most one person (email address) can buy of this tier, across all their orders. e.g. 1 for Early bird. The next tier opens alongside it, so they can add tickets for friends. Blank = no limit.',
       },
     },
     {

@@ -77,16 +77,16 @@ describe('navigation', () => {
 })
 
 describe('DJPhotos', () => {
-  const photo = { id: 1, url: '/a.jpg', alt: '', width: 800, height: 600, caption: 'Peak time', event: { title: 'Cirque Takeover', slug: 'cirque-takeover' } }
+  const photo = { id: 1, url: '/a.jpg', alt: '', width: 800, height: 600, caption: 'Peak time', event: { title: 'The Cirque Takeover', slug: 'cirque-takeover' } }
   it('shows thumbnails that open full size, each linked to its event', () => {
     render(<DJPhotos name="DJ Ringmaster" photos={[photo, { ...photo, id: 2, caption: null, event: null }]} />)
     expect(screen.getAllByTestId('dj-photo')).toHaveLength(2)
-    expect(screen.getAllByAltText('DJ Ringmaster at Cirque')).toHaveLength(2)
+    expect(screen.getAllByAltText('DJ Ringmaster at the Cirque')).toHaveLength(2)
     const open = screen.getByRole('link', { name: 'Open photo: Peak time' })
     expect(open.getAttribute('href')).toBe('/a.jpg')
-    expect(open.getAttribute('title')).toBe('Peak time · Cirque Takeover')
+    expect(open.getAttribute('title')).toBe('Peak time · The Cirque Takeover')
     expect(screen.getByRole('link', { name: 'Open photo: DJ Ringmaster' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Cirque Takeover' }).getAttribute('href')).toBe('/events/cirque-takeover')
+    expect(screen.getByRole('link', { name: 'The Cirque Takeover' }).getAttribute('href')).toBe('/events/cirque-takeover')
     expect(screen.queryByRole('navigation', { name: 'Photo pages' })).toBeNull()
   })
   it('links to newer and older pages, and only shows the ones that exist', () => {

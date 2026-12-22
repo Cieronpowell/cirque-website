@@ -197,7 +197,7 @@ export function CardPayment(props: Props) {
       <button type="button" onClick={props.onChangeTickets} disabled={busy} className="tracked block w-full text-center text-xs text-sepia underline">
         Change tickets
       </button>
-      <p className="text-center text-xs text-sepia">Secure payment by Square. Card details go straight to Square, never to Cirque.</p>
+      <p className="text-center text-xs text-sepia">Secure payment by Square. Card details go straight to Square, never to the Cirque.</p>
     </section>
   )
 }

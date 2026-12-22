@@ -85,40 +85,34 @@ export function SiteHeader() {
     <header className="absolute inset-x-0 top-0 z-30">
       <nav
         aria-label="Main"
-        className="mx-auto hidden max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-8 px-6 pt-8 md:grid"
+        className="mx-auto hidden max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-6 pt-8 lg:gap-8 md:grid"
       >
-        <div className="flex gap-10">
+        <div className="flex gap-3 lg:gap-7 xl:gap-10">
           {leftLinks.map((l) => (
             <NavLink key={l.href} {...l} pathname={pathname} />
           ))}
         </div>
         <Link
           href="/"
-          className={`font-display text-3xl text-cream transition-opacity ${onHome ? 'pointer-events-none opacity-0' : ''}`}
+          className={`whitespace-nowrap font-display text-2xl text-cream lg:text-3xl transition-opacity ${onHome ? 'pointer-events-none opacity-0' : ''}`}
           aria-hidden={onHome}
           tabIndex={onHome ? -1 : undefined}
         >
-          Cirque
+          The Cirque
         </Link>
-        <div className="flex items-center justify-end gap-10">
+        <div className="flex items-center justify-end gap-3 lg:gap-7 xl:gap-10">
           {rightLinks.map((l) => (
             <NavLink key={l.href} {...l} pathname={pathname} />
           ))}
-          <Link
-            href="/signup"
-            className="tracked inline-flex items-center gap-2 border border-circus px-5 py-3 text-sm text-cream hover:bg-circus"
-          >
-            Sign up <ArrowIcon className="h-4 w-4" />
-          </Link>
         </div>
       </nav>
 
       {/* Mobile: slim top bar that stays put, with tickets one tap away and a full-screen menu. */}
       <div className="fixed inset-x-0 top-0 flex h-16 items-center justify-between border-b border-cream/15 bg-ink/95 px-4 md:hidden">
-        <Link href="/" className="font-display text-2xl text-cream">
-          Cirque
+        <Link href="/" className="whitespace-nowrap font-display text-[0.9rem] text-cream min-[360px]:text-xl min-[390px]:text-2xl">
+          The Cirque
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center min-[360px]:gap-1">
           <Link
             href="/events"
             className="tracked bg-circus px-3 py-2.5 text-xs font-bold text-cream hover:bg-flare"
