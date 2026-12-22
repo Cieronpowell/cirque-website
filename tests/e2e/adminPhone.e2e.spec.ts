@@ -53,6 +53,7 @@ test.describe('Admin on a phone', () => {
         ['/admin/new-event', '.cirque-wizard'],
         ['/admin/accounting', 'main'],
         ['/admin/account', '#field-email'],
+        ['/admin/upload-photos', 'h1'],
         ['/admin/globals/site-settings', '#action-save'],
         [`/admin/collections/events/${tieredId}`, '#field-title'],
         [`/admin/collections/events/${tieredId}/overview`, '.cirque-overview'],
