@@ -1,12 +1,17 @@
+import { CartBar } from '@/components/merch/CartBar'
 import { MerchItem } from '@/components/MerchItem'
 import { PageHero } from '@/components/PageHero'
-import { getMerch } from '@/lib/data'
+import { getClient, getMerch } from '@/lib/data'
+import { shopProducts } from '@/lib/merch/stock'
+import { cardFormConfig } from '@/lib/ticketing/env'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Merch' }
 
 export default async function MerchPage() {
   const items = await getMerch()
+  // With card payments off (no Square keys yet) the page only shows the merch.
+  const shop = cardFormConfig() ? await shopProducts(await getClient(), items) : []
   return (
     <>
       <PageHero title="Merch" kicker="Official Cirque merch" />
@@ -16,7 +21,7 @@ export default async function MerchPage() {
             <ul className="grid grid-cols-2 gap-4 md:gap-8 lg:grid-cols-3">
               {items.map((m) => (
                 <li key={m.id}>
-                  <MerchItem item={m} />
+                  <MerchItem item={m} shop={shop.find((p) => p.id === String(m.id))} />
                 </li>
               ))}
             </ul>
@@ -25,6 +30,7 @@ export default async function MerchPage() {
           )}
         </div>
       </section>
+      <CartBar products={shop} />
     </>
   )
 }
