@@ -16,7 +16,8 @@ is still off for fans.
 
 The first login made on a new site is a super admin. When this was added, the oldest admin login on
 each site became its super admin. Only a super admin can make another one (**People → Team logins →
-Role**), and the last one can't be deleted or downgraded.
+Role**), and nobody can delete or
+downgrade their own super admin login, so there is always at least one.
 
 ## Adding a flag
 
