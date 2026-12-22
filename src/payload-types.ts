@@ -1696,7 +1696,16 @@ export interface MerchSetting {
 export interface FeatureFlag {
   id: number;
   enabled?:
-    | ('appleWallet' | 'merchShop' | 'shrinkPhotos' | 'bulkPhotoUpload' | 'guestList' | 'doorLookup' | 'contacts')[]
+    | (
+        | 'appleWallet'
+        | 'merchShop'
+        | 'shrinkPhotos'
+        | 'bulkPhotoUpload'
+        | 'guestList'
+        | 'doorLookup'
+        | 'contacts'
+        | 'adminApp'
+      )[]
     | null;
   updatedAt?: string | null;
   createdAt?: string | null;
