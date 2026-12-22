@@ -37,7 +37,7 @@ export function OrderActions() {
       {(status === 'paid' || status === 'comp') && (
         <button
           type="button"
-          className="btn btn--style-secondary"
+          className="cirque-button cirque-button--ghost"
           disabled={busy}
           onClick={async () => {
             const err = await post('resend')
@@ -48,19 +48,19 @@ export function OrderActions() {
         </button>
       )}
       {status === 'paid' && !refunding && (
-        <button type="button" className="btn btn--style-secondary" disabled={busy} onClick={() => setRefunding(true)}>
+        <button type="button" className="cirque-button cirque-button--ghost" disabled={busy} onClick={() => setRefunding(true)}>
           Refund order
         </button>
       )}
       {status === 'paid' && refunding && (
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <label>
-            Reason{' '}
+          <label className="cirque-field">
+            Reason
             <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Refund reason" />
           </label>
           <button
             type="button"
-            className="btn btn--style-primary"
+            className="cirque-button"
             disabled={busy || !reason.trim()}
             onClick={async () => {
               const err = await post('refund', { reason })
@@ -70,7 +70,7 @@ export function OrderActions() {
           >
             Confirm full refund
           </button>
-          <button type="button" className="btn btn--style-secondary" onClick={() => setRefunding(false)}>
+          <button type="button" className="cirque-button cirque-button--ghost" onClick={() => setRefunding(false)}>
             Cancel
           </button>
           <span>Refunds the whole order through Square and voids its tickets.</span>

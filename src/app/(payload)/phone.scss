@@ -1,0 +1,481 @@
+// The admin on a phone. Payload's own breakpoint for phones is 768px, so this uses the same one.
+// Payload's styles are in a cascade layer, so these win without !important unless noted.
+
+@media (max-width: 768px) {
+  // Payload shrinks all text to 12px on small screens. Its spacing follows this size too.
+  html {
+    font-size: 14px;
+  }
+
+  // iPhones zoom the page in when a box with text under 16px is tapped, and don't zoom back out.
+  input:not([type='checkbox'], [type='radio']),
+  textarea,
+  select,
+  .rs__control,
+  .rs__input,
+  .cirque-field input,
+  .cirque-field textarea,
+  .cirque-select {
+    font-size: 16px !important; // react-select sets its own size inline
+  }
+
+  // ---- Things to tap: at least 44px, the size of a fingertip ----
+
+  .app-header__mobile-nav-toggler,
+  .nav__mobile-close,
+  .app-header__account,
+  .step-nav__home,
+  .popup-button,
+  .relationship-add-new__add-button,
+  .array-actions__button,
+  .collapsible__toggle-wrap,
+  .upload-relationship-details__edit,
+  .upload-relationship-details__remove {
+    position: relative;
+
+    // Grows the tappable area without moving anything.
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  .btn.btn--size-medium,
+  .btn.btn--size-small,
+  .doc-tab,
+  .search-bar__actions .pill,
+  .search-filter__input,
+  .paginator__page,
+  .popup-button-list__button {
+    min-height: 44px;
+  }
+
+  .list-create-new-doc__create-new-button,
+  .doc-tab,
+  .popup-button-list__button {
+    display: flex;
+    align-items: center;
+  }
+
+  // ---- Menu ----
+
+  // A long page name shortens instead of pushing the account button off the screen.
+  .app-header__step-nav-wrapper,
+  .step-nav {
+    min-width: 0;
+  }
+
+  .step-nav {
+
+    > :last-child {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+
+  // On the Account page Payload draws a divider wider than the screen.
+  .payload-settings {
+    &::before,
+    &::after {
+      left: 0;
+      width: 100%;
+    }
+  }
+
+  .cirque-quicknav {
+    width: 100%;
+
+    &__add {
+      padding-block: 14px;
+    }
+  }
+
+  .nav__wrap,
+  .nav__controls {
+    width: 100%;
+  }
+
+  // ---- Lists: each row is a card instead of a table that scrolls sideways ----
+
+  .collection-list .table:not(.table--drag-preview) {
+    width: 100%;
+    left: 0;
+    padding: 0;
+    overflow: visible;
+
+    &::after {
+      content: none;
+    }
+
+    table,
+    thead,
+    tbody {
+      display: block;
+    }
+
+    // The headings stay as a one-line strip for sorting and "select all".
+    thead tr {
+      display: flex;
+      align-items: center;
+      gap: 4px 18px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    th {
+      flex: none;
+      min-width: 0;
+      padding: 0;
+
+      // Columns that can't be sorted have nothing to do up here.
+      &:not(#heading-_select):not(:has(.sort-column__button)) {
+        display: none;
+      }
+    }
+
+    .sort-column__button {
+      min-width: 32px;
+      min-height: 44px;
+    }
+
+    tbody tr {
+      position: relative;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: 14px;
+      background: var(--theme-elevation-50);
+    }
+
+    td {
+      display: grid;
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: 12px;
+      min-width: 0;
+      max-width: none;
+      width: auto;
+      padding: 0;
+      overflow-wrap: anywhere;
+
+      &::before {
+        content: var(--phone-label, '');
+        color: var(--theme-elevation-600);
+      }
+    }
+
+    // Nothing to say, so no line for it (such as "Checked in at" on an unused ticket).
+    td:empty {
+      display: none;
+    }
+
+    // The first column names the record, so it heads the card, and tapping anywhere on the card
+    // opens it. Links in the other cells sit above that and still work.
+    td:first-child:not(.cell-_select, .cell-_dragHandle),
+    .cell-_select + td,
+    .cell-_dragHandle + td:not(.cell-_select) {
+      position: static;
+      display: block;
+      padding-right: 40px;
+      font-size: 1.15rem;
+      font-weight: 600;
+
+      &::before {
+        content: none;
+      }
+
+      > a::after,
+      > button::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+    }
+
+    td:not(.cell-_select, .cell-_dragHandle) {
+      z-index: auto;
+
+      a,
+      button {
+        z-index: 1;
+      }
+    }
+
+    .cell-_select {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 2;
+      display: block;
+      padding: 14px;
+
+      &::before {
+        content: none;
+      }
+    }
+
+    .cell-_dragHandle {
+      position: absolute;
+      top: 0;
+      right: 40px;
+      z-index: 2;
+      display: block;
+      width: 44px;
+      padding: 14px;
+      touch-action: none;
+
+      &::before {
+        content: none;
+      }
+
+      ~ td {
+        padding-right: 40px;
+      }
+    }
+  }
+
+  // Payload keeps this bar over the bottom of the list even with nothing ticked.
+  .collection-list__list-selection {
+    left: 0;
+    padding-inline: var(--gutter-h);
+    border-top: 1px solid var(--theme-elevation-150);
+
+    &:not(:has(.list-selection)) {
+      display: none;
+    }
+
+    .list-selection,
+    .list-selection__actions {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+
+  // Tables of linked records inside a form keep the columns that tell rows apart. The rest is one
+  // tap away in the record itself.
+  .relationship-table .sort-column__buttons {
+    display: none;
+  }
+
+  #field-money {
+    #heading-type,
+    .cell-type,
+    #heading-description,
+    .cell-description {
+      display: none;
+    }
+  }
+
+  #field-guests {
+    #heading-note,
+    .cell-note {
+      display: none;
+    }
+  }
+
+  // Version history: the internal version number is no use here, and pushes the rest off screen.
+  .versions {
+    #heading-id,
+    .cell-id {
+      display: none;
+    }
+
+    .table th,
+    .table td {
+      min-width: 0;
+    }
+  }
+
+  // ---- Forms ----
+
+  // The API tab is for developers, and leaves no room for the others.
+  .doc-tab[href$='/api'] {
+    display: none;
+  }
+
+  .doc-controls__meta {
+    font-size: 12px;
+  }
+
+  // Status and last saved fit on one line; when it was created is on the desktop view.
+  .doc-controls__meta .doc-controls__value-wrap:last-child:not(:first-child) {
+    display: none;
+  }
+
+  // ---- Home ----
+
+  .cirque-home {
+    gap: 28px;
+
+    &__hello {
+      font-size: 32px;
+    }
+
+    &__actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    &__action {
+      min-height: 0;
+      padding: 14px;
+
+      &--primary {
+        grid-column: 1 / -1;
+      }
+
+      // No half-empty last row.
+      &:last-child:nth-child(even) {
+        grid-column: 1 / -1;
+      }
+
+      strong {
+        font-size: 16px;
+      }
+    }
+
+    &__needs li {
+      row-gap: 0;
+      padding-bottom: 6px;
+    }
+
+    &__needs a,
+    &__row-head a {
+      padding-block: 12px;
+    }
+
+    // Coming up: date on the left, everything else stacked beside it.
+    &__table-wrap {
+      overflow: visible;
+    }
+
+    &__table {
+      min-width: 0;
+
+      &,
+      tbody {
+        display: block;
+      }
+
+      colgroup {
+        display: none;
+      }
+
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      tr {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 4px 12px;
+        padding: 14px 16px;
+      }
+
+      tr + tr {
+        border-top: 1px solid var(--theme-elevation-150);
+      }
+
+      td {
+        grid-column: 2;
+        padding: 0;
+        border: 0;
+
+        &:first-child {
+          grid-column: 1;
+          grid-row: 1 / span 6;
+        }
+      }
+    }
+
+    &__title {
+      display: block;
+      padding-block: 4px;
+    }
+
+    &__stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    &__stat p + p {
+      font-size: 24px;
+    }
+  }
+
+  // ---- Overview tabs ----
+
+  .cirque-overview {
+    padding-top: 16px;
+  }
+
+  .cirque-card h2 {
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+  }
+
+  .cirque-card__head a {
+    flex: none;
+  }
+
+  .cirque-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cirque-stat {
+    padding: 14px;
+  }
+
+  .cirque-table {
+    th {
+      letter-spacing: 0.04em;
+    }
+
+    th,
+    td {
+      padding-right: 8px;
+
+      &:last-child {
+        padding-right: 0;
+      }
+    }
+
+    .cirque-chip {
+      padding-inline: 7px;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  // Name and price on top, how many sold below.
+  .cirque-tiers li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+
+    > :nth-child(2),
+    > :nth-child(5) {
+      text-align: right;
+    }
+
+    > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  // ---- Add an event ----
+
+  // The step takes focus so screen readers announce it; a ring round the whole screen is no help.
+  .cirque-wizard__step:focus {
+    outline: none;
+  }
+}

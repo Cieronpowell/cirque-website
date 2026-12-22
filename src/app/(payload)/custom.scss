@@ -1,3 +1,5 @@
+@use 'sass:meta';
+
 // The admin has its own layout, so it loads the site's fonts itself.
 @import url('https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Rye&display=swap');
 
@@ -494,7 +496,10 @@ html[data-theme='dark'] {
 }
 
 button.cirque-button {
-  border: 0;
+  &:not(.cirque-button--ghost) {
+    border: 0;
+  }
+
   font: inherit;
   cursor: pointer;
   min-height: 44px;
@@ -1604,3 +1609,6 @@ button.cirque-button {
     gap: 6px;
   }
 }
+
+// Last, so the phone layout wins over everything above.
+@include meta.load-css('phone');
