@@ -194,7 +194,7 @@ export function Scanner({ events, defaultEventId }: { events: EventOption[]; def
             data-result={result.result}
             className={`fixed inset-0 z-50 flex flex-col gap-6 overflow-y-auto p-6 pb-10 text-center ${style.box}`}
           >
-            <div className="my-auto grid gap-2 break-words">
+            <div className="my-auto grid grid-cols-[minmax(0,1fr)] gap-2 break-words">
               <div aria-hidden="true" className="text-8xl font-black leading-none">
                 {style.symbol}
               </div>
