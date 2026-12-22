@@ -87,6 +87,19 @@ describe('Contacts book', () => {
     expect(edited.kind).toBe('supplier')
   })
 
+  it('works out the type when an unlinked contact gets its first link, but leaves a chosen Other alone', async () => {
+    const venue = await payload.create({ collection: 'venues', data: { name: `Later ${tag}` } })
+    const late = await payload.create({ collection: 'contacts', data: { name: `Late ${tag}` } })
+    expect(late.kind).toBe('other')
+    // The admin form sends the stored type back with every save.
+    const linked = await payload.update({ collection: 'contacts', id: late.id, data: { kind: 'other', venues: [venue.id] } })
+    expect(linked.kind).toBe('venue')
+
+    await payload.update({ collection: 'contacts', id: late.id, data: { kind: 'other' } })
+    const again = await payload.update({ collection: 'contacts', id: late.id, data: { kind: 'other', phone: '604-555-0122' } })
+    expect(again.kind).toBe('other')
+  })
+
   it('rejects a website that is not a web address', async () => {
     await expect(
       payload.create({ collection: 'contacts', data: { name: `Bad ${tag}`, website: 'javascript:alert(1)' } }),

@@ -31,7 +31,10 @@ export const Contacts: CollectionConfig = {
       ({ data, originalDoc }) => {
         if (!data) return data
         const kind = data.kind === undefined ? originalDoc?.kind : data.kind
-        return kind ? data : { ...data, kind: kindFromLinks({ ...originalDoc, ...data }) }
+        // Saved with no links, so it became Other: pick again once it gets its first link. Someone
+        // who chose Other for a contact that already has links keeps it.
+        const firstLinks = kind === 'other' && originalDoc?.kind === 'other' && kindFromLinks(originalDoc) === 'other'
+        return kind && !firstLinks ? data : { ...data, kind: kindFromLinks({ ...originalDoc, ...data }) }
       },
     ],
   },
