@@ -38,7 +38,7 @@ export async function AccountingView({ initPageResult, params, searchParams }: A
         <main>
           <h1 style={{ margin: '24px 0 8px' }}>Accounts</h1>
           <p style={{ marginBottom: 16, maxWidth: 760 }}>
-            Online ticket sales are counted automatically. Add artist fees, venue costs, door takings and other items under Money → Income
+            Online ticket and merch sales are counted automatically. Add artist fees, venue costs, door takings and other items under Money → Income
             and expenses. Profit leaves out GST, which is shown separately. Amounts are CAD.
           </p>
 
@@ -61,6 +61,7 @@ export async function AccountingView({ initPageResult, params, searchParams }: A
 
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 16 }} data-testid="accounting-summary">
             <Stat label="Ticket sales" value={formatCents(report.totals.ticketSales)} />
+            <Stat label="Merch sales" value={formatCents(report.totals.merchSales)} />
             <Stat label="Square fees" value={formatCents(report.totals.squareFees)} />
             <Stat label="Expenses" value={formatCents(report.totals.expenses)} />
             <Stat label="Profit (ex GST)" value={formatCents(report.totals.profit)} />

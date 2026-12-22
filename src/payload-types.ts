@@ -75,6 +75,7 @@ export interface Config {
     'promo-codes': PromoCode;
     orders: Order;
     tickets: Ticket;
+    'merch-orders': MerchOrder;
     'ledger-entries': LedgerEntry;
     pages: Page;
     'team-members': TeamMember;
@@ -109,6 +110,7 @@ export interface Config {
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     tickets: TicketsSelect<false> | TicketsSelect<true>;
+    'merch-orders': MerchOrdersSelect<false> | MerchOrdersSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
@@ -128,10 +130,12 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'ticketing-settings': TicketingSetting;
+    'merch-settings': MerchSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
+    'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -641,6 +645,102 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Merch bought on the site. For a pickup list, filter by Pickup event and Handover. Only hand over orders whose status is Paid.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch-orders".
+ */
+export interface MerchOrder {
+  id: number;
+  orderNumber: string;
+  status: 'pending' | 'paid' | 'expired' | 'refunded';
+  handover: 'waiting' | 'done';
+  summary?: string | null;
+  buyerName: string;
+  buyerEmail: string;
+  delivery: 'pickup' | 'ship';
+  pickupEvent?: (number | null) | Event;
+  address?: {
+    line1?: string | null;
+    line2?: string | null;
+    city?: string | null;
+    province?: string | null;
+    postalCode?: string | null;
+  };
+  items?:
+    | {
+        product?: (number | null) | Merch;
+        name?: string | null;
+        size?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size') | null;
+        quantity?: number | null;
+        unitPrice?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  subtotal?: number | null;
+  shipping?: number | null;
+  gst?: number | null;
+  total?: number | null;
+  processingFee?: number | null;
+  refundedAmount?: number | null;
+  notes?: string | null;
+  square?: {
+    orderId?: string | null;
+    paymentId?: string | null;
+    receiptUrl?: string | null;
+  };
+  refund?: {
+    refundId?: string | null;
+    status?: string | null;
+    seenIds?: string | null;
+  };
+  ipHash?: string | null;
+  accessToken: string;
+  expiresAt?: string | null;
+  paidAt?: string | null;
+  refundedAt?: string | null;
+  emailSentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Products on the Merch page. Add a price and stock to sell one on the site. Orders are under Tickets & sales → Merch orders.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch".
+ */
+export interface Merch {
+  id: number;
+  name: string;
+  /**
+   * CAD
+   */
+  price?: number | null;
+  /**
+   * Untick to stop selling it and stamp it Sold out.
+   */
+  available?: boolean | null;
+  image?: (number | null) | Media;
+  description?: string | null;
+  /**
+   * One line per size. Enter the total for sale online, including any already sold online: the site takes sales off by itself. Got 10 more? Add 10. Sold some at a show? Take them off.
+   */
+  stock?:
+    | {
+        size: 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size';
+        /**
+         * Total for sale online
+         */
+        quantity: number;
+        id?: string | null;
+      }[]
+    | null;
+  sizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size')[] | null;
+  buyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -697,27 +797,6 @@ export interface TeamMember {
    */
   bio?: string | null;
   instagram?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Products shown on the Merch page. Link each one to where it can be bought.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "merch".
- */
-export interface Merch {
-  id: number;
-  name: string;
-  /**
-   * CAD
-   */
-  price?: number | null;
-  available?: boolean | null;
-  image?: (number | null) | Media;
-  description?: string | null;
-  sizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size')[] | null;
-  buyUrl?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -790,6 +869,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tickets';
         value: number | Ticket;
+      } | null)
+    | ({
+        relationTo: 'merch-orders';
+        value: number | MerchOrder;
       } | null)
     | ({
         relationTo: 'ledger-entries';
@@ -1071,6 +1154,68 @@ export interface TicketsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch-orders_select".
+ */
+export interface MerchOrdersSelect<T extends boolean = true> {
+  orderNumber?: T;
+  status?: T;
+  handover?: T;
+  summary?: T;
+  buyerName?: T;
+  buyerEmail?: T;
+  delivery?: T;
+  pickupEvent?: T;
+  address?:
+    | T
+    | {
+        line1?: T;
+        line2?: T;
+        city?: T;
+        province?: T;
+        postalCode?: T;
+      };
+  items?:
+    | T
+    | {
+        product?: T;
+        name?: T;
+        size?: T;
+        quantity?: T;
+        unitPrice?: T;
+        id?: T;
+      };
+  subtotal?: T;
+  shipping?: T;
+  gst?: T;
+  total?: T;
+  processingFee?: T;
+  refundedAmount?: T;
+  notes?: T;
+  square?:
+    | T
+    | {
+        orderId?: T;
+        paymentId?: T;
+        receiptUrl?: T;
+      };
+  refund?:
+    | T
+    | {
+        refundId?: T;
+        status?: T;
+        seenIds?: T;
+      };
+  ipHash?: T;
+  accessToken?: T;
+  expiresAt?: T;
+  paidAt?: T;
+  refundedAt?: T;
+  emailSentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ledger-entries_select".
  */
 export interface LedgerEntriesSelect<T extends boolean = true> {
@@ -1125,6 +1270,13 @@ export interface MerchSelect<T extends boolean = true> {
   available?: T;
   image?: T;
   description?: T;
+  stock?:
+    | T
+    | {
+        size?: T;
+        quantity?: T;
+        id?: T;
+      };
   sizes?: T;
   buyUrl?: T;
   updatedAt?: T;
@@ -1302,6 +1454,33 @@ export interface TicketingSetting {
   createdAt?: string | null;
 }
 /**
+ * GST, hold time and the support email come from Ticketing settings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch-settings".
+ */
+export interface MerchSetting {
+  id: number;
+  /**
+   * Where to collect at the event. Shown on the order page and in the email.
+   */
+  pickupNote?: string | null;
+  /**
+   * Shown at checkout (fans must tick to accept) and in the email.
+   */
+  policy?: string | null;
+  /**
+   * Off: pickup at an event only.
+   */
+  shippingEnabled?: boolean | null;
+  /**
+   * CAD, one flat price per order
+   */
+  shippingPrice?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1352,6 +1531,19 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
         number?: T;
       };
   refundPolicy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "merch-settings_select".
+ */
+export interface MerchSettingsSelect<T extends boolean = true> {
+  pickupNote?: T;
+  policy?: T;
+  shippingEnabled?: T;
+  shippingPrice?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

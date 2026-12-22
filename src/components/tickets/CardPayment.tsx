@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import { payTicketsAction } from '@/lib/ticketing/actions'
+import { payTicketsAction, type PayState } from '@/lib/ticketing/actions'
 import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
 
@@ -48,19 +48,27 @@ type Props = {
   buyer: { name: string; email: string }
   onStartAgain: (message?: string) => void
   onChangeTickets: () => void
+  /** Charges the card token. Tickets unless the merch checkout passes its own. */
+  pay?: (token: string, sourceId: string) => Promise<PayState>
+  /** Called once it's paid, before moving to the order page. */
+  onPaid?: () => void
+  labels?: CardLabels
 }
+
+export type CardLabels = { region: string; held: string; again: string; change: string }
+const TICKET_LABELS: CardLabels = { region: 'Pay for tickets', held: 'Tickets', again: 'Pick tickets again', change: 'Change tickets' }
 
 function secondsLeft(expiresAt: string) {
   return Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000))
 }
 
 /**
- * Step two of buying on the event page: the card form. With real Square, Square's own fields
+ * Step two of buying tickets or merch: the card form. With real Square, Square's own fields
  * (an iframe) collect the card and give us a one-time token, so card numbers never touch our
  * server. In test mode a plain field stands in for it.
  */
 export function CardPayment(props: Props) {
-  const { config } = props
+  const { config, pay: charge = payTicketsAction, labels = TICKET_LABELS } = props
   const [card, setCard] = useState<SquareCard | null>(null)
   const [loadError, setLoadError] = useState('')
   const [message, setMessage] = useState('')
@@ -127,8 +135,9 @@ export function CardPayment(props: Props) {
         }
         sourceId = result.token
       }
-      const res = await payTicketsAction(props.token, sourceId)
+      const res = await charge(props.token, sourceId)
       if (res.status === 'paid') {
+        props.onPaid?.()
         window.location.assign(res.redirectUrl)
         return
       }
@@ -142,7 +151,7 @@ export function CardPayment(props: Props) {
   }
 
   return (
-    <section className="space-y-4 px-7 py-5 md:px-8" aria-label="Pay for tickets">
+    <section className="space-y-4 px-7 py-5 md:px-8" aria-label={labels.region}>
       <h2 ref={heading} tabIndex={-1} className="rough font-display text-3xl text-circus">Payment</h2>
       <div className="flex justify-between text-sm">
         <span>Order {props.orderNumber}</span>
@@ -152,10 +161,10 @@ export function CardPayment(props: Props) {
       </div>
       <p className="text-xs text-sepia" data-testid="hold-timer">
         {left === null
-          ? 'Your tickets are held for a few minutes.'
+          ? `${labels.held} held for a few minutes.`
           : timeUp
             ? 'Your hold has run out.'
-            : `Tickets held for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+            : `${labels.held} held for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
       </p>
 
       {config.kind === 'fake' ? (
@@ -182,7 +191,7 @@ export function CardPayment(props: Props) {
 
       {timeUp ? (
         <button type="button" onClick={() => props.onStartAgain()} className="tracked w-full rounded-sm bg-circus px-6 py-4 font-bold text-cream hover:bg-flare">
-          Pick tickets again
+          {labels.again}
         </button>
       ) : (
         <button
@@ -195,7 +204,7 @@ export function CardPayment(props: Props) {
         </button>
       )}
       <button type="button" onClick={props.onChangeTickets} disabled={busy} className="tracked block w-full text-center text-xs text-sepia underline">
-        Change tickets
+        {labels.change}
       </button>
       <p className="text-center text-xs text-sepia">Secure payment by Square. Card details go straight to Square, never to Cirque.</p>
     </section>

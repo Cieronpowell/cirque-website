@@ -51,7 +51,7 @@ export const TicketingSettings: GlobalConfig = {
       type: 'group',
       label: 'GST',
       fields: [
-        { name: 'enabled', type: 'checkbox', defaultValue: false, label: 'Charge GST on tickets' },
+        { name: 'enabled', type: 'checkbox', defaultValue: false, label: 'Charge GST on tickets and merch' },
         {
           type: 'row',
           fields: [

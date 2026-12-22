@@ -18,6 +18,9 @@ export type OrderRow = {
   countRefund?: boolean
 }
 
+/** A merch order bought on the site. */
+export type MerchRow = Pick<OrderRow, 'status' | 'total' | 'gst' | 'processingFee' | 'refundedAmount' | 'countSale' | 'countRefund'>
+
 export type EntryRow = {
   type: 'income' | 'expense'
   amount: number
@@ -33,6 +36,8 @@ export type EventSummary = {
   ticketsSold: number
   /** All amounts in cents. */
   ticketSales: number
+  /** Merch sold on the site, with shipping. */
+  merchSales: number
   discounts: number
   bookingFees: number
   refunds: number
@@ -41,7 +46,7 @@ export type EventSummary = {
   otherIncome: number
   expenses: number
   gstPaid: number
-  /** Ticket sales and other income after refunds, Square fees and expenses, with GST taken out. */
+  /** Ticket sales, merch and other income after refunds, Square fees and expenses, with GST taken out. */
   profit: number
 }
 
@@ -55,6 +60,7 @@ function blank(eventId: string | null, title: string, date: string | null): Even
     orders: 0,
     ticketsSold: 0,
     ticketSales: 0,
+    merchSales: 0,
     discounts: 0,
     bookingFees: 0,
     refunds: 0,
@@ -67,8 +73,13 @@ function blank(eventId: string | null, title: string, date: string | null): Even
   }
 }
 
-/** Rolls orders and ledger entries up into one row per event plus a "General" row. */
-export function summarize(orders: OrderRow[], entries: EntryRow[], titles: Record<string, { title: string; date: string | null }>) {
+/** Rolls orders and ledger entries up into one row per event, plus "Merch (online)" and "General" rows. */
+export function summarize(
+  orders: OrderRow[],
+  entries: EntryRow[],
+  titles: Record<string, { title: string; date: string | null }>,
+  merch: MerchRow[] = [],
+) {
   const rows = new Map<string | null, EventSummary>()
   const row = (id: string | null) => {
     if (!rows.has(id)) {
@@ -96,6 +107,23 @@ export function summarize(orders: OrderRow[], entries: EntryRow[], titles: Recor
       if (o.status === 'refunded') r.gstCollected -= toCents(o.gst)
     }
   }
+  const merchSold = merch.filter((o) => o.status === 'paid' || o.status === 'refunded')
+  if (merchSold.length) {
+    const r = blank(null, 'Merch (online)', null)
+    rows.set('merch', r)
+    for (const o of merchSold) {
+      if (o.countSale !== false) {
+        r.orders += 1
+        r.merchSales += toCents(o.total)
+        r.gstCollected += toCents(o.gst)
+        r.squareFees += toCents(o.processingFee)
+      }
+      if (o.countRefund !== false && toCents(o.refundedAmount) > 0) {
+        r.refunds += toCents(o.refundedAmount)
+        if (o.status === 'refunded') r.gstCollected -= toCents(o.gst)
+      }
+    }
+  }
   for (const e of entries) {
     const r = row(keyOf(e.event))
     if (e.type === 'income') {
@@ -107,7 +135,7 @@ export function summarize(orders: OrderRow[], entries: EntryRow[], titles: Recor
     }
   }
   for (const r of rows.values()) {
-    r.profit = r.ticketSales - r.refunds + r.otherIncome - r.gstCollected - r.squareFees - (r.expenses - r.gstPaid)
+    r.profit = r.ticketSales + r.merchSales - r.refunds + r.otherIncome - r.gstCollected - r.squareFees - (r.expenses - r.gstPaid)
   }
 
   const list = [...rows.values()].sort((a, b) => {
@@ -195,17 +223,26 @@ export async function accountingReport(payload: Payload, range: { from?: string 
   const inRange = (iso: string | null | undefined) =>
     Boolean(iso) && (!start || new Date(iso!) >= start) && (!end || new Date(iso!) < end)
 
+  const soldOrRefunded: Where = { or: [{ and: between('paidAt') }, { and: between('refundedAt') }] }
   const orders = await payload.find({
     collection: 'orders',
     where: {
       and: [
         { status: { in: ['paid', 'comp', 'refunded'] } },
-        { or: [{ and: between('paidAt') }, { and: between('refundedAt') }] },
+        soldOrRefunded,
       ],
     },
     pagination: false,
     depth: 1,
     overrideAccess: true,
+  })
+  const merch = await payload.find({
+    collection: 'merch-orders',
+    where: { and: [{ status: { in: ['paid', 'refunded'] } }, soldOrRefunded] },
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    select: { status: true, total: true, gst: true, processingFee: true, refundedAmount: true, paidAt: true, refundedAt: true },
   })
   const entries = await payload.find({
     collection: 'ledger-entries',
@@ -225,16 +262,20 @@ export async function accountingReport(payload: Payload, range: { from?: string 
   orders.docs.forEach((o) => remember(o.event))
   entries.docs.forEach((e) => remember(e.event))
 
+  const counts = (o: { paidAt?: string | null; refundedAt?: string | null }) => ({
+    countSale: inRange(o.paidAt),
+    // Older refunds without a date count with the sale.
+    countRefund: o.refundedAt ? inRange(o.refundedAt) : inRange(o.paidAt),
+  })
   const orderRows: OrderRow[] = orders.docs.map((o) => ({
     ...o,
     event: o.event as OrderRow['event'],
     ticketCount: (o.items ?? []).reduce((n, i) => n + (i.quantity ?? 0), 0),
-    countSale: inRange(o.paidAt),
-    // Older refunds without a date count with the sale.
-    countRefund: o.refundedAt ? inRange(o.refundedAt) : inRange(o.paidAt),
+    ...counts(o),
   }))
+  const merchRows: MerchRow[] = merch.docs.map((o) => ({ ...o, ...counts(o) }))
   const entryRows: EntryRow[] = entries.docs.map((e) => ({ ...e, event: e.event as EntryRow['event'] }))
-  return { ...summarize(orderRows, entryRows, titles), from, to }
+  return { ...summarize(orderRows, entryRows, titles, merchRows), from, to }
 }
 
 const CSV_COLUMNS: Array<[keyof EventSummary, string]> = [
@@ -243,6 +284,7 @@ const CSV_COLUMNS: Array<[keyof EventSummary, string]> = [
   ['orders', 'Orders'],
   ['ticketsSold', 'Tickets sold'],
   ['ticketSales', 'Ticket sales'],
+  ['merchSales', 'Merch sales'],
   ['discounts', 'Discounts given'],
   ['bookingFees', 'Booking fees'],
   ['refunds', 'Refunds'],
@@ -253,7 +295,7 @@ const CSV_COLUMNS: Array<[keyof EventSummary, string]> = [
   ['gstPaid', 'GST paid'],
   ['profit', 'Profit (ex GST)'],
 ]
-const MONEY = new Set<keyof EventSummary>(['ticketSales', 'discounts', 'bookingFees', 'refunds', 'squareFees', 'otherIncome', 'expenses', 'gstCollected', 'gstPaid', 'profit'])
+const MONEY = new Set<keyof EventSummary>(['ticketSales', 'merchSales', 'discounts', 'bookingFees', 'refunds', 'squareFees', 'otherIncome', 'expenses', 'gstCollected', 'gstPaid', 'profit'])
 
 export const ACCOUNTING_COLUMNS = CSV_COLUMNS
 /** The event's date as a Whistler day: a 10pm show is already the next day in UTC. */

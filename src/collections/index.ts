@@ -5,6 +5,7 @@ import { Events } from './Events'
 import { Galleries } from './Galleries'
 import { Media } from './Media'
 import { Merch } from './Merch'
+import { MerchOrders } from './merch/MerchOrders'
 import { Pages } from './Pages'
 import { Subscribers } from './Subscribers'
 import { TeamMembers } from './TeamMembers'
@@ -26,6 +27,7 @@ export const collections: CollectionConfig[] = [
   PromoCodes,
   Orders,
   Tickets,
+  MerchOrders,
   LedgerEntries,
   Pages,
   TeamMembers,

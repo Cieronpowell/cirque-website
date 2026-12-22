@@ -58,7 +58,7 @@ describe('accountingCsv', () => {
     const lines = csv.trim().split('\n')
     expect(lines[0]).toMatch(/^Event,Date,Orders,Tickets sold,Ticket sales/)
     expect(lines[1]).toMatch(/^"'=Big Top",2027-02-19,1,2,0\.00/)
-    expect(lines[2]).toMatch(/^Night Circus,2027-01-15,3,3,109\.50,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
+    expect(lines[2]).toMatch(/^Night Circus,2027-01-15,3,3,109\.50,0\.00,3\.00,3\.00,26\.00,3\.99,400\.00,605\.00,1\.50,5\.00,-121\.99$/)
     expect(lines.at(-1)).toMatch(/^Total,/)
   })
 })
@@ -84,5 +84,25 @@ describe('Whistler report days', () => {
     expect(saleOnly.rows[0]).toMatchObject({ ticketSales: 3000, refunds: 0 })
     const refundOnly = summarize([{ ...o, countSale: false, countRefund: true }], [], {})
     expect(refundOnly.rows[0]).toMatchObject({ ticketSales: 0, refunds: 3000, orders: 0 })
+  })
+})
+
+describe('online merch', () => {
+  const merch = [
+    { status: 'paid', total: 84, gst: 4, processingFee: 2.65 },
+    { status: 'refunded', total: 40, gst: 0, processingFee: 1.42, refundedAmount: 40 },
+    { status: 'pending', total: 999 },
+  ]
+
+  it('gets a row of its own and counts towards profit', () => {
+    const report = summarize([], [], {}, merch)
+    expect(report.rows).toHaveLength(1)
+    expect(report.rows[0]).toMatchObject({ title: 'Merch (online)', orders: 2, merchSales: 12400, ticketSales: 0, refunds: 4000, gstCollected: 400, squareFees: 407 })
+    expect(report.totals.profit).toBe(12400 - 4000 - 400 - 407)
+    expect(accountingCsv(report).split('\n')[0]).toContain('Merch sales')
+  })
+
+  it('has no row when nothing was sold', () => {
+    expect(summarize([], [], {}, [{ status: 'expired', total: 10 }]).rows).toHaveLength(0)
   })
 })

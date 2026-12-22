@@ -224,7 +224,7 @@ export async function seedSampleData(payload: Payload, { now = new Date(), log =
   for (const m of data.merch) {
     const exists = await payload.count({ collection: 'merch', where: { name: { equals: m.name } }, ...opts })
     if (exists.totalDocs) continue
-    await payload.create({ collection: 'merch', data: { ...m, sizes: [...m.sizes], image: media.get(m.image) }, ...opts })
+    await payload.create({ collection: 'merch', data: { ...m, sizes: [...m.sizes], stock: [...m.stock], image: media.get(m.image) }, ...opts })
   }
 
   log(`Adding ${data.subscribers.length} newsletter signups`)

@@ -14,6 +14,7 @@ import { computeTotals, type PriceLine } from './pricing'
 import { checkPromo, normalizePromoCode } from './promo'
 import { getTicketingSettings } from './settings'
 import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
+import { applyMerchPayment, applyMerchRefund } from '../merch/service'
 import { placeOf } from '../venues'
 
 export { getTicketingSettings, hashIp }
@@ -739,10 +740,13 @@ export async function handleSquareWebhook(
   }
   const refund = event.data?.object?.refund
   if (event.type?.startsWith('refund.') && refund) {
-    return { status: 200, reason: await applySquareRefund(deps, refund) }
+    return { status: 200, reason: (await applyMerchRefund(deps, refund)) ?? (await applySquareRefund(deps, refund)) }
   }
   const payment = event.data?.object?.payment
   if (!event.type?.startsWith('payment.') || !payment) return { status: 200, reason: 'ignored' }
+  // Tickets and merch share one Square account, so either could be paid for here.
+  const merch = await applyMerchPayment(deps, payment)
+  if (merch) return { status: 200, reason: merch }
   const res = await applySquarePayment(deps, payment)
   return { status: 200, reason: res.reason }
 }
