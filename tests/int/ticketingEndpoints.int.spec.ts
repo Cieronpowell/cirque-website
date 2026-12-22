@@ -7,7 +7,7 @@ import config from '@/payload.config'
 import type { User } from '@/payload-types'
 import { ticketingEndpoints } from '@/lib/ticketing/endpoints'
 import type { DoorTicket } from '@/lib/ticketing/doorSearch'
-import { completeOrder, orderTickets, startCheckout } from '@/lib/ticketing/service'
+import { completeOrder, orderTickets, releaseOrder, startCheckout } from '@/lib/ticketing/service'
 
 let payload: Payload
 let staff: User
@@ -126,6 +126,20 @@ describe('ticketing endpoints', () => {
     expect(await letIn(event.id)).toMatchObject({ result: 'ok' })
     expect(await letIn(event.id)).toMatchObject({ result: 'already' })
     expect((await find('bo')).body.tickets[0].status).toBe('checked-in')
+  })
+
+  it('shows a refunded ticket as void, but not the leftovers of an abandoned checkout', async () => {
+    const { event, order, tickets } = await paidOrder()
+    const tier = (await payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } } })).docs[0]
+    const deps = { payload, square: null, mode: 'fake' as const, siteUrl: 'http://localhost:3000' }
+    const res = await startCheckout(deps, { eventId: event.id, quantities: { [tier.id]: 2 }, name: 'Bo', email: `${tag}@example.com`, acceptPolicy: true })
+    if (!res.ok) throw new Error(res.error)
+    const abandoned = (await payload.find({ collection: 'orders', where: { orderNumber: { equals: res.orderNumber } } })).docs[0]
+    await releaseOrder(payload, abandoned.id)
+    await endpoint('/orders-admin/:id/refund').handler(req({ user: staff, body: { reason: 'Storm' }, params: { id: String(order.id) } }))
+
+    const found = await endpoint('/door/search').handler(req({ user: staff, body: { query: 'bo', eventId: event.id } }))
+    expect(await found.json()).toMatchObject({ tickets: [{ id: String(tickets[0].id), status: 'void' }] })
   })
 
   it('leaves unpaid tickets out of the name search', async () => {
