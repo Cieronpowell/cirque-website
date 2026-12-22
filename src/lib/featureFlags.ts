@@ -19,6 +19,11 @@ export const FEATURES = {
     description:
       'Door staff can look someone up by name, email or order number and let them in without their QR code. Staff see names and part of each email.',
   },
+  contacts: {
+    label: 'Contacts book',
+    description:
+      'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES

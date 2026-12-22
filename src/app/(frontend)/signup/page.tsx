@@ -18,8 +18,10 @@ export default async function SignupPage() {
             <span>Admit one</span>
             <StarIcon aria-hidden className="h-5 w-5" />
           </p>
-          <h2 className="mb-6 mt-5 font-display text-3xl leading-tight">{settings.newsletter.heading}</h2>
-          <NewsletterForm source="signup-page" withName />
+          {settings.newsletter.heading && <h2 className="mt-5 font-display text-3xl leading-tight">{settings.newsletter.heading}</h2>}
+          <div className="mt-6">
+            <NewsletterForm source="signup-page" withName />
+          </div>
         </div>
         <div className="mt-10 flex flex-col items-center gap-3">
           <p className="tracked text-xs text-dust">Follow along</p>

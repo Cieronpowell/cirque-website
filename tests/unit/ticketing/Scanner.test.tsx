@@ -82,6 +82,7 @@ describe('Scanner', () => {
 
   it.each([
     ['logged out', () => answer(401, { error: 'Log in again.' }), 'log in again'],
+    ['the lookup was switched off', () => answer(404, { error: 'x' }), 'switched off'],
     ['a server problem', () => answer(500, { error: 'x' }), 'Something went wrong'],
     ['no connection', () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))), 'No connection'],
   ])("never calls a good ticket invalid when it couldn't be checked: %s", async (_, setUp, message) => {
@@ -179,7 +180,7 @@ describe('Scanner', () => {
   it('has no name lookup while that feature is off', () => {
     render(<Scanner events={events} />)
     expect(screen.queryByRole('region', { name: 'Find a ticket' })).toBeNull()
-    expect(screen.getByText(/Find them in the admin/)).toBeTruthy()
+    expect(screen.getByText(/An admin can search their name/)).toBeTruthy()
   })
 
   it('lets someone in from the name lookup', async () => {

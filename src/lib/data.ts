@@ -4,7 +4,6 @@ import { cache } from 'react'
 
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
-import { defaultCategories, defaultSocials } from './defaults'
 import { photoContexts, sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
@@ -21,19 +20,16 @@ const stubJoins = () => ({ ticketTiers: { limit: 1 }, gallery: false, money: fal
 export const getSiteSettings = cache(async () => {
   const payload = await getClient()
   const s = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
+  // Exactly what Site settings shows in the admin, blanks included. Its starting values are field defaults.
   return {
     ...s,
-    tagline: s.tagline || 'Music ✶ Events ✶ Promotions ✶ Whistler',
-    categories: s.categories?.length ? s.categories : defaultCategories,
-    newsletter: {
-      heading: s.newsletter?.heading || 'Stay in the loop',
-      subheading: s.newsletter?.subheading || 'Events, lineups, promos & more',
-    },
+    categories: s.categories ?? [],
+    newsletter: { heading: s.newsletter?.heading ?? '', subheading: s.newsletter?.subheading ?? '' },
     socials: {
-      instagram: s.socials?.instagram || defaultSocials.instagram,
-      soundcloud: s.socials?.soundcloud || defaultSocials.soundcloud,
-      spotify: s.socials?.spotify || defaultSocials.spotify,
-      youtube: s.socials?.youtube || defaultSocials.youtube,
+      instagram: s.socials?.instagram ?? '',
+      soundcloud: s.socials?.soundcloud ?? '',
+      spotify: s.socials?.spotify ?? '',
+      youtube: s.socials?.youtube ?? '',
     },
   }
 })
@@ -128,6 +124,7 @@ export async function getTeamMembers() {
   const payload = await getClient()
   const res = await payload.find({
     collection: 'team-members',
+    joins: false,
     sort: '_order',
     limit: 100,
     depth: 1,
