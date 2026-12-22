@@ -182,6 +182,16 @@ test.describe('Admin on a phone', () => {
     })
   }
 
+  test('the menu button stays in reach on a tablet too', async () => {
+    await page.setViewportSize({ width: 820, height: 600 })
+    await page.goto(`/admin/collections/events/${tieredId}`)
+    await expect(page.locator('#field-title')).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 400))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    await openMenu()
+    await page.setViewportSize({ width: 390, height: 844 })
+  })
+
   test('the menu button stays in reach down a long page, and closing the menu keeps your place', async () => {
     await page.goto(`/admin/collections/events/${tieredId}`)
     await expect(page.locator('#field-title')).toBeVisible()

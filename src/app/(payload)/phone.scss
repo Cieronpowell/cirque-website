@@ -164,6 +164,7 @@
     text-decoration: none;
 
     &::after {
+      content: 'Log out'; // for browsers that don't know the "/ ''" form, which keeps it unspoken
       content: 'Log out' / '';
     }
   }
@@ -244,6 +245,7 @@
   // ---- Page header ----
 
   // Stays at the top, so the menu button is there however far down a long list you are.
+  // Wider than this Payload uses a separate menu button that already stays put.
   .app-header {
     position: sticky;
     top: 0;
