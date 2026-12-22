@@ -47,6 +47,7 @@ export async function cleanupTickets() {
   for (const e of docs) {
     await payload.delete({ collection: 'tickets', where: { event: { equals: e.id } }, overrideAccess: true })
     await payload.delete({ collection: 'orders', where: { event: { equals: e.id } }, overrideAccess: true })
+    await payload.delete({ collection: 'guests', where: { event: { equals: e.id } } })
     await payload.delete({ collection: 'ticket-tiers', where: { event: { equals: e.id } } })
     await payload.delete({ collection: 'ledger-entries', where: { event: { equals: e.id } } })
     await payload.delete({ collection: 'events', id: e.id })

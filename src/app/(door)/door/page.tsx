@@ -5,6 +5,7 @@ import { DoorLogin, DoorLogout } from '@/components/tickets/DoorLogin'
 import { Scanner } from '@/components/tickets/Scanner'
 import { StayLoggedIn } from '@/components/tickets/StayLoggedIn'
 import { getClient } from '@/lib/data'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { formatEventDateTime } from '@/lib/format'
 import { pickDoorEvent } from '@/lib/ticketing/door'
 
@@ -40,6 +41,8 @@ export default async function DoorPage() {
     overrideAccess: true,
   })
   const tonight = pickDoorEvent(docs)
+  const lookup = await isFeatureOn(payload, 'doorLookup')
+  const guestList = await isFeatureOn(payload, 'guestList')
 
   return (
     <div className="mx-auto max-w-xl px-4 pb-16 pt-4">
@@ -50,6 +53,8 @@ export default async function DoorPage() {
       </header>
       <StayLoggedIn />
       <Scanner
+        lookup={lookup}
+        guestList={guestList}
         events={docs.map((e) => ({ id: String(e.id), label: `${e.title} · ${formatEventDateTime(e.date)}` }))}
         defaultEventId={tonight ? String(tonight.id) : undefined}
       />

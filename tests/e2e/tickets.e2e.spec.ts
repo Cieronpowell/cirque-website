@@ -21,6 +21,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.setExtraHTTPHeaders({ 'cf-connecting-ip': `10.${part()}.${part()}.${part()}` })
   })
   test.afterAll(async () => {
+    await switchFeatures([])
     await cleanupTickets()
     await cleanupTestUser()
   })
@@ -168,7 +169,31 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await expect(form.getByLabel('Name')).toHaveValue('E2E Fan')
   })
 
+  test('an admin pastes a guest list on the event', async ({ browser }) => {
+    await switchFeatures([])
+    const page: Page = await (await browser.newContext()).newPage()
+    await login({ page, user: testUser })
+    const { docs } = await (await page.request.get(`/api/events?where[slug][equals]=${TICKET_EVENT_SLUG}`)).json()
+    await page.goto(`/admin/collections/events/${docs[0].id}`)
+    const openTickets = () => page.getByRole('button', { name: 'Tickets', exact: true }).click()
+    await openTickets()
+    await expect(page.getByLabel(/^Ticket link/)).toBeVisible()
+    await expect(page.getByLabel('Add guests')).toHaveCount(0)
+    await expect(page.locator('#field-guests')).toHaveCount(0)
+
+    // Switched on, it shows on the next visit.
+    await switchFeatures(['guestList'])
+    await page.reload()
+    await openTickets()
+    await page.getByLabel('Add guests').fill('E2E Solo\nE2E Group +2, with DJ Nova')
+    await page.getByRole('button', { name: 'Add to guest list' }).click()
+    await expect(page.getByText('Added 2 guests.')).toBeVisible()
+    await page.goto(`/admin/collections/events/${docs[0].id}/overview`)
+    await expect(page.getByTestId('event-guests')).toContainText('0 of 4 in')
+  })
+
   test('door staff log in on /door and scan a ticket once', async ({ page }) => {
+    await switchFeatures([])
     await page.goto('/door')
     // The door page is plain: no site navigation or footer, black background.
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
@@ -195,14 +220,52 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
     await expect(page.getByTestId('scan-result')).toContainText('E2E Fan')
+    // The green screen clears itself, ready for the next person.
+    await expect(page.getByTestId('scan-result')).toHaveCount(0)
 
     await page.getByLabel('Ticket code').fill(codes[0])
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'already')
+    await page.getByRole('button', { name: 'Next' }).click()
 
     await page.getByLabel('Ticket code').fill('ZZZZZZZZZZZZZZZZZZZZ')
     await page.getByRole('button', { name: 'Check' }).click()
     await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'invalid')
+    await page.getByRole('button', { name: 'Next' }).click()
+
+    // Someone without their QR code is found by email and let in from the list.
+    const lookup = page.getByRole('region', { name: 'Find a ticket' })
+    await expect(lookup).toHaveCount(0)
+    await switchFeatures(['doorLookup'])
+    await page.reload()
+    await lookup.getByRole('searchbox').fill('e2e-fan@example')
+    await lookup.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(lookup.getByText('Already in')).toHaveCount(1)
+    await expect(lookup.getByText('e2e-fan@example.com')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+    await lookup.getByRole('button', { name: /^Let in E2E Fan/ }).first().click()
+    await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(lookup.getByText('Already in')).toHaveCount(2)
+
+    // With only the guest list on, the search finds guests but no tickets, and a group can come in bit by bit.
+    await switchFeatures(['guestList'])
+    await page.reload()
+    await lookup.getByRole('searchbox').fill('e2e fan')
+    await lookup.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(lookup.getByText(/No guests found/)).toBeVisible()
+    await lookup.getByRole('searchbox').fill('e2e group')
+    await lookup.getByRole('button', { name: 'Find', exact: true }).click()
+    await expect(lookup.getByText('with DJ Nova')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+    await lookup.getByRole('button', { name: 'Let in 1 for E2E Group' }).click()
+    await expect(page.getByTestId('scan-result')).toContainText('1 of 3 in')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await lookup.getByRole('button', { name: 'Let in all 2 for E2E Group' }).click()
+    await expect(page.getByTestId('scan-result')).toHaveAttribute('data-result', 'ok')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(lookup.getByText('Already in')).toHaveCount(1)
+    await switchFeatures([])
 
     // Door staff can't get into the admin or the accounts.
     await page.goto('/admin')
@@ -283,10 +346,12 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
   })
 
   test('orders, tickets and accounts are private', async ({ request }) => {
-    for (const path of ['/api/orders', '/api/tickets', '/api/promo-codes', '/api/ledger-entries']) {
+    for (const path of ['/api/orders', '/api/tickets', '/api/guests', '/api/promo-codes', '/api/ledger-entries']) {
       expect((await request.get(path)).status(), path).toBe(403)
     }
     expect((await request.get('/api/accounting/export.csv')).status()).toBe(401)
+    expect((await request.post('/api/door/search', { data: { query: 'fan', eventId: 1 } })).status()).toBe(401)
+    expect((await request.post('/api/door/guest-check-in', { data: { guestId: 1, eventId: 1 } })).status()).toBe(401)
     expect((await request.post('/api/door/check-in', { data: { code: codes[0] } })).status()).toBe(401)
   })
 })

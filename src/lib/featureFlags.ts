@@ -10,6 +10,20 @@ export const FEATURES = {
     description:
       'Fans on an iPhone can add their tickets to Apple Wallet. Also needs the Apple certificate to be set up.',
   },
+  guestList: {
+    label: 'Guest list',
+    description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
+  },
+  doorLookup: {
+    label: 'Find tickets by name at the door',
+    description:
+      'Door staff can look someone up by name, email or order number and let them in without their QR code. Staff see names and part of each email.',
+  },
+  contacts: {
+    label: 'Contacts book',
+    description:
+      'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES

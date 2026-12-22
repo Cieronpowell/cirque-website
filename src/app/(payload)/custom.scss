@@ -396,7 +396,8 @@ html[data-theme='dark'] {
     margin-bottom: 8px;
   }
 
-  input {
+  input,
+  textarea {
     min-height: 46px;
     padding: 10px 14px;
     border-radius: 10px;
@@ -435,6 +436,21 @@ html[data-theme='dark'] {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.cirque-add-guests {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin-bottom: 24px;
+
+  textarea {
+    resize: vertical;
+  }
+
+  p {
+    margin: 0;
+  }
 }
 
 .cirque-pills {
@@ -1275,6 +1291,11 @@ button.cirque-button {
   }
 }
 
+// Guests are listed by name; the columns shown are the ones that matter.
+#field-guests .relationship-table__toggle-columns {
+  display: none;
+}
+
 // An event has a handful of tiers, always in selling order: no sorting or column picking needed.
 #field-ticketTiers {
   .sort-column__buttons,
@@ -1389,4 +1410,59 @@ button.cirque-button {
       opacity: 0.5;
     }
   }
+}
+
+// Contacts book: type filters above the table, links in its cells, and the card on Overview tabs.
+.cirque-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  &__link {
+    padding: 6px 14px;
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 999px;
+    color: var(--theme-text);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--theme-elevation-100);
+    }
+
+    &[aria-current] {
+      background: var(--cirque-red);
+      border-color: var(--cirque-red);
+      color: #fff;
+    }
+  }
+}
+
+.cirque-related,
+.cirque-contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cirque-contacts {
+  gap: 14px;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cirque-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
 }

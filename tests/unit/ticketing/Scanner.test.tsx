@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import jsQR from 'jsqr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Scanner } from '@/components/tickets/Scanner'
 
 vi.mock('jsqr', () => ({ default: vi.fn() }))
+const readQr = vi.mocked(jsQR)
 
 const events = [
   { id: '1', label: 'Night one' },
@@ -21,6 +23,8 @@ async function checkCode(code: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
+  readQr.mockReset()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   Reflect.deleteProperty(navigator, 'mediaDevices')
@@ -78,6 +82,7 @@ describe('Scanner', () => {
 
   it.each([
     ['logged out', () => answer(401, { error: 'Log in again.' }), 'log in again'],
+    ['the lookup was switched off', () => answer(404, { error: 'x' }), 'switched off'],
     ['a server problem', () => answer(500, { error: 'x' }), 'Something went wrong'],
     ['no connection', () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))), 'No connection'],
   ])("never calls a good ticket invalid when it couldn't be checked: %s", async (_, setUp, message) => {
@@ -96,6 +101,103 @@ describe('Scanner', () => {
     const region = screen.getByRole('status')
     const box = await checkCode('ABC')
     expect(region.contains(box)).toBe(true)
+  })
+
+  it('clears "Let in" by itself, ready for the next ticket', async () => {
+    answer(200, { result: 'ok', message: 'Sam Fan' })
+    render(<Scanner events={events} />)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await checkCode('ABC')
+    // Let the effect that starts the countdown run first.
+    await act(async () => {})
+    act(() => void vi.advanceTimersByTime(2000))
+    expect(screen.getByTestId('scan-result')).toBeTruthy()
+    act(() => void vi.advanceTimersByTime(1100))
+    expect(screen.queryByTestId('scan-result')).toBeNull()
+  })
+
+  it.each(['already', 'invalid'])('keeps "%s" up until someone taps', async (state) => {
+    answer(200, { result: state, message: 'Sam Fan' })
+    render(<Scanner events={events} />)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await checkCode('ABC')
+    act(() => void vi.advanceTimersByTime(60_000))
+    expect(screen.getByTestId('scan-result')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.queryByTestId('scan-result')).toBeNull()
+  })
+
+  it('scans one ticket after another, and never the same one twice while it is held up', async () => {
+    // Drive the camera loop by hand: `frame()` is one look through the camera.
+    let now = 1_000_000
+    let loop: FrameRequestCallback = () => {}
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => ((loop = cb), 1))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const frame = (code: string, after = 200) =>
+      act(async () => {
+        now += after
+        readQr.mockReturnValue({ data: code } as ReturnType<typeof jsQR>)
+        loop(now)
+      })
+    vi.spyOn(HTMLVideoElement.prototype, 'readyState', 'get').mockReturnValue(4)
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: () => {},
+      getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
+    } as never)
+    stubCamera(async () => ({ getTracks: () => [] }))
+    answer(200, { result: 'ok', message: 'Sam Fan' })
+    const sent = () => vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(init!.body as string).code)
+    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Scan next ticket' }))
+
+    render(<Scanner events={events} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start camera' }))
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled())
+
+    await frame('ONE')
+    await screen.findByTestId('scan-result')
+    // Nothing is scanned behind the result.
+    await frame('TWO')
+    expect(sent()).toEqual(['ONE'])
+
+    // Still holding up the first ticket long after it was scanned.
+    now += 20_000
+    next()
+    await frame('ONE')
+    expect(sent()).toEqual(['ONE'])
+
+    await frame('TWO')
+    await screen.findByTestId('scan-result')
+    expect(sent()).toEqual(['ONE', 'TWO'])
+
+    // Brought back later, the first ticket is checked again.
+    next()
+    await frame('ONE', 5000)
+    expect(sent()).toEqual(['ONE', 'TWO', 'ONE'])
+  })
+
+  it('has no name lookup while that feature is off', () => {
+    render(<Scanner events={events} />)
+    expect(screen.queryByRole('region', { name: 'Find a ticket' })).toBeNull()
+    expect(screen.getByText(/An admin can search their name/)).toBeTruthy()
+  })
+
+  it('lets someone in from the name lookup', async () => {
+    const ticket = { id: '7', name: 'Sam Fan', email: 's•••@example.com', tier: 'GA', status: 'valid' }
+    const mock = vi.fn(async (url: string, _init: RequestInit) => {
+      const body = url === '/api/door/search' ? { tickets: [ticket], more: false } : { result: 'ok', message: 'Welcome! Sam Fan' }
+      return { ok: true, status: 200, json: async () => body }
+    })
+    vi.stubGlobal('fetch', mock)
+    render(<Scanner events={events} defaultEventId="2" lookup />)
+    fireEvent.change(screen.getByLabelText(/Find them by name or email/), { target: { value: 'sam' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Let in Sam Fan, GA' }))
+    expect((await screen.findByTestId('scan-result')).dataset.result).toBe('ok')
+    expect(JSON.parse(mock.mock.calls[1][1].body as string)).toEqual({ ticketId: '7', eventId: '2' })
+    // The list shows they're in, so nobody lets them in twice.
+    expect(await screen.findByText('Already in')).toBeTruthy()
   })
 
   it('lets go of the camera in the background and opens it again on return', async () => {

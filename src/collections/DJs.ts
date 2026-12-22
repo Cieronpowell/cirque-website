@@ -4,6 +4,7 @@ import { GROUPS } from '../lib/admin/groups'
 import { adminOnly } from '../lib/ticketing/access'
 
 import { DJ_LINKS } from '../lib/djs'
+import { contactsJoin } from '../lib/admin/contactsField'
 import { slugField } from '../lib/slugField'
 import { validateUrl } from '../lib/validators'
 
@@ -65,6 +66,7 @@ export const DJs: CollectionConfig = {
         validate: validateUrl,
       })),
     },
+    contactsJoin('djs'),
     {
       name: 'events',
       type: 'join',
