@@ -32,7 +32,10 @@ async function toWebp(images: ImagesBinding, data: Uint8Array, limit: { width: n
   return Buffer.from(await new Response(result.image()).arrayBuffer())
 }
 
-/** Camera details (EXIF or XMP), which can say where a photo was taken, as JPEG, HEIC, PNG and WebP files mark them. */
+/**
+ * Camera details (EXIF or XMP), which can say where a photo was taken, as JPEG, HEIC, PNG and WebP files mark them.
+ * A mark can also turn up by chance in the picture data. That's harmless: the photo is just re-encoded.
+ */
 const METADATA_MARKS = ['Exif\0\0', 'eXIf', 'EXIF', 'ns.adobe.com/xap']
 export const hasMetadata = (data: Buffer) => METADATA_MARKS.some((mark) => data.includes(mark))
 
