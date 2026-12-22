@@ -10,7 +10,7 @@ Merch is sold the same way: see [merch.md](merch.md).
 | --- | --- |
 | Put an event on sale | Open the event's **Tickets** tab and press **Add new** under Ticket tiers: name (Early bird, Tier 1...), price, how many. The event page shows a buy form once it has an active tier. |
 | Tier order | Tiers sell in **Sort order**. A later tier opens when every earlier one is sold out, has ended, or has a **Limit per person**. Give two tiers the same number to sell them side by side (e.g. GA and VIP). |
-| Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. The next tier opens alongside a limited one, so people can add full-price tickets for friends. |
+| Limit per person | Set **Limit per person** on a ticket tier (or in **Add an event**), e.g. 1 for Early bird. It counts everything that email address has bought or is holding for that tier, across orders; `name+tag@` and Gmail dot variants count as the same person. Blank = no limit. Someone determined can still use a second email address. The next tier opens alongside a limited one, so people can add full-price tickets for friends. Limit several tiers in a row and they all open together, along with the first one after them that has no limit. |
 | Promo codes | **Tickets & sales → Promo codes**: % off tickets or $ off the order, an optional use limit, dates, and events or tiers it works for. A 100% code issues free tickets without Square, for people who need a QR code. For names on the door, use the guest list. |
 | Guest list | Switched on under **People → Features** (super admins). On the event's **Tickets** tab, type or paste names, one per line. `Alex Roy +2, with DJ Nova` lets Alex bring two people and shows the note at the door. Names already on the list are skipped, so tell two people with the same name apart, e.g. `Alex Roy (photographer)`. Guests don't use up tickets, so leave room for them in the tier quantities. The event's Overview shows how many are in. To undo a check-in, change **Arrived** on the guest. |
 | Booking fee, GST, refund policy | **Tickets & sales → Ticketing settings**. GST is off until the Cirque is registered; when on it's added at checkout. |
@@ -182,6 +182,6 @@ download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
   `/api/door/guest-check-in`, `/api/guest-list/:eventId/add`,
   `/api/orders-admin/:id/refund|resend`, `/api/accounting/export.csv`.
 - `src/components/tickets/*`, `src/app/(frontend)/tickets/*`: buy form, card form, order page, QR images.
-- `src/app/(frontend)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
+- `src/app/(door)/door/page.tsx`, `src/components/tickets/Scanner.tsx`: door login and scanner.
 - `src/lib/wallet/*`, `src/app/(frontend)/tickets/wallet/[code]`: Apple Wallet passes. `scripts/wallet/images.mjs` redraws their images.
 - `src/components/admin/*`: accounts page, order buttons, sidebar links.

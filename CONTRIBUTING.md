@@ -40,6 +40,10 @@ CI runs all three, plus lint and typecheck, on every PR (`.github/workflows/ci.y
 Integration tests use a local copy of D1. E2E tests build the real Worker and run it in workerd,
 Cloudflare's runtime, so they test what gets deployed.
 
+E2E tests wipe the logins in the database they use, so they refuse to run unless
+`CLOUDFLARE_ENV=test` is set. To run them on your machine, follow the steps of the `e2e` job in
+`ci.yml` with the same environment variables.
+
 If you change a collection or field, add a migration with `pnpm payload migrate:create <name>`,
 run `pnpm generate:types`, and commit both. CI fails if either is missing.
 

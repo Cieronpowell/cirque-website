@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Cirque project rules
+## The Cirque project rules
 
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md): feature branches into `develop` (dev site), release PRs into `master` (production), small commits, tests for every change (unit, integration, e2e), agent review on every PR, owner merges.
 - Every new feature ships behind a feature flag, off by default, tested both on and off. See [docs/feature-flags.md](docs/feature-flags.md).

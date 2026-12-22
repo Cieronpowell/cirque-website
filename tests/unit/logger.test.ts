@@ -20,6 +20,27 @@ describe('Cloudflare logger', () => {
     expect(JSON.parse(formatLogLine('error', { err })).err).toMatchObject({ message: 'nope', status: 500 })
   })
 
+  it('keeps the cause of an error, which is often the real failure', () => {
+    const err = new Error('Query failed', { cause: new Error('too many SQL variables') })
+    const line = JSON.parse(formatLogLine('error', { err }))
+    expect(line.err).toMatchObject({ message: 'Query failed', cause: { message: 'too many SQL variables' } })
+    expect(JSON.parse(formatLogLine('error', { err: new Error('plain') })).err).not.toHaveProperty('cause')
+  })
+
+  it('still logs when a value contains itself', () => {
+    const loop: Record<string, unknown> = {}
+    loop.self = loop
+    const err = Object.assign(new Error('nope'), { request: loop })
+    const line = JSON.parse(formatLogLine('error', { err, loop, order: 7 }, 'refund failed'))
+    expect(line).toMatchObject({ level: 'error', msg: 'refund failed', order: 7, err: { message: 'nope' } })
+
+    const own = new Error('caused by itself')
+    own.cause = own
+    const { err: logged } = JSON.parse(formatLogLine('error', { err: own }))
+    expect(logged).toMatchObject({ message: 'caused by itself', stack: expect.stringContaining('caused by itself') })
+    expect(logged.cause.cause.cause.cause).toBe('[more causes]')
+  })
+
   it('logs a bare Error passed as the object', () => {
     const line = JSON.parse(formatLogLine('error', new Error('bare')))
     expect(line).toMatchObject({ level: 'error', message: 'bare' })

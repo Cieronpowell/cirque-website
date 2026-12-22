@@ -74,7 +74,7 @@ describe('InstallTip', () => {
 describe('"No connection" page', () => {
   it('keeps trying once the phone says it is online, as the first try can still fail', () => {
     vi.useFakeTimers()
-    const script = /<script>(.*)<\/script>/.exec(readFileSync('public/door-sw.js', 'utf8'))![1]
+    const script = /<script>(.*)<\/script>/s.exec(readFileSync('public/door-sw.js', 'utf8'))![1]
     const phone = { onLine: false }
     const reload = vi.fn()
     const listeners: Record<string, () => void> = {}
