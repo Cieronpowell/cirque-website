@@ -24,6 +24,7 @@ export const Media: CollectionConfig = {
   },
   admin: {
     group: GROUPS.website,
+    components: { beforeListTable: ['/components/admin/BulkUploadLink#MediaBulkUploadLink'] },
     defaultColumns: ['filename', 'alt', 'djs', 'updatedAt'],
     description: 'Every photo and file on the site. Tag the DJs in a photo and it shows on their profile.',
   },

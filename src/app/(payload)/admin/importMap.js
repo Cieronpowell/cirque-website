@@ -26,6 +26,7 @@ import { PhoneListLabels as PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3 } f
 import { EventOverview as EventOverview_8991cbe1bc9074b4097a40b0272ef24d } from '../../../components/admin/EventOverview'
 import { DjOverview as DjOverview_0b9065360034ec86e57c5dc9a8c348e1 } from '../../../components/admin/DjOverview'
 import { VenueOverview as VenueOverview_93681700c26466017187ede1603a9fe0 } from '../../../components/admin/VenueOverview'
+import { GalleryBulkUploadLink as GalleryBulkUploadLink_8edc9db8b0c0b4339709de6a06a65dbd } from '../../../components/admin/BulkUploadLink'
 import { TierPriceCell as TierPriceCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { TierLimitCell as TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
 import { TierActiveCell as TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3 } from '../../../components/admin/TierCells'
@@ -33,6 +34,7 @@ import { OrderActions as OrderActions_42735e497e40d1f2d21d56bf07558f53 } from '.
 import { GuestPlusCell as GuestPlusCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
 import { GuestArrivedCell as GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
 import { GuestNoteCell as GuestNoteCell_301a52f40579eea76dc4dba3c2547db7 } from '../../../components/admin/GuestCells'
+import { MediaBulkUploadLink as MediaBulkUploadLink_8edc9db8b0c0b4339709de6a06a65dbd } from '../../../components/admin/BulkUploadLink'
 import { ContactSummary as ContactSummary_1b69888d9bea1072d28433e527918c7c } from '../../../components/admin/ContactSummary'
 import { RelatedPagesCell as RelatedPagesCell_e90a46d81b72fadb92379e1e54b52de0 } from '../../../components/admin/RelatedPagesCell'
 import { PhoneCell as PhoneCell_71ea50db028f04f5b1f798f413dbf561 } from '../../../components/admin/ContactCells'
@@ -46,6 +48,7 @@ import { QuickNav as QuickNav_9409113ca63845bff8832931c5cb3a77 } from '../../../
 import { DefaultDarkTheme as DefaultDarkTheme_c707cae037bdb0940a6788c73c6191a3 } from '../../../components/admin/DefaultDarkTheme'
 import { AccountingView as AccountingView_8382e755722ad7c2ea42e83c414afef2 } from '../../../components/admin/AccountingView'
 import { NewEventView as NewEventView_bcdb5c0b7a538cb6892ad6f312c5b199 } from '../../../components/admin/NewEventView'
+import { UploadPhotosView as UploadPhotosView_33b597778fc99ffa35927192dfe027ad } from '../../../components/admin/UploadPhotosView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d } from '@payloadcms/storage-r2/client'
 
@@ -79,6 +82,7 @@ export const importMap = {
   "/components/admin/EventOverview#EventOverview": EventOverview_8991cbe1bc9074b4097a40b0272ef24d,
   "/components/admin/DjOverview#DjOverview": DjOverview_0b9065360034ec86e57c5dc9a8c348e1,
   "/components/admin/VenueOverview#VenueOverview": VenueOverview_93681700c26466017187ede1603a9fe0,
+  "/components/admin/BulkUploadLink#GalleryBulkUploadLink": GalleryBulkUploadLink_8edc9db8b0c0b4339709de6a06a65dbd,
   "/components/admin/TierCells#TierPriceCell": TierPriceCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/TierCells#TierLimitCell": TierLimitCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
   "/components/admin/TierCells#TierActiveCell": TierActiveCell_f013d6ac993e1b27abbe3bbbfbf1c8c3,
@@ -86,6 +90,7 @@ export const importMap = {
   "/components/admin/GuestCells#GuestPlusCell": GuestPlusCell_301a52f40579eea76dc4dba3c2547db7,
   "/components/admin/GuestCells#GuestArrivedCell": GuestArrivedCell_301a52f40579eea76dc4dba3c2547db7,
   "/components/admin/GuestCells#GuestNoteCell": GuestNoteCell_301a52f40579eea76dc4dba3c2547db7,
+  "/components/admin/BulkUploadLink#MediaBulkUploadLink": MediaBulkUploadLink_8edc9db8b0c0b4339709de6a06a65dbd,
   "/components/admin/ContactSummary#ContactSummary": ContactSummary_1b69888d9bea1072d28433e527918c7c,
   "/components/admin/RelatedPagesCell#RelatedPagesCell": RelatedPagesCell_e90a46d81b72fadb92379e1e54b52de0,
   "/components/admin/ContactCells#PhoneCell": PhoneCell_71ea50db028f04f5b1f798f413dbf561,
@@ -99,6 +104,7 @@ export const importMap = {
   "/components/admin/DefaultDarkTheme#DefaultDarkTheme": DefaultDarkTheme_c707cae037bdb0940a6788c73c6191a3,
   "/components/admin/AccountingView#AccountingView": AccountingView_8382e755722ad7c2ea42e83c414afef2,
   "/components/admin/NewEventView#NewEventView": NewEventView_bcdb5c0b7a538cb6892ad6f312c5b199,
+  "/components/admin/UploadPhotosView#UploadPhotosView": UploadPhotosView_33b597778fc99ffa35927192dfe027ad,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-r2/client#R2ClientUploadHandler": R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d
 }

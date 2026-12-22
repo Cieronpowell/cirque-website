@@ -115,6 +115,8 @@ export type EventOverview = {
   money: EventSummary
   entries: LedgerEntry[]
   gallery: { id: number; photoCount: number } | null
+  /** Whether the Add photos page is switched on. */
+  bulkUpload?: boolean
   checklist: ChecklistItem[]
 }
 
@@ -133,7 +135,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
   if (!event) return null
 
   const guestListOn = await isFeatureOn(payload, 'guestList')
-  const [tiers, tickets, orders, entries, galleries, guests] = await Promise.all([
+  const [tiers, tickets, orders, entries, galleries, guests, bulkUpload] = await Promise.all([
     payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } }, pagination: false, depth: 0, overrideAccess: true }),
     payload.find({
       collection: 'tickets',
@@ -160,6 +162,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
       select: { plusOnes: true, arrived: true },
       overrideAccess: true,
     }),
+    isFeatureOn(payload, 'bulkPhotoUpload'),
   ])
 
   const valid = tickets.docs.filter((t) => t.status === 'valid' || t.status === 'checked-in')
@@ -189,6 +192,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     money: totals,
     entries: entries.docs,
     gallery,
+    bulkUpload,
     checklist: eventChecklist(event, {
       tierCount: tiers.docs.length,
       ended,

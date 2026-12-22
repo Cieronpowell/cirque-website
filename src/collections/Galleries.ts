@@ -44,6 +44,11 @@ export const Galleries: CollectionConfig = {
     },
     { name: 'photographer', type: 'text', admin: { position: 'sidebar' } },
     {
+      name: 'bulkUpload',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/BulkUploadLink#GalleryBulkUploadLink' } },
+    },
+    {
       name: 'photos',
       type: 'array',
       labels: { singular: 'Photo', plural: 'Photos' },

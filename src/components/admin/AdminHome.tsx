@@ -3,9 +3,9 @@ import type { Payload } from 'payload'
 
 import { eventDateParts } from '@/lib/format'
 import {
-  HOME_ACTIONS,
   dateLine,
   greeting,
+  homeActions,
   nextUpLine,
   soldPercent,
   type ComingUpRow,
@@ -61,7 +61,7 @@ export function HomeView({ data, now, email }: { data: HomeData; now: Date; emai
           What do you want to do?
         </h2>
         <div className="cirque-home__actions">
-          {HOME_ACTIONS.map((a) => (
+          {homeActions(data.bulkUpload).map((a) => (
             <Link key={a.href} href={a.href} className={`cirque-home__action${a.primary ? ' cirque-home__action--primary' : ''}`}>
               <strong>{a.title}</strong>
               <span>{a.text}</span>

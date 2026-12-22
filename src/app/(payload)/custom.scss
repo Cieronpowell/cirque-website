@@ -1472,5 +1472,143 @@ button.cirque-button {
   margin-bottom: 24px;
 }
 
+// Add photos: many at once.
+.cirque-bulk-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 20px;
+}
+
+// Two buttons for one job would be confusing, so while ours is there Payload's own is hidden.
+.collection-list--media:has(.cirque-bulk-link) button[aria-label='Bulk Upload'] {
+  display: none;
+}
+
+.cirque-drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 24px;
+  border: 2px dashed var(--theme-elevation-300);
+  border-radius: 16px;
+  background: var(--theme-elevation-50);
+  text-align: center;
+  cursor: pointer;
+
+  strong {
+    font-size: 1.2rem;
+  }
+
+  &:hover,
+  &--over {
+    border-color: var(--cirque-red);
+    background: var(--theme-elevation-100);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--theme-text);
+    outline-offset: 3px;
+  }
+
+  // Covers the box, unseen, so a click or a tap anywhere opens the picker.
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.cirque-left-out {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.cirque-field .cirque-select {
+  align-self: stretch;
+  min-height: 46px;
+  font-size: 1rem;
+}
+
+.cirque-photo-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 14px;
+    background: var(--theme-elevation-50);
+
+    &[data-status='failed'] {
+      border-color: var(--cirque-ember);
+    }
+  }
+
+  img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--theme-elevation-150);
+  }
+
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+
+  input {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 8px;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    font: inherit;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+  }
+}
+
+// Stays in view under a long grid of photos.
+.cirque-upload-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  align-items: center;
+  padding-bottom: 16px;
+  background: var(--theme-bg);
+
+  &__progress {
+    flex: 1 1 240px;
+    display: grid;
+    gap: 6px;
+  }
+}
+
 // Last, so the phone layout wins over everything above.
 @include meta.load-css('phone');
