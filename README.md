@@ -18,8 +18,9 @@ festival, promotions and pop-ups.
 | Team members | The people under "The team" on the About page: name, what they do, photo, short bio, Instagram. Drag rows to reorder. |
 | Galleries | One photo gallery per event, created automatically once the event has ended (hourly Worker cron, `custom-worker.ts`). Add photos after the night; it shows at the bottom of the event page and on the Gallery page. |
 | Merch | Products with price and stock by size, sold on the site. See [docs/merch.md](docs/merch.md). |
-| Signups | Emails collected from the newsletter forms. Private. |
+| Signups | Emails collected from the newsletter forms. Private. See [docs/newsletter.md](docs/newsletter.md). |
 | Site settings | Homepage tagline, hero image, the four category cards, social links. |
+| Privacy and terms | The text of `/privacy` and `/terms`, and the business details on them. See [docs/legal-pages.md](docs/legal-pages.md). |
 | Features | On/off switches for new features. Super admins only, see [docs/feature-flags.md](docs/feature-flags.md). |
 
 ## Run it locally

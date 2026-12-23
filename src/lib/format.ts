@@ -26,6 +26,11 @@ export function formatEventDateTime(iso: string, timeZone = TZ) {
   }).format(new Date(iso))
 }
 
+/** A day on its own, e.g. "December 23, 2026", in Whistler time. */
+export function formatDate(iso: string, timeZone = TZ) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'long' }).format(new Date(iso))
+}
+
 export function formatPrice(amount: number | null | undefined) {
   if (amount == null) return null
   return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(amount)

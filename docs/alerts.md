@@ -13,7 +13,7 @@ Home screen, and by email. It ships switched off. A super admin turns on **Probl
 | Payment | Square is down or refuses our keys, took too little, was paid at another location, or a card was charged but the order didn't finish. A declined card never raises one. |
 | Refund | An automatic refund failed, or Square rejected a refund. |
 | Square messages | A webhook had a bad signature, or handling it failed. |
-| Hourly job | The photo gallery job failed, or couldn't make one event's gallery. |
+| Hourly job | The photo gallery job failed, or couldn't make one event's gallery. A database or photo backup failed; this one closes itself when a backup works. |
 
 The same problem happening again adds to its count instead of making a new alert. The first problem of
 each kind is emailed at once; more of that kind in the next hour go in one email from the hourly

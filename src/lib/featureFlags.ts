@@ -39,6 +39,16 @@ export const FEATURES = {
     description:
       'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
   },
+  newsletterExport: {
+    label: 'Newsletter export',
+    description:
+      'Download the mailing list from Signups, with an unsubscribe link for each person to put in your emails. Links already sent keep working when this is off.',
+  },
+  legalPages: {
+    label: 'Privacy and terms pages',
+    description:
+      'Shows the Privacy and Terms pages, with links in the footer, at checkout and by the mailing list form. Check the wording and fill in your details under Website → Privacy and terms first.',
+  },
   problemAlerts: {
     label: 'Problem alerts',
     description:
@@ -48,6 +58,20 @@ export const FEATURES = {
     label: 'Admin app',
     description:
       'Put the admin on a phone or computer like any other app, with its own icon and full screen. Home shows how to add it.',
+  },
+  backups: {
+    label: 'Automatic backups',
+    description:
+      'Every night, saves a private copy of everything in the database, and keeps a second copy of every photo. Home warns you if a backup is missed.',
+  },
+  linkPreviews: {
+    label: 'Posters on shared links',
+    description:
+      'Links to the site show a picture when shared on WhatsApp, Instagram or in messages: the poster for an event, the photo for a DJ or venue, and the Cirque sign for other pages.',
+  },
+  sitemap: {
+    label: 'Page list for Google',
+    description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
   },
 } as const satisfies Record<string, { label: string; description: string }>
 

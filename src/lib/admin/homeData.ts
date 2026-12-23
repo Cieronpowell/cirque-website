@@ -2,6 +2,8 @@ import type { Payload } from 'payload'
 
 import { pastWhere, upcomingWhere } from '../eventQueries'
 import { isFeatureOn } from '../featureFlags'
+import { checkBackups } from '../backups/health'
+import { backupStores } from '../backups/stores'
 import { accountingReport } from '../ticketing/accounting'
 import {
   MAX_PROBLEMS,
@@ -103,7 +105,7 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
   const soldByEvent: Record<string, number> = Object.fromEntries(sold)
 
   const range = monthRange(now)
-  const [report, signups, bulkUpload, problems] = await Promise.all([
+  const [report, signups, bulkUpload, backupWarning, problems] = await Promise.all([
     accountingReport(payload, { from: range.from, to: range.to }),
     payload.count({
       collection: 'subscribers',
@@ -111,6 +113,7 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
       overrideAccess: true,
     }),
     isFeatureOn(payload, 'bulkPhotoUpload'),
+    isFeatureOn(payload, 'backups').then((on) => (on ? checkBackups(backupStores(payload).backups, now) : null)),
     openProblems(payload),
   ])
 
@@ -119,6 +122,7 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
     comingUp: comingUp({ events: docs, tiers: tiers.docs as unknown as HomeTier[], soldByEvent }, now),
     needsYou: [
       ...problems,
+      ...(backupWarning ? [backupWarning] : []),
       ...needsYou(
         {
           events: docs,

@@ -7,6 +7,7 @@ import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
 import { computeTotals } from '@/lib/ticketing/pricing'
 import { submitKeepingFields } from '@/lib/keepForm'
+import { AgreeToTerms } from '../AgreeToTerms'
 import { ArrowIcon } from '../Icons'
 import { CardPayment } from './CardPayment'
 
@@ -33,6 +34,8 @@ type Props = {
   gstRate: number
   maxPerOrder: number
   refundPolicy: string
+  /** Links to the Terms page, while it is switched on. */
+  termsLink?: boolean
 }
 
 /** Read out to screen readers for greyed-out tiers, which show no text on screen. */
@@ -216,7 +219,8 @@ function PickerSteps(props: StepProps) {
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="acceptPolicy" required className="mt-1" {...err('acceptPolicy')} />
             <span>
-              I agree: <em>{props.refundPolicy}</em>
+              {props.termsLink ? <AgreeToTerms /> : 'I agree: '}
+              <em>{props.refundPolicy}</em>
             </span>
           </label>
 

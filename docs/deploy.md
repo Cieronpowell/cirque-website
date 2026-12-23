@@ -22,7 +22,7 @@ Every push to `develop` or `master` runs `.github/workflows/deploy.yml`:
    `_PRODUCTION` or `_DEV`. A missing required secret stops the deploy. Production never falls
    back to dev values.
 4. `scripts/cloudflare/prepare.mjs` creates the site's D1 database and R2 bucket (in western North
-   America) if they don't exist yet, and points `wrangler.jsonc` at the right database.
+   America) and its [backup bucket](backups.md) (in the east) if they don't exist yet, and points `wrangler.jsonc` at the right database.
 5. Database migrations in `src/migrations` are applied (`pnpm run deploy:database`).
 6. The Worker is built and deployed together with its secrets (`pnpm run deploy:app`), so
    each release is exactly one Cloudflare version. Its custom domains are attached automatically.
@@ -55,7 +55,7 @@ Settings → Secrets and variables → Actions → New repository secret:
 | `PAYLOAD_SECRET_PRODUCTION` | A *different* long random string |
 | `CLAUDE_CODE_OAUTH_TOKEN` | For the agent review (see CONTRIBUTING.md) |
 
-Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site. To give the Worker
+Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site and breaks the unsubscribe links in newsletters already sent. To give the Worker
 another secret, add it to `WORKER_SECRETS` in `scripts/cloudflare/config.mjs` and create
 `<NAME>_DEV` and `<NAME>_PRODUCTION` repository secrets.
 
@@ -101,7 +101,8 @@ npx wrangler d1 time-travel restore cirque --timestamp=<ISO time before the depl
 # dev site: cirque-dev
 ```
 
-D1 keeps 30 days of history on Workers Paid.
+D1 keeps 30 days of history on Workers Paid. For anything older, restore one of the site's own
+backups: see [backups.md](backups.md).
 
 ## Running against the real databases from your computer
 

@@ -2,7 +2,7 @@
 import { cronToken } from './cronAuth'
 
 /** What the hourly job runs. Alerts go last, so they cover problems the others just had. */
-export const CRON_PATHS = ['/api/cron/galleries', '/api/cron/alerts']
+export const CRON_PATHS = ['/api/cron/galleries', '/api/cron/backup', '/api/cron/alerts']
 
 /** Runs each job in turn. One failing doesn't stop the next. */
 export async function runCronJobs(
