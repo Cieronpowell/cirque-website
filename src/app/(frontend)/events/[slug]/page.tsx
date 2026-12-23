@@ -34,7 +34,7 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound()
   const img = mediaOf(event.image)
   const payload = await getClient()
-  const [tiers, gallery] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id)])
+  const [tiers, gallery, legal] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id), legalPagesOn()])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
@@ -113,7 +113,7 @@ export default async function EventPage({ params }: Props) {
                       gstRate={settings.gstRate}
                       maxPerOrder={settings.maxTicketsPerOrder}
                       refundPolicy={settings.refundPolicy}
-                      termsLink={await legalPagesOn()}
+                      termsLink={legal}
                     />
                   </div>
                 ) : (

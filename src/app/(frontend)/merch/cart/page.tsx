@@ -15,7 +15,12 @@ export const metadata = { title: 'Your cart', robots: { index: false } }
 export default async function CartPage() {
   const payload = await getClient()
   if (!(await isFeatureOn(payload, 'merchShop'))) notFound()
-  const [items, events, settings] = await Promise.all([getMerch(), pickupEvents(payload), getMerchSettings(payload)])
+  const [items, events, settings, legal] = await Promise.all([
+    getMerch(),
+    pickupEvents(payload),
+    getMerchSettings(payload),
+    legalPagesOn(),
+  ])
   return (
     <>
       <PageHero title="Your cart" />
@@ -29,7 +34,7 @@ export default async function CartPage() {
             gstEnabled={settings.gstEnabled}
             gstRate={settings.gstRate}
             policy={settings.policy}
-            termsLink={await legalPagesOn()}
+            termsLink={legal}
           />
         </div>
       </section>

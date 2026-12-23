@@ -22,5 +22,6 @@ export default async function TermsPage() {
     { heading: 'Ticket refunds', text: tickets.refundPolicy },
     ...(merch ? [{ heading: 'Merch returns', text: merch.policy }] : []),
   ]
+  // The privacy officer only answers privacy questions, so they're left off this page.
   return <LegalPage title="Terms" details={{ ...legal, privacyOfficer: null }} content={legal.terms} extra={extra} />
 }
