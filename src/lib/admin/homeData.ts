@@ -2,6 +2,8 @@ import type { Payload } from 'payload'
 
 import { pastWhere, upcomingWhere } from '../eventQueries'
 import { isFeatureOn } from '../featureFlags'
+import { checkBackups } from '../backups/health'
+import { backupStores } from '../backups/stores'
 import { accountingReport } from '../ticketing/accounting'
 import {
   NAG_DAYS,
@@ -101,7 +103,7 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
   const soldByEvent: Record<string, number> = Object.fromEntries(sold)
 
   const range = monthRange(now)
-  const [report, signups, bulkUpload] = await Promise.all([
+  const [report, signups, bulkUpload, backupWarning] = await Promise.all([
     accountingReport(payload, { from: range.from, to: range.to }),
     payload.count({
       collection: 'subscribers',
@@ -109,20 +111,24 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
       overrideAccess: true,
     }),
     isFeatureOn(payload, 'bulkPhotoUpload'),
+    isFeatureOn(payload, 'backups').then((on) => (on ? checkBackups(backupStores(payload).backups, now) : null)),
   ])
 
   return {
     bulkUpload,
     comingUp: comingUp({ events: docs, tiers: tiers.docs as unknown as HomeTier[], soldByEvent }, now),
-    needsYou: needsYou(
-      {
-        events: docs,
-        galleries: galleries.docs as unknown as HomeGallery[],
-        eventsWithCosts: (costs.docs as Array<{ event: unknown }>).map((c) => idOf(c.event)),
-        bulkUpload,
-      },
-      now,
-    ),
+    needsYou: [
+      ...(backupWarning ? [backupWarning] : []),
+      ...needsYou(
+        {
+          events: docs,
+          galleries: galleries.docs as unknown as HomeGallery[],
+          eventsWithCosts: (costs.docs as Array<{ event: unknown }>).map((c) => idOf(c.event)),
+          bulkUpload,
+        },
+        now,
+      ),
+    ],
     month: {
       name: range.name,
       ticketsSold: report.totals.ticketsSold,

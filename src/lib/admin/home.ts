@@ -142,7 +142,7 @@ export function venueName(v: HomeEvent['venue']) {
 
 const hasLineup = (e: HomeEvent) => (e.djs?.length ?? 0) + (e.lineup?.length ?? 0) > 0
 
-export type NeedsItem = { kind: 'Draft' | 'Missing' | 'Photos' | 'Money'; text: string; href: string; action: string }
+export type NeedsItem = { kind: 'Draft' | 'Missing' | 'Photos' | 'Money' | 'Backups'; text: string; href: string; action: string }
 
 /**
  * What needs someone's attention, most urgent first: upcoming drafts, then live events missing a

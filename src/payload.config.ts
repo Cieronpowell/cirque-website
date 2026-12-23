@@ -18,6 +18,8 @@ import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
+import { backupEndpoints } from './lib/backups/endpoint'
+import type { BackupStores } from './lib/backups/stores'
 import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
@@ -93,7 +95,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, TicketingSettings, MerchSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
@@ -102,6 +104,10 @@ export default buildConfig({
         defaultFromName: 'The Cirque',
       })
     : undefined,
+  // Server only. What the nightly backup copies, and where to (docs/backups.md).
+  custom: {
+    backupStores: (): BackupStores => ({ db: cloudflare.env.D1, photos: cloudflare.env.R2, backups: cloudflare.env.BACKUPS }),
+  },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // The site doesn't use GraphQL, and Payload's GraphQL isn't fully supported on Workers yet.

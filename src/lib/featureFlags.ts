@@ -44,6 +44,11 @@ export const FEATURES = {
     description:
       'Put the admin on a phone or computer like any other app, with its own icon and full screen. Home shows how to add it.',
   },
+  backups: {
+    label: 'Automatic backups',
+    description:
+      'Every night, saves a private copy of everything in the database, and keeps a second copy of every photo. Home warns you if a backup is missed.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
