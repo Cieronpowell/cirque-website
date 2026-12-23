@@ -76,9 +76,9 @@ describe('runCronJobs', () => {
       return new Response('no', { status: 500 })
     })
     expect(seen.map((r) => r.url)).toEqual(CRON_PATHS.map((p) => `${site}${p}`))
-    expect(seen.map((r) => r.method)).toEqual(['POST', 'POST'])
+    expect(seen.map((r) => r.method)).toEqual(CRON_PATHS.map(() => 'POST'))
     expect(seen[1].headers.get('authorization')).toBe(`Cron ${await cronToken('s')}`)
-    expect(error).toHaveBeenCalledTimes(2)
+    expect(error).toHaveBeenCalledTimes(CRON_PATHS.length)
   })
   it('does nothing without the secret', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})

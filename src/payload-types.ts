@@ -1831,6 +1831,7 @@ export interface FeatureFlag {
         | 'legalPages'
         | 'problemAlerts'
         | 'adminApp'
+        | 'backups'
         | 'linkPreviews'
         | 'sitemap'
       )[]
