@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 
 import { MerchCheckout } from '@/components/merch/MerchCheckout'
 import { PageHero } from '@/components/PageHero'
-import { getClient, getMerch } from '@/lib/data'
+import { getClient, getMerch, legalPagesOn } from '@/lib/data'
 import { isFeatureOn } from '@/lib/featureFlags'
 import { formatEventDateTime } from '@/lib/format'
 import { getMerchSettings, pickupEvents } from '@/lib/merch/service'
@@ -15,7 +15,12 @@ export const metadata = { title: 'Your cart', robots: { index: false } }
 export default async function CartPage() {
   const payload = await getClient()
   if (!(await isFeatureOn(payload, 'merchShop'))) notFound()
-  const [items, events, settings] = await Promise.all([getMerch(), pickupEvents(payload), getMerchSettings(payload)])
+  const [items, events, settings, legal] = await Promise.all([
+    getMerch(),
+    pickupEvents(payload),
+    getMerchSettings(payload),
+    legalPagesOn(),
+  ])
   return (
     <>
       <PageHero title="Your cart" />
@@ -29,6 +34,7 @@ export default async function CartPage() {
             gstEnabled={settings.gstEnabled}
             gstRate={settings.gstRate}
             policy={settings.policy}
+            termsLink={legal}
           />
         </div>
       </section>

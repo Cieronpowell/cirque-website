@@ -7,7 +7,7 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
 import { Starburst } from '@/components/Starburst'
 import { Ticker } from '@/components/Ticker'
-import { getHomepageEvents, getResidents, getSiteSettings } from '@/lib/data'
+import { getHomepageEvents, getResidents, getSiteSettings, legalPagesOn } from '@/lib/data'
 import { tickerItems } from '@/lib/ticker'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
@@ -20,7 +20,12 @@ const curtainClip = {
 }
 
 export default async function HomePage() {
-  const [settings, events, residents] = await Promise.all([getSiteSettings(), getHomepageEvents(3), getResidents(3)])
+  const [settings, events, residents, legal] = await Promise.all([
+    getSiteSettings(),
+    getHomepageEvents(3),
+    getResidents(3),
+    legalPagesOn(),
+  ])
   const hero = mediaOf(settings.heroImage)
 
   return (
@@ -104,7 +109,7 @@ export default async function HomePage() {
             {settings.newsletter.heading && <h2 className="tracked mt-4 text-xl font-bold">{settings.newsletter.heading}</h2>}
             {settings.newsletter.subheading && <p className="tracked mt-1 text-xs">{settings.newsletter.subheading}</p>}
             <div className="mt-6 w-full">
-              <NewsletterForm />
+              <NewsletterForm privacyLink={legal} />
             </div>
             <Socials links={settings.socials} className="mt-4" />
           </aside>

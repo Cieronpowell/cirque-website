@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import { EventStub } from '@/components/EventStub'
 import { PageHero } from '@/components/PageHero'
 import { VenueDetails } from '@/components/VenueDetails'
-import { getEventsAtVenue, getVenueBySlug } from '@/lib/data'
+import { getEventsAtVenue, getVenueBySlug, linkPreviewsOn } from '@/lib/data'
+import { pagePreview } from '@/lib/linkPreview'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
 
@@ -14,7 +15,9 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props) {
   const venue = await getVenueBySlug((await params).slug)
-  return venue ? { title: venue.name, description: `Events by the Cirque at ${venue.name}.` } : { title: 'Page not found' }
+  if (!venue) return { title: 'Page not found' }
+  const page = { title: venue.name, description: `Events by the Cirque at ${venue.name}.` }
+  return { ...page, ...((await linkPreviewsOn()) && pagePreview({ ...page, path: `/venues/${venue.slug}`, image: venue.photo })) }
 }
 
 export default async function VenuePage({ params }: Props) {
