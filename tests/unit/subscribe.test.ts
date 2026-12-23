@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { addSubscriber, normalizeEmail, SUBSCRIBED } from '@/lib/subscribe'
 
-function fakePayload(existing: Array<{ id: number; unsubscribedAt?: string | null }> = []) {
+function fakePayload(existing: Array<{ id: number; email?: string; unsubscribedAt?: string | null }> = []) {
   return {
     find: vi.fn().mockResolvedValue({ docs: existing }),
-    update: vi.fn().mockResolvedValue({ id: 1 }),
+    sendEmail: vi.fn().mockResolvedValue(undefined),
     create: vi.fn().mockResolvedValue({ id: 1 }),
   }
 }
@@ -52,13 +52,18 @@ describe('addSubscriber', () => {
     const res = await addSubscriber(payload as never, { email: 'fan@cirque.ca' })
     expect(res).toEqual(SUBSCRIBED)
     expect(payload.create).not.toHaveBeenCalled()
-    expect(payload.update).not.toHaveBeenCalled()
+    expect(payload.sendEmail).not.toHaveBeenCalled()
   })
 
-  it('puts someone who had unsubscribed back on the list', async () => {
-    const payload = fakePayload([{ id: 7, unsubscribedAt: '2027-01-01T00:00:00.000Z' }])
-    expect(await addSubscriber(payload as never, { email: 'fan@cirque.ca' })).toEqual(SUBSCRIBED)
-    expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({ id: 7, data: { unsubscribedAt: null } }))
+  it('emails someone who had unsubscribed a link, once a day, with the same answer on screen', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', 'unit-secret')
+    const payload = fakePayload([{ id: 7, email: 'left@cirque.ca', unsubscribedAt: '2027-01-01T00:00:00.000Z' }])
+    for (let i = 0; i < 2; i++) expect(await addSubscriber(payload as never, { email: 'left@cirque.ca' })).toEqual(SUBSCRIBED)
+    vi.unstubAllEnvs()
+    expect(payload.sendEmail).toHaveBeenCalledOnce()
+    const sent = payload.sendEmail.mock.calls[0][0]
+    expect(sent.to).toBe('left@cirque.ca')
+    for (const body of [sent.text, sent.html]) expect(body).toMatch(/\/unsubscribe\/7-[0-9a-f]{32}/)
     expect(payload.create).not.toHaveBeenCalled()
   })
 

@@ -18,7 +18,9 @@ itself: download the list and send from the email tool of your choice.
 ## Unsubscribing
 
 The link opens a page that asks the reader to confirm, because mail scanners open every link in an email.
-Signing up on the site again puts them back on the list. If someone asks you directly, open them in Signups
+The same page lets them come back. If the
+email of someone who left is typed into a signup form, they stay off the list and get an email with a link to
+that page (one a day at most), because anyone could have typed it. If someone asks you directly, open them in Signups
 and fill in **Unsubscribed**.
 
 Don't delete people who unsubscribe: their record is what tells you to take them out of other tools.

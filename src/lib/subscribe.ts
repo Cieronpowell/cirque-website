@@ -1,5 +1,7 @@
 import type { Payload } from 'payload'
 
+import { sendRejoinLink } from './newsletter/unsubscribe'
+
 export type SubscribeState =
   | { status: 'idle' }
   | { status: 'success'; message: string }
@@ -16,9 +18,9 @@ export function normalizeEmail(raw: unknown): string | null {
 
 type Source = 'homepage' | 'signup-page'
 
-/** Adds an email to the Signups collection, or puts someone who left back on it. Repeat signups count as success. */
+/** Adds an email to the Signups collection, or emails someone who had left it a link to come back. Repeat signups count as success. */
 export async function addSubscriber(
-  payload: Pick<Payload, 'find' | 'create' | 'update'>,
+  payload: Pick<Payload, 'find' | 'create' | 'sendEmail'>,
   input: { email: unknown; name?: unknown; source?: unknown },
 ): Promise<SubscribeState> {
   const email = normalizeEmail(input.email)
@@ -37,9 +39,7 @@ export async function addSubscriber(
   // find out who has signed up.
   const [known] = existing.docs
   if (known) {
-    if (known.unsubscribedAt) {
-      await payload.update({ collection: 'subscribers', id: known.id, data: { unsubscribedAt: null }, overrideAccess: true })
-    }
+    if (known.unsubscribedAt) await sendRejoinLink(payload, known)
     return SUBSCRIBED
   }
 

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { getPayload, handleEndpoints, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
-import { unsubscribe, unsubscribeToken, unsubscribeUrl } from '@/lib/newsletter/unsubscribe'
+import { setOnList, unsubscribeToken, unsubscribeUrl } from '@/lib/newsletter/unsubscribe'
 import { addSubscriber } from '@/lib/subscribe'
 
 let payload: Payload
@@ -66,22 +66,34 @@ describe('newsletter export and unsubscribe', () => {
     ])
   })
 
-  it('moves someone who unsubscribes to the other list, and back if they sign up again', async () => {
+  it('writes an address starting with + as it is', async () => {
+    await payload.create({ collection: 'subscribers', data: { email: `+plus-${tag}@example.com` } })
+    expect((await rows('subscribed')).some((l) => l.startsWith(`+plus-${tag}@example.com,`))).toBe(true)
+  })
+
+  it('moves someone who unsubscribes to the other list, and only their own link brings them back', async () => {
     const sam = await signUp('sam')
     const token = await unsubscribeToken(sam)
     const on = async (list: string) => (await rows(list)).some((l) => l.startsWith(sam.email))
 
-    expect(await unsubscribe(payload, token)).toBe(true)
+    expect(await setOnList(payload, token, false)).toBe(true)
     expect([await on('subscribed'), await on('unsubscribed')]).toEqual([false, true])
 
+    // Anyone could type their email into the signup form, so that only sends them the link.
+    const send = vi.spyOn(payload, 'sendEmail').mockResolvedValue(undefined as never)
     await addSubscriber(payload, { email: sam.email })
+    expect(send.mock.calls.map(([mail]) => [mail.to, String(mail.text).includes(token)])).toEqual([[sam.email, true]])
+    send.mockRestore()
+    expect([await on('subscribed'), await on('unsubscribed')]).toEqual([false, true])
+
+    expect(await setOnList(payload, token, true)).toBe(true)
     expect([await on('subscribed'), await on('unsubscribed')]).toEqual([true, false])
   })
 
   it('keeps links working while the export is switched off', async () => {
     const lee = await signUp('lee')
     await switchExport(false)
-    expect(await unsubscribe(payload, await unsubscribeToken(lee))).toBe(true)
+    expect(await setOnList(payload, await unsubscribeToken(lee), false)).toBe(true)
     await switchExport(true)
   })
 

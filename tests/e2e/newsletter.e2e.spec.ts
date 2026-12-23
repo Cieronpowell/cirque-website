@@ -62,10 +62,21 @@ test.describe('Newsletter export and unsubscribe', () => {
     expect((await findSubscriber(email))?.unsubscribedAt).toBeTruthy()
     await reader.reload()
     await expect(reader.getByRole('heading', { name: "You're unsubscribed" })).toBeVisible()
-    await reader.context().close()
-
     expect(await (await page.request.get('/api/newsletter/subscribed.csv')).text()).not.toContain(email)
     expect(await (await page.request.get('/api/newsletter/unsubscribed.csv')).text()).toContain(email)
+
+    // Typing their email into the signup form doesn't put them back. Their own link does.
+    await page.goto('/signup')
+    const form = page.getByRole('form', { name: 'Newsletter signup' })
+    await form.getByLabel('Your email').fill(email)
+    await form.getByRole('button', { name: 'Subscribe' }).click()
+    await expect(form.getByText(/You're in/)).toBeVisible()
+    expect((await findSubscriber(email))?.unsubscribedAt).toBeTruthy()
+
+    await reader.getByRole('button', { name: 'Put me back on the list' }).click()
+    await expect(reader.getByRole('heading', { name: "You're back on the list" })).toBeFocused()
+    expect((await findSubscriber(email))?.unsubscribedAt).toBeFalsy()
+    await reader.context().close()
   })
 
   test('a link that is not real says so, and the export is private', async ({ page }) => {

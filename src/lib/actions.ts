@@ -4,12 +4,14 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 
 import config from '@/payload.config'
-import { unsubscribe, type UnsubscribeState } from './newsletter/unsubscribe'
+import { setOnList, type UnsubscribeState } from './newsletter/unsubscribe'
 import { clientIp, createRateLimiter } from './rateLimit'
 import { addSubscriber, type SubscribeState } from './subscribe'
 
 // 5 signups per IP per 10 minutes.
 const allow = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 })
+// Looser: the link is already hard to guess, and people on one network may all be leaving.
+const allowUnsubscribe = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 })
 
 export async function subscribeAction(
   _prev: SubscribeState,
@@ -33,12 +35,16 @@ export async function subscribeAction(
   }
 }
 
-export async function unsubscribeAction(_prev: UnsubscribeState, formData: FormData): Promise<UnsubscribeState> {
+/** The buttons on the page behind an unsubscribe link: leave the mailing list, or come back to it. */
+export async function unsubscribeAction(prev: UnsubscribeState, formData: FormData): Promise<UnsubscribeState> {
+  const off = formData.get('list') !== 'join'
+  const failed = (error: string): UnsubscribeState => ({ off: Boolean(prev?.off), error })
+  if (!allowUnsubscribe(clientIp(await headers()))) return failed('Too many tries. Please wait a few minutes and try again.')
   try {
-    const done = await unsubscribe(await getPayload({ config }), formData.get('token'))
-    return done ? { status: 'done' } : { status: 'error', message: "This link doesn't work any more." }
+    const ok = await setOnList(await getPayload({ config }), formData.get('token'), !off)
+    return ok ? { off, changed: true } : failed("This link doesn't work any more.")
   } catch (err) {
     console.error('Unsubscribe failed', err)
-    return { status: 'error', message: 'Something went wrong. Please try again.' }
+    return failed('Something went wrong. Please try again.')
   }
 }

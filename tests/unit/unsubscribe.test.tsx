@@ -1,11 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Payload } from 'payload'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NewsletterExport } from '@/components/admin/NewsletterExport'
 import { UnsubscribeForm } from '@/components/UnsubscribeForm'
 import { unsubscribeAction } from '@/lib/actions'
-import { findByUnsubscribeToken, unsubscribe, unsubscribeToken, unsubscribeUrl } from '@/lib/newsletter/unsubscribe'
+import { findByUnsubscribeToken, setOnList, unsubscribeToken, unsubscribeUrl } from '@/lib/newsletter/unsubscribe'
 
 vi.mock('@/lib/actions', () => ({ unsubscribeAction: vi.fn() }))
 
@@ -45,8 +45,8 @@ describe('unsubscribe links', () => {
 
   it("don't work for someone new who was given a deleted signup's id", async () => {
     const token = await unsubscribeToken(fan)
-    expect(await unsubscribe(fakePayload({ ...fan, email: 'new@example.com' }) as never, token)).toBe(false)
-    expect(await unsubscribe(fakePayload(null) as never, token)).toBe(false)
+    expect(await setOnList(fakePayload({ ...fan, email: 'new@example.com' }) as never, token, false)).toBe(false)
+    expect(await setOnList(fakePayload(null) as never, token, false)).toBe(false)
   })
 
   it("depend on the site's secret, and are never made without one", async () => {
@@ -58,44 +58,50 @@ describe('unsubscribe links', () => {
   })
 })
 
-describe('unsubscribe', () => {
+describe('setOnList', () => {
   it('records when they left, and keeps that date if they press it again', async () => {
     const token = await unsubscribeToken(fan)
     const first = fakePayload()
-    expect(await unsubscribe(first as never, token)).toBe(true)
+    expect(await setOnList(first as never, token, false)).toBe(true)
     expect(first.update).toHaveBeenCalledWith(expect.objectContaining({ id: 7, data: { unsubscribedAt: expect.any(String) } }))
 
     const again = fakePayload({ ...fan, unsubscribedAt: '2027-01-01T00:00:00.000Z' })
-    expect(await unsubscribe(again as never, token)).toBe(true)
+    expect(await setOnList(again as never, token, false)).toBe(true)
     expect(again.update).not.toHaveBeenCalled()
+
+    expect(await setOnList(again as never, token, true)).toBe(true)
+    expect(again.update).toHaveBeenCalledWith(expect.objectContaining({ id: 7, data: { unsubscribedAt: null } }))
   })
 })
 
 describe('UnsubscribeForm', () => {
   const show = (alreadyOff = false) => render(<UnsubscribeForm token="7-abc" email="f•••@example.com" alreadyOff={alreadyOff} />)
 
-  it('asks first, then says it is done and moves the focus there', async () => {
-    vi.mocked(unsubscribeAction).mockResolvedValueOnce({ status: 'done' })
+  it('asks first, says it is done and moves the focus there, then lets them come back', async () => {
+    vi.mocked(unsubscribeAction).mockResolvedValueOnce({ off: true, changed: true }).mockResolvedValueOnce({ off: false, changed: true })
     show()
     expect(unsubscribeAction).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
-    const done = await screen.findByRole('heading', { name: /unsubscribed/ })
-    expect(document.activeElement).toBe(done)
-    expect(vi.mocked(unsubscribeAction).mock.calls[0][1].get('token')).toBe('7-abc')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: "You're unsubscribed" })))
+    fireEvent.click(screen.getByRole('button', { name: 'Put me back on the list' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: "You're back on the list" })))
+    const sent = vi.mocked(unsubscribeAction).mock.calls.map(([, form]) => [form.get('token'), form.get('list')])
+    expect(sent).toEqual([['7-abc', 'leave'], ['7-abc', 'join']])
   })
 
   it('says so when it fails, and lets them try again', async () => {
-    vi.mocked(unsubscribeAction).mockResolvedValueOnce({ status: 'error', message: 'Something went wrong. Please try again.' })
+    vi.mocked(unsubscribeAction).mockResolvedValueOnce({ off: false, error: 'Something went wrong. Please try again.' })
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
     expect(await screen.findByText(/Something went wrong/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeTruthy()
   })
 
-  it('has nothing to press for someone already off the list', () => {
+  it('only offers a way back to someone already off the list', () => {
     show(true)
-    expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Sign up again' }).getAttribute('href')).toBe('/signup')
+    expect(screen.getByRole('heading', { name: "You're unsubscribed" })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Unsubscribe' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Put me back on the list' })).toBeTruthy()
   })
 })
 
