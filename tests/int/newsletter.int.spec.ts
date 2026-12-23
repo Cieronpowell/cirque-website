@@ -36,6 +36,8 @@ describe('newsletter export and unsubscribe', () => {
   })
   afterAll(async () => {
     await switchExport(false)
+    // In two parts: deleting over 100 at once is more variables than D1 allows in a query.
+    await payload.delete({ collection: 'subscribers', where: { and: [{ email: { contains: tag } }, { email: { contains: 'many1' } }] } })
     await payload.delete({ collection: 'subscribers', where: { email: { contains: tag } } })
     await payload.delete({ collection: 'users', where: { email: { contains: tag } } })
   })
