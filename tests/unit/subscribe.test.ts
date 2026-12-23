@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { raiseAlert } from '@/lib/alerts'
 import { addSubscriber, normalizeEmail, SUBSCRIBED } from '@/lib/subscribe'
+
+vi.mock('@/lib/alerts', () => ({ raiseAlert: vi.fn() }))
 
 function fakePayload(existing: Array<{ id: number; email?: string; unsubscribedAt?: string | null }> = []) {
   return {
     find: vi.fn().mockResolvedValue({ docs: existing }),
+    logger: { error: vi.fn() },
     sendEmail: vi.fn().mockResolvedValue(undefined),
     create: vi.fn().mockResolvedValue({ id: 1 }),
   }
@@ -65,6 +69,15 @@ describe('addSubscriber', () => {
     expect(sent.to).toBe('left@cirque.ca')
     for (const body of [sent.text, sent.html]) expect(body).toMatch(/\/unsubscribe\/7-[0-9a-f]{32}/)
     expect(payload.create).not.toHaveBeenCalled()
+  })
+
+  it("answers the same when that email fails, and tells the team instead", async () => {
+    vi.stubEnv('PAYLOAD_SECRET', 'unit-secret')
+    const payload = fakePayload([{ id: 8, email: 'down@cirque.ca', unsubscribedAt: '2027-01-01T00:00:00.000Z' }])
+    payload.sendEmail.mockRejectedValue(new Error('mail is down'))
+    expect(await addSubscriber(payload as never, { email: 'down@cirque.ca' })).toEqual(SUBSCRIBED)
+    vi.unstubAllEnvs()
+    expect(raiseAlert).toHaveBeenCalledWith(payload, expect.objectContaining({ kind: 'email', link: '/admin/collections/subscribers/8' }))
   })
 
   it('treats a simultaneous duplicate (unique index error) as success', async () => {
