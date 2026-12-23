@@ -39,6 +39,11 @@ export const FEATURES = {
     description:
       'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
   },
+  newsletterExport: {
+    label: 'Newsletter export',
+    description:
+      'Download the mailing list from Signups, with an unsubscribe link for each person to put in your emails. Links already sent keep working when this is off.',
+  },
   adminApp: {
     label: 'Admin app',
     description:

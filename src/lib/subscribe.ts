@@ -16,9 +16,9 @@ export function normalizeEmail(raw: unknown): string | null {
 
 type Source = 'homepage' | 'signup-page'
 
-/** Adds an email to the Signups collection. Repeat signups count as success. */
+/** Adds an email to the Signups collection, or puts someone who left back on it. Repeat signups count as success. */
 export async function addSubscriber(
-  payload: Pick<Payload, 'find' | 'create'>,
+  payload: Pick<Payload, 'find' | 'create' | 'update'>,
   input: { email: unknown; name?: unknown; source?: unknown },
 ): Promise<SubscribeState> {
   const email = normalizeEmail(input.email)
@@ -35,7 +35,13 @@ export async function addSubscriber(
   })
   // Same answer whether or not the email was already there, so the form can't be used to
   // find out who has signed up.
-  if (existing.totalDocs > 0) return SUBSCRIBED
+  const [known] = existing.docs
+  if (known) {
+    if (known.unsubscribedAt) {
+      await payload.update({ collection: 'subscribers', id: known.id, data: { unsubscribedAt: null }, overrideAccess: true })
+    }
+    return SUBSCRIBED
+  }
 
   try {
     await payload.create({

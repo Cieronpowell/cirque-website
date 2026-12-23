@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { addSubscriber, normalizeEmail, SUBSCRIBED } from '@/lib/subscribe'
 
-function fakePayload(existing = 0) {
+function fakePayload(existing: Array<{ id: number; unsubscribedAt?: string | null }> = []) {
   return {
-    find: vi.fn().mockResolvedValue({ totalDocs: existing, docs: [] }),
+    find: vi.fn().mockResolvedValue({ docs: existing }),
+    update: vi.fn().mockResolvedValue({ id: 1 }),
     create: vi.fn().mockResolvedValue({ id: 1 }),
   }
 }
@@ -47,9 +48,17 @@ describe('addSubscriber', () => {
   })
 
   it('answers a repeat signup exactly like a new one, without a duplicate', async () => {
-    const payload = fakePayload(1)
+    const payload = fakePayload([{ id: 1, unsubscribedAt: null }])
     const res = await addSubscriber(payload as never, { email: 'fan@cirque.ca' })
     expect(res).toEqual(SUBSCRIBED)
+    expect(payload.create).not.toHaveBeenCalled()
+    expect(payload.update).not.toHaveBeenCalled()
+  })
+
+  it('puts someone who had unsubscribed back on the list', async () => {
+    const payload = fakePayload([{ id: 7, unsubscribedAt: '2027-01-01T00:00:00.000Z' }])
+    expect(await addSubscriber(payload as never, { email: 'fan@cirque.ca' })).toEqual(SUBSCRIBED)
+    expect(payload.update).toHaveBeenCalledWith(expect.objectContaining({ id: 7, data: { unsubscribedAt: null } }))
     expect(payload.create).not.toHaveBeenCalled()
   })
 
