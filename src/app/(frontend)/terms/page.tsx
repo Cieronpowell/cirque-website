@@ -17,7 +17,7 @@ export default async function TermsPage() {
     getTicketingSettings(payload),
     isFeatureOn(payload, 'merchShop').then((on) => (on ? getMerchSettings(payload) : null)),
   ])
-  // The same wording fans tick at checkout, so the two can't disagree.
+  // The same wording fans agree to at checkout, so the two can't disagree.
   const extra = [
     { heading: 'Ticket refunds', text: tickets.refundPolicy },
     ...(merch ? [{ heading: 'Merch returns', text: merch.policy }] : []),

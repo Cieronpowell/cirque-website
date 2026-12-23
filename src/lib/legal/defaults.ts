@@ -54,7 +54,9 @@ We don't use advertising or visitor-tracking cookies. Your browser remembers wha
 
 ## How long we keep it
 
-We keep order records for at least six years after the end of the tax year they belong to, because tax law asks us to keep sales records. That includes checkouts that were started but not paid for. We keep your mailing list details until you ask us to take you off. We keep other details only while we need them, then delete them or remove your name. Backup copies can last longer.
+We keep order records for at least six years after the end of the tax year they belong to, because tax law asks us to keep sales records. That includes checkouts that were started but not paid for. We keep your mailing list details until you ask us to take you off. We keep other details only while we need them, then delete them or remove your name.
+
+We also keep private backup copies, in case something breaks. Details we delete from the site can stay in a backup for up to seven years, and a photo we take down can stay in one until we remove it there too. We only use backups to repair the site.
 
 ## How we protect it
 

@@ -43,6 +43,8 @@ describe('LegalPage', () => {
     }
     // Everyone who handles fans' details, and where to complain.
     for (const name of ['Square', 'Cloudflare', 'Resend', 'Information and Privacy Commissioner']) expect(container.textContent).toContain(name)
+    // Matches how long backups are really kept.
+    expect(container.textContent).toContain('stay in a backup for up to seven years')
     for (const a of screen.getAllByRole('link')) expect(a.getAttribute('href')).toMatch(/^(https:\/\/|mailto:)/)
     expect(container.textContent).not.toMatch(/##|\]\(/)
     expect(screen.getByText('Last updated December 23, 2026')).toBeTruthy()
