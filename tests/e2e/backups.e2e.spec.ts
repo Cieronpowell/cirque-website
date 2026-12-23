@@ -8,8 +8,11 @@ import { login } from '../helpers/login'
 import { switchFeatures } from '../helpers/seedTickets'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
+const PHOTO = 'e2e-backup-photo.txt'
+const stores = async () => backupStores(await getPayload({ config }))
+
 const emptyBackups = async () => {
-  const { backups } = backupStores(await getPayload({ config }))
+  const { backups } = await stores()
   const { objects } = await backups.list()
   if (objects.length) await backups.delete(objects.map((o) => o.key))
 }
@@ -18,10 +21,12 @@ test.describe('Automatic backups', () => {
   test.beforeAll(async () => {
     await seedTestUser()
     await emptyBackups()
+    await (await stores()).photos.put(PHOTO, 'the photo')
   })
   test.afterAll(async () => {
     await switchFeatures([])
     await emptyBackups()
+    await (await stores()).photos.delete(PHOTO)
     await cleanupTestUser()
   })
 
@@ -43,6 +48,7 @@ test.describe('Automatic backups', () => {
 
     expect((await request.post('/api/cron/backup')).status()).toBe(401)
     expect(await runJob()).toMatchObject({ ok: true, database: expect.stringMatching(/^daily\//), photos: { left: 0 } })
+    expect(await (await (await stores()).backups.get(`photos/${PHOTO}`))?.text()).toBe('the photo')
     await page.reload()
     await expect(page.getByRole('region', { name: /Needs you/ })).toBeVisible()
     await expect(warning).toHaveCount(0)
