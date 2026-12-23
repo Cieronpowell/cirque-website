@@ -4,10 +4,15 @@ import { isAdminUser } from './access'
 import { accountingCsv, accountingReport } from './accounting'
 import { isTicketCode } from './codes'
 import { ticketingDeps, webhookUrl } from './deps'
+import { raiseAlert } from '@/lib/alerts'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { createRateLimiter } from '@/lib/rateLimit'
 import { cleanQuery, searchDoorTickets } from './doorSearch'
 import { addGuests, checkInGuest, searchDoorGuests } from './guests'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
+
+/** Anyone can send a badly signed message, so don't write to the database for each one. */
+const signatureAlerts = createRateLimiter({ limit: 1, windowMs: 60_000 })
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const unauthorized = () => json({ error: 'Please log in.' }, 401)
@@ -39,13 +44,38 @@ export const ticketingEndpoints: Endpoint[] = [
       // Don't read an unsigned body at all.
       if (!req.headers.get('x-square-hmacsha256-signature')) return json({ ok: false }, 401)
       const raw = (await req.text?.()) ?? ''
-      const res = await handleSquareWebhook(ticketingDeps(req.payload), {
-        body: raw,
-        signature: req.headers.get('x-square-hmacsha256-signature'),
-        signatureKey: process.env.SQUARE_WEBHOOK_SIGNATURE_KEY ?? '',
-        notificationUrl: webhookUrl(),
-      })
-      if (res.status !== 200) req.payload.logger.warn({ reason: res.reason }, 'Square webhook refused')
+      let res: Awaited<ReturnType<typeof handleSquareWebhook>>
+      try {
+        res = await handleSquareWebhook(ticketingDeps(req.payload), {
+          body: raw,
+          signature: req.headers.get('x-square-hmacsha256-signature'),
+          signatureKey: process.env.SQUARE_WEBHOOK_SIGNATURE_KEY ?? '',
+          notificationUrl: webhookUrl(),
+        })
+      } catch (err) {
+        req.payload.logger.error({ err }, 'Square webhook failed')
+        await raiseAlert(req.payload, {
+          kind: 'webhook',
+          key: 'webhook-error',
+          title: 'A payment or refund message from Square could not be handled',
+          detail: 'Square sends it again for up to a day, so this often sorts itself out. If it keeps happening, compare recent payments and refunds in Square with Orders.',
+          err,
+        })
+        // Not a 200, so Square sends it again.
+        return json({ ok: false }, 500)
+      }
+      if (res.status !== 200) {
+        req.payload.logger.warn({ reason: res.reason }, 'Square webhook refused')
+        if (signatureAlerts('all')) {
+          await raiseAlert(req.payload, {
+            kind: 'webhook',
+            key: 'webhook-refused',
+            title: 'A message to the Square address was refused',
+            detail:
+              'Its signature was wrong. If it came from Square, the signature key on the site is out of date: refunds made in Square will not show here, and some paid orders may be slow to finish. If payments and refunds are coming through, it was a stranger and you can ignore it.',
+          })
+        }
+      }
       return json({ ok: res.status === 200 }, res.status)
     },
   },

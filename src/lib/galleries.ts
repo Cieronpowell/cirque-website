@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import type { Event, Gallery, Media } from '@/payload-types'
+import { raiseAlert } from './alerts'
 import { hasEnded, pastWhere } from './eventQueries'
 
 /**
@@ -58,6 +59,17 @@ export async function createGalleriesForEndedEvents(payload: Payload, now?: Date
       created.push(ev.id)
     } catch (err) {
       payload.logger.error({ err, event: ev.id }, 'Could not create the event gallery')
+      const { totalDocs } = await payload.count({ collection: 'galleries', where: { event: { equals: ev.id } } }).catch(() => ({ totalDocs: 0 }))
+      if (!totalDocs) {
+        await raiseAlert(payload, {
+          kind: 'job',
+          key: `gallery:${ev.id}`,
+          title: `No photo gallery could be made for ${ev.title}`,
+          detail: 'The site tries again every hour. If it keeps failing, add the gallery yourself under Galleries.',
+          err,
+          link: `/admin/collections/events/${ev.id}`,
+        })
+      }
     }
   }
   return created

@@ -84,6 +84,8 @@ describe('createGalleriesForEndedEvents', () => {
       find: vi.fn(async ({ collection }: { collection: string }) =>
         collection === 'events' ? { docs: events } : { docs: [{ id: 50, event: 3 }] },
       ),
+      // The one that failed was made a moment ago by someone else, so there's nothing to report.
+      count: vi.fn(async () => ({ totalDocs: 1 })),
       create,
       logger: { error },
     } as unknown as Payload
