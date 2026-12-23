@@ -205,6 +205,31 @@ describe('backups', () => {
     expect((await loadHomeData(payload)).needsYou.map((n) => n.kind)).not.toContain('Backups')
   })
 
+  it('raises a problem when a backup fails, still does the other one, and closes it once it works', async () => {
+    await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: ['backups', 'problemAlerts'] } })
+    const token = `Cron ${await cronToken(process.env.PAYLOAD_SECRET!)}`
+    const where = { key: { equals: 'database-backup' } }
+    const problem = async () => (await payload.find({ collection: 'alerts', where, sort: '-createdAt' })).docs[0]
+    const custom = payload.config.custom as { backupStores: () => BackupStores }
+    const real = custom.backupStores
+    await emptyBackups()
+    try {
+      // Only the copy of the tables fails.
+      custom.backupStores = () => ({
+        ...stores,
+        db: { prepare: (sql: string) => stores.db.prepare(sql), batch: () => Promise.reject(new Error('D1 is down')) } as unknown as D1Database,
+      })
+      expect(await runJob(token)).toMatchObject({ status: 500, body: { ok: false, database: 'failed', photos: { left: 0 } } })
+      expect(await problem()).toMatchObject({ status: 'open', kind: 'job', title: 'The database backup failed' })
+      custom.backupStores = real
+      expect((await runJob(token)).status).toBe(200)
+      expect((await problem()).status).toBe('fixed')
+    } finally {
+      custom.backupStores = real
+      await payload.delete({ collection: 'alerts', where })
+    }
+  })
+
   it('refuses to load a file the site did not make', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'restore-bad-'))
     writeFileSync(path.join(dir, 'x'), '')

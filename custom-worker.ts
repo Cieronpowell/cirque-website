@@ -11,7 +11,7 @@ type Env = { PAYLOAD_SECRET?: string; SITE_URL?: string }
 export default {
   fetch: handler.fetch,
 
-  // Hourly (wrangler.jsonc → triggers.crons): galleries for events that have just ended, and backups.
+  // Makes photo galleries for events that have just ended, saves backups, and emails waiting alerts (wrangler.jsonc → triggers.crons).
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     // Goes straight to the handler in this Worker, not over the network.
     await runCronJobs(env, (request) => handler.fetch(request, env, ctx))

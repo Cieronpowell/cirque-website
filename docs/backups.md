@@ -54,13 +54,15 @@ runs out. The fix then is to copy the tables in parts.
 
 Photos are copied up to 300 at a time, which relies on the Workers Paid plan the site already needs.
 
+With **Problem alerts** on ([alerts.md](alerts.md)), a backup that fails is also emailed straight away.
+
 ## If Home says a backup was missed
 
 Home shows a **Backups** line under "Needs you" when the newest copy is more than a day old.
 
 1. Just switched on? Give it an hour, or a few hours if there are many photos.
-2. Otherwise open Cloudflare → Workers & Pages → the Worker → Logs and search for `Backup job failed`
-   or `backup failed`. The reason is in that line.
+2. Otherwise open Cloudflare → Workers & Pages → the Worker → Logs and search for `backup failed`.
+   The reason is in that line.
 3. "Getting big" means backups still work, but a developer should change how the copy is made (see above).
 
 ## Restoring the database

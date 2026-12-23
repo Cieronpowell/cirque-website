@@ -6,11 +6,13 @@ import { checkBackups } from '../backups/health'
 import { backupStores } from '../backups/stores'
 import { accountingReport } from '../ticketing/accounting'
 import {
+  MAX_PROBLEMS,
   NAG_DAYS,
   comingUp,
   monthRange,
   needsYou,
   nextEvents,
+  problemItems,
   type ComingUpRow,
   type HomeEvent,
   type HomeGallery,
@@ -103,7 +105,7 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
   const soldByEvent: Record<string, number> = Object.fromEntries(sold)
 
   const range = monthRange(now)
-  const [report, signups, bulkUpload, backupWarning] = await Promise.all([
+  const [report, signups, bulkUpload, backupWarning, problems] = await Promise.all([
     accountingReport(payload, { from: range.from, to: range.to }),
     payload.count({
       collection: 'subscribers',
@@ -112,12 +114,14 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
     }),
     isFeatureOn(payload, 'bulkPhotoUpload'),
     isFeatureOn(payload, 'backups').then((on) => (on ? checkBackups(backupStores(payload).backups, now) : null)),
+    openProblems(payload),
   ])
 
   return {
     bulkUpload,
     comingUp: comingUp({ events: docs, tiers: tiers.docs as unknown as HomeTier[], soldByEvent }, now),
     needsYou: [
+      ...problems,
       ...(backupWarning ? [backupWarning] : []),
       ...needsYou(
         {
@@ -137,4 +141,19 @@ export async function loadHomeData(payload: Payload, now = new Date()): Promise<
       signups: signups.totalDocs,
     },
   }
+}
+
+/** Open problem alerts, while that feature is on. */
+async function openProblems(payload: Payload) {
+  if (!(await isFeatureOn(payload, 'problemAlerts'))) return []
+  const { docs, totalDocs } = await payload.find({
+    collection: 'alerts',
+    where: { status: { equals: 'open' } },
+    sort: '-lastSeenAt',
+    limit: MAX_PROBLEMS,
+    depth: 0,
+    overrideAccess: true,
+    select: { title: true },
+  })
+  return problemItems(docs, totalDocs)
 }

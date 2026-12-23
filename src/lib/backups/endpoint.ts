@@ -1,5 +1,6 @@
 import type { Endpoint } from 'payload'
 
+import { clearAlert, raiseAlert } from '../alerts'
 import { isCronRequest } from '../cronAuth'
 import { isFeatureOn } from '../featureFlags'
 import { backUpDatabase } from './database'
@@ -20,8 +21,23 @@ export const backupEndpoints: Endpoint[] = [
       const stores = backupStores(req.payload)
       // Separately, so trouble with one never stops the other.
       const [database, photos] = await Promise.allSettled([backUpDatabase(stores), backUpPhotos(stores)])
-      if (database.status === 'rejected') req.payload.logger.error({ err: database.reason }, 'Database backup failed')
-      if (photos.status === 'rejected') req.payload.logger.error({ err: photos.reason }, 'Photo backup failed')
+      for (const { name, key, result } of [
+        { name: 'database', key: 'database-backup', result: database },
+        { name: 'photo', key: 'photo-backup', result: photos },
+      ]) {
+        if (result.status === 'fulfilled') {
+          await clearAlert(req.payload, key)
+          continue
+        }
+        req.payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
+        await raiseAlert(req.payload, {
+          kind: 'job',
+          key,
+          title: `The ${name} backup failed`,
+          detail: 'It tries again every hour, and this closes itself once a backup works. If it keeps failing, see docs/backups.md in the code.',
+          err: result.reason,
+        })
+      }
       const ok = database.status === 'fulfilled' && photos.status === 'fulfilled'
       return Response.json(
         {

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 import type { GetPlatformProxyOptions } from 'wrangler'
 
 import { collections } from './collections'
+import { AlertSettings } from './globals/AlertSettings'
 import { MerchSettings } from './globals/MerchSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
 import { SiteSettings } from './globals/SiteSettings'
@@ -20,6 +21,7 @@ import { merchEndpoints } from './lib/merch/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
 import { backupEndpoints } from './lib/backups/endpoint'
 import type { BackupStores } from './lib/backups/stores'
+import { alertEndpoints } from './lib/alerts/endpoints'
 import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
@@ -94,8 +96,8 @@ export default buildConfig({
     passwordHashIterations: 100000,
   },
   collections,
-  globals: [SiteSettings, TicketingSettings, MerchSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
+  globals: [SiteSettings, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
@@ -104,8 +106,10 @@ export default buildConfig({
         defaultFromName: 'The Cirque',
       })
     : undefined,
-  // Server only. What the nightly backup copies, and where to (docs/backups.md).
   custom: {
+    // Alerts go out through Cloudflare, so they still arrive when Resend is what broke (src/lib/alerts).
+    alertMailer: cloudflare.env.ALERT_EMAIL,
+    // What the nightly backup copies, and where to (docs/backups.md). Server only.
     backupStores: (): BackupStores => ({ db: cloudflare.env.D1, photos: cloudflare.env.R2, backups: cloudflare.env.BACKUPS }),
   },
   editor: lexicalEditor(),

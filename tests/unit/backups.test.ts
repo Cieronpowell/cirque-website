@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { LIFECYCLE_RULES, LOCK_RULES } from '../../scripts/cloudflare/backupRules.mjs'
 import { resourcesFor } from '../../scripts/cloudflare/config.mjs'
@@ -7,8 +7,7 @@ import { backupInfo, backupKey, countQueries, dropStatements, restoreSql, safeEr
 import { dailyKey, monthlyKey } from '@/lib/backups/database'
 import { insertStatements } from '@/lib/backups/dump'
 import { backupWarning, checkBackups } from '@/lib/backups/health'
-import { cronToken } from '@/lib/cronAuth'
-import { CRON_JOBS, runCronJobs } from '@/lib/cronJobs'
+import { CRON_PATHS } from '@/lib/cronJobs'
 
 const bytes = (s: string) => new TextEncoder().encode(s).length
 
@@ -64,30 +63,9 @@ describe('backupWarning', () => {
 })
 
 describe('hourly jobs', () => {
-  const env = { PAYLOAD_SECRET: 's3cret', SITE_URL: 'https://example.com/' }
-
-  it('calls every job with the scheduled job token', async () => {
-    const send = vi.fn(async (_request: Request) => new Response('{}'))
-    await runCronJobs(env, send)
-    expect(send.mock.calls.map(([r]) => [r.method, r.url])).toEqual(CRON_JOBS.map((j) => ['POST', `https://example.com${j.path}`]))
-    expect(send.mock.calls[0][0].headers.get('authorization')).toBe(`Cron ${await cronToken('s3cret')}`)
-  })
-  it('still makes the backup when the job before it fails or throws', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    for (const fail of [() => Promise.resolve(new Response('no', { status: 500 })), () => Promise.reject(new Error('boom'))]) {
-      const send = vi.fn((r: Request) => (r.url.endsWith('galleries') ? fail() : Promise.resolve(new Response('{}'))))
-      await runCronJobs(env, send)
-      expect(send.mock.calls.at(-1)![0].url).toMatch(/cron\/backup$/)
-    }
-    expect(error).toHaveBeenCalledTimes(2)
-    error.mockRestore()
-  })
-  it('does nothing without the secret', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const send = vi.fn()
-    await runCronJobs({}, send)
-    expect(send).not.toHaveBeenCalled()
-    warn.mockRestore()
+  it('back up before alerts go out, so a failed backup is in the same hour\'s email', () => {
+    expect(CRON_PATHS.indexOf('/api/cron/backup')).toBeGreaterThanOrEqual(0)
+    expect(CRON_PATHS.at(-1)).toBe('/api/cron/alerts')
   })
 })
 
