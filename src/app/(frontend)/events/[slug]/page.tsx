@@ -9,7 +9,7 @@ import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
-import { getClient, getEventBySlug, getEventGallery, linkPreviewsOn } from '@/lib/data'
+import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
@@ -41,7 +41,7 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound()
   const img = mediaOf(event.image)
   const payload = await getClient()
-  const [tiers, gallery] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id)])
+  const [tiers, gallery, legal] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id), legalPagesOn()])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
@@ -120,6 +120,7 @@ export default async function EventPage({ params }: Props) {
                       gstRate={settings.gstRate}
                       maxPerOrder={settings.maxTicketsPerOrder}
                       refundPolicy={settings.refundPolicy}
+                      termsLink={legal}
                     />
                   </div>
                 ) : (

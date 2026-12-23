@@ -15,6 +15,9 @@ import { checkPromo, normalizePromoCode } from './promo'
 import { getTicketingSettings } from './settings'
 import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
 import { applyMerchPayment, applyMerchRefund } from '../merch/service'
+import { clearAlert, raiseAlert } from '../alerts'
+import { ticketEmailKey } from '../alerts/missedEmails'
+import { refundFailedAlert } from '../alerts/refunds'
 import { isFeatureOn } from '../featureFlags'
 import { placeOf } from '../venues'
 
@@ -347,6 +350,13 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
     return { ...pay, total: squareTotal }
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Square order failed')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: 'square-checkout',
+      title: 'Ticket checkout is not working',
+      detail: 'Square refused to start a payment, so fans were asked to try again. If this keeps happening, check Square\'s status page and the Square keys.',
+      err,
+    })
     await releaseOrder(payload, order.id)
     return { ok: false, error: "We couldn't reach the payment system. Please try again in a minute." }
   }
@@ -379,7 +389,7 @@ export async function payOrder(deps: TicketingDeps, input: { token: string; sour
   }
   if (!deps.square || !order.square?.orderId) return { ok: false, error: 'Online ticket sales are not open yet.' }
 
-  const charge = await chargeCard(deps.square, payload.logger, {
+  const charge = await chargeCard(deps.square, payload, {
     sourceId,
     amount: toCents(order.total),
     squareOrderId: order.square.orderId,
@@ -394,6 +404,14 @@ export async function payOrder(deps: TicketingDeps, input: { token: string; sour
     await applySquarePayment(deps, payment)
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber, payment: payment.id }, 'Card charged but the order was not completed yet')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: `charged:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: the card was charged but the order isn't finished`,
+      detail: `This usually sorts itself out within a few minutes. Open the order: if it still isn't Paid, find payment ${payment.id} in Square and refund it.`,
+      err,
+      link: `/admin/collections/orders/${order.id}`,
+    })
   }
   return { ok: true, redirectUrl: orderPage }
 }
@@ -536,6 +554,7 @@ async function refundLatePayment(
     }
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Automatic refund failed')
+    await raiseAlert(payload, refundFailedAlert('orders', order, 'It sold out before the payment arrived, so the money has to go back.', err))
     note = `Paid after the hold ran out and the tickets had sold. AUTOMATIC REFUND FAILED: refund ${dollars(amount)} CAD in Square.`
     refund = { status: 'FAILED' }
   }
@@ -565,6 +584,14 @@ async function refundLatePayment(
     })
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Sold-out email failed')
+    await raiseAlert(payload, {
+      kind: 'email',
+      key: `sold-out-email:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: the "sorry, it sold out" email failed`,
+      detail: `${order.buyerEmail} paid too late and doesn't know the order was cancelled. Email them yourself.`,
+      err,
+      link: `/admin/collections/orders/${order.id}`,
+    })
   }
 }
 
@@ -608,10 +635,19 @@ export async function sendTicketsEmail(
       ...(settings.supportEmail ? { replyTo: settings.supportEmail } : {}),
     })
     await setColumns(payload, 'orders', orderId, { emailSentAt: nowOf(deps).toISOString() })
+    await clearAlert(payload, ticketEmailKey(order.orderNumber))
     return { ok: true }
   } catch (err) {
     // The tickets are still valid and on the order page; staff can resend from the admin.
     payload.logger.error({ err, order: order.orderNumber }, 'Ticket email failed')
+    await raiseAlert(payload, {
+      kind: 'email',
+      key: ticketEmailKey(order.orderNumber),
+      title: `Order ${order.orderNumber}: the ticket email failed`,
+      detail: `${order.buyerEmail} has paid but has had no email. Open the order and press Resend tickets.`,
+      err,
+      link: `/admin/collections/orders/${order.id}`,
+    })
     return { ok: false, error: `The email could not be sent: ${(err as Error).message || 'unknown error'}` }
   }
 }
@@ -635,10 +671,24 @@ async function applySquarePayment(deps: TicketingDeps, payment: SquarePayment) {
   const location = process.env.SQUARE_LOCATION_ID
   if (location && payment.location_id && payment.location_id !== location) {
     payload.logger.error({ order: order.orderNumber, location: payment.location_id }, 'Square payment is for another location')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: `payment-location:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: paid at a different Square location`,
+      detail: `Payment ${payment.id} did not count, so the buyer has nothing. Check the location in Square and the site's Square keys.`,
+      link: `/admin/collections/orders/${order.id}`,
+    })
     return { handled: true, reason: 'wrong location' }
   }
   if (paid < toCents(order.total)) {
     payload.logger.error({ order: order.orderNumber, paid }, 'Square payment is less than the order total')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: `payment-short:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: Square took less than the total`,
+      detail: `Payment ${payment.id} was ${dollars(paid)} CAD and the order is ${order.total} CAD, so the buyer has nothing yet. Check it in Square.`,
+      link: `/admin/collections/orders/${order.id}`,
+    })
     await payload.update({
       collection: 'orders',
       id: order.id,
@@ -680,6 +730,7 @@ async function applySquareRefund(deps: TicketingDeps, refund: SquareRefund, atte
       refund_status: refund.status,
       notes: `${order.notes ?? ''}\nSquare refund ${refund.id} ${refund.status}. Check Square before letting this order in.`.trim(),
     })
+    await raiseAlert(payload, refundFailedAlert('orders', order, `Square says refund ${refund.id} was ${refund.status!.toLowerCase()}.`))
     return `refund ${refund.status.toLowerCase()}`
   }
   if (refund.status !== 'COMPLETED') {

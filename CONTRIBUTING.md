@@ -80,6 +80,7 @@ A PR can merge only when all of these are true:
 - Are there tests at the right level, and do they fail without the change?
 - Schema change → migration included?
 - New feature → behind a feature flag, on every path to it (page, endpoint, email, menu)?
+- Collects, stores or shares something new about people? Update the privacy text ([docs/legal-pages.md](docs/legal-pages.md))
 - Works on mobile and with a keyboard?
 
 ### Branch protection

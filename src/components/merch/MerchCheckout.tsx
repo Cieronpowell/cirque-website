@@ -8,6 +8,7 @@ import { buyMerchAction, cancelMerchCheckoutAction, payMerchAction, type BuyMerc
 import { matchCart, MAX_PER_LINE, merchTotals, setQuantity, type ShopProduct } from '@/lib/merch/cart'
 import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
+import { AgreeToTerms } from '../AgreeToTerms'
 import { ArrowIcon } from '../Icons'
 import { Photo } from '../Photo'
 import { CardPayment, type CardLabels } from '../tickets/CardPayment'
@@ -23,6 +24,8 @@ type Props = {
   gstEnabled: boolean
   gstRate: number
   policy: string
+  /** Links to the Terms page, while it is switched on. */
+  termsLink?: boolean
 }
 
 const LABELS: CardLabels = { region: 'Pay for merch', held: 'Items', again: 'Back to your cart', change: 'Change your order' }
@@ -239,7 +242,8 @@ function Steps(props: StepProps) {
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="acceptPolicy" required className="mt-1" {...err('acceptPolicy')} />
             <span>
-              I agree: <em>{props.policy}</em>
+              {props.termsLink ? <AgreeToTerms /> : 'I agree: '}
+              <em>{props.policy}</em>
             </span>
           </label>
 
