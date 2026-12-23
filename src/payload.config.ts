@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 import type { GetPlatformProxyOptions } from 'wrangler'
 
 import { collections } from './collections'
+import { AlertSettings } from './globals/AlertSettings'
 import { MerchSettings } from './globals/MerchSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
 import { SiteSettings } from './globals/SiteSettings'
@@ -18,6 +19,7 @@ import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
+import { alertEndpoints } from './lib/alerts/endpoints'
 import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
@@ -92,8 +94,10 @@ export default buildConfig({
     passwordHashIterations: 100000,
   },
   collections,
-  globals: [SiteSettings, TicketingSettings, MerchSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
+  globals: [SiteSettings, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
+  // Alerts go out through Cloudflare, so they still arrive when Resend is what broke (src/lib/alerts).
+  custom: { alertMailer: cloudflare.env.ALERT_EMAIL },
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({

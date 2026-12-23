@@ -39,6 +39,11 @@ export const FEATURES = {
     description:
       'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
   },
+  problemAlerts: {
+    label: 'Problem alerts',
+    description:
+      'Tells you on Home, and by email, when a ticket email, payment, refund or hourly job fails. Set where the emails go under Website → Problem alerts.',
+  },
   adminApp: {
     label: 'Admin app',
     description:
