@@ -1706,6 +1706,7 @@ export interface FeatureFlag {
         | 'contacts'
         | 'adminApp'
         | 'linkPreviews'
+        | 'sitemap'
       )[]
     | null;
   updatedAt?: string | null;
