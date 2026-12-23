@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 
 import { MerchCheckout } from '@/components/merch/MerchCheckout'
 import { PageHero } from '@/components/PageHero'
-import { getClient, getMerch } from '@/lib/data'
+import { getClient, getMerch, legalPagesOn } from '@/lib/data'
 import { isFeatureOn } from '@/lib/featureFlags'
 import { formatEventDateTime } from '@/lib/format'
 import { getMerchSettings, pickupEvents } from '@/lib/merch/service'
@@ -29,6 +29,7 @@ export default async function CartPage() {
             gstEnabled={settings.gstEnabled}
             gstRate={settings.gstRate}
             policy={settings.policy}
+            termsLink={await legalPagesOn()}
           />
         </div>
       </section>

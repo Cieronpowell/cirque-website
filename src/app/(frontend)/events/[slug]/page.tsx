@@ -9,7 +9,7 @@ import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
-import { getClient, getEventBySlug, getEventGallery } from '@/lib/data'
+import { getClient, getEventBySlug, getEventGallery, legalPagesOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
@@ -113,6 +113,7 @@ export default async function EventPage({ params }: Props) {
                       gstRate={settings.gstRate}
                       maxPerOrder={settings.maxTicketsPerOrder}
                       refundPolicy={settings.refundPolicy}
+                      termsLink={await legalPagesOn()}
                     />
                   </div>
                 ) : (
