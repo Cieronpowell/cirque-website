@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 
 import config from '@/payload.config'
+import { unsubscribe, type UnsubscribeState } from './newsletter/unsubscribe'
 import { clientIp, createRateLimiter } from './rateLimit'
 import { addSubscriber, type SubscribeState } from './subscribe'
 
@@ -28,6 +29,16 @@ export async function subscribeAction(
     })
   } catch (err) {
     console.error('Signup failed', err)
+    return { status: 'error', message: 'Something went wrong. Please try again.' }
+  }
+}
+
+export async function unsubscribeAction(_prev: UnsubscribeState, formData: FormData): Promise<UnsubscribeState> {
+  try {
+    const done = await unsubscribe(await getPayload({ config }), formData.get('token'))
+    return done ? { status: 'done' } : { status: 'error', message: "This link doesn't work any more." }
+  } catch (err) {
+    console.error('Unsubscribe failed', err)
     return { status: 'error', message: 'Something went wrong. Please try again.' }
   }
 }

@@ -23,5 +23,6 @@ export const SECURITY_HEADERS = [
   },
   // An order link is the only key to its details, so never pass it on to other sites.
   { source: '/tickets/:path*', headers: [{ key: 'Referrer-Policy', value: 'same-origin' }] },
+  { source: '/unsubscribe/:path*', headers: [{ key: 'Referrer-Policy', value: 'same-origin' }] },
   { source: '/merch/order/:path*', headers: [{ key: 'Referrer-Policy', value: 'same-origin' }] },
 ]
