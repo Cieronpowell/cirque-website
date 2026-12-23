@@ -21,11 +21,11 @@ export function backupInfo(sql) {
   throw new Error('This file is not a backup made by the site.')
 }
 
-/** Drops every table there now, tables that point at others first, so nothing is left half linked. */
+/** Drops every view and table there now (triggers and indexes go with their tables), tables that point at others first, so nothing is left half linked. */
 export function dropStatements(existing) {
-  const left = new Map(existing.map((t) => [t.name, t.sql]))
+  const left = new Map(existing.filter((t) => t.type !== 'view').map((t) => [t.name, t.sql]))
   const pointsAt = (sql, name) => new RegExp(`REFERENCES\\s+["\`[]?${name.replace(/[^\w]/g, '\\$&')}["\`\\]\\s(]`, 'i').test(sql)
-  const out = []
+  const out = existing.filter((t) => t.type === 'view').map((v) => `DROP VIEW ${id(v.name)};`)
   while (left.size) {
     const names = [...left.keys()]
     // Tables nothing else still points at. If they all point at each other, take them as they come.

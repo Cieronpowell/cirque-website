@@ -50,7 +50,7 @@ try {
 
   const existing = query(
     'Reading the current tables',
-    "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
+    "SELECT type, name, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
   )
   if (!localDir) {
     const { bookmark } = JSON.parse(wrangler('Noting the way back', 'd1', 'time-travel', 'info', 'D1', '--json'))
