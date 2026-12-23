@@ -4,6 +4,7 @@ import { cache } from 'react'
 
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
+import { isFeatureOn } from './featureFlags'
 import { photoContexts, sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
@@ -33,6 +34,14 @@ export const getSiteSettings = cache(async () => {
     },
   }
 })
+
+/** Whether the Privacy and Terms pages, and every link to them, show. */
+export const legalPagesOn = cache(async () => isFeatureOn(await getClient(), 'legalPages'))
+
+export async function getLegalPages() {
+  const payload = await getClient()
+  return payload.findGlobal({ slug: 'legal-pages', depth: 0 })
+}
 
 export async function getUpcomingEvents(opts: { limit?: number; category?: Event['category'] } = {}) {
   const payload = await getClient()
