@@ -25,7 +25,8 @@ shared on WhatsApp, Instagram, Messages, Facebook and so on shows a picture. The
 ## Page list for Google
 
 While **Page list for Google** (`sitemap`) is on, `/sitemap.xml` lists the main pages and every published
-event, DJ and venue, and `/robots.txt` points to it. Drafts are never in it. Add new public pages to `PAGES`
+event, DJ and venue, and `/robots.txt` points to it. Drafts are never in it, and the
+privacy and terms pages only while they are switched on. Add new public pages to `PAGES`
 in `src/app/sitemap.ts`.
 
 Once the live site is public, add `https://cirquewhis.com/sitemap.xml` in

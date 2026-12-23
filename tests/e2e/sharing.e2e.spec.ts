@@ -81,13 +81,13 @@ test.describe('Shared links and search engines', () => {
   })
 
   test('the sitemap lists pages that open, and no drafts', async ({ request }) => {
-    await switchFeatures(['sitemap'])
+    await switchFeatures(['sitemap', 'legalPages'])
     const robots = await (await request.get('/robots.txt')).text()
     const address = /^Sitemap: (.+)$/m.exec(robots)![1]
     const res = await request.get(address)
     expect(res.headers()['content-type']).toContain('xml')
     const pages = [...(await res.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
-    expect(pages).toEqual(expect.arrayContaining(['/', '/events/e2e-club-night', '/events/e2e-past-show', '/djs/e2e-tightrope', '/venues/e2e-glc']))
+    expect(pages).toEqual(expect.arrayContaining(['/', '/privacy', '/terms', '/events/e2e-club-night', '/events/e2e-past-show', '/djs/e2e-tightrope', '/venues/e2e-glc']))
     expect(pages.join()).not.toContain('secret-draft')
     for (const path of pages.filter((p) => p.split('/').length === 2 || p.includes('e2e-'))) {
       expect((await request.get(path)).status(), path).toBe(200)

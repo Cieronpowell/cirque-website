@@ -52,4 +52,12 @@ describe('sitemap', () => {
     expect(pages[0].url).toBe(`${site}/`)
     expect((await robots()).sitemap).toBe(`${site}/sitemap.xml`)
   })
+
+  it('has the privacy and terms pages only while they are switched on', async () => {
+    const legal = async () => (await sitemap()).map((p) => p.url).filter((url) => /\/(privacy|terms)$/.test(url))
+    await switchFeatures(['sitemap'])
+    expect(await legal()).toEqual([])
+    await switchFeatures(['sitemap', 'legalPages'])
+    expect(await legal()).toEqual([`${site}/privacy`, `${site}/terms`])
+  })
 })
