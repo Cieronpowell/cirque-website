@@ -2,6 +2,9 @@ import type { Payload, Where } from 'payload'
 
 import type { Event, Merch, MerchOrder } from '@/payload-types'
 import { DEFAULT_MERCH_POLICY, DEFAULT_PICKUP_NOTE } from '../../globals/MerchSettings'
+import { clearAlert, raiseAlert } from '../alerts'
+import { merchEmailKey } from '../alerts/missedEmails'
+import { refundFailedAlert } from '../alerts/refunds'
 import { upcomingWhere } from '../eventQueries'
 import { isFeatureOn } from '../featureFlags'
 import { formatEventDateTime } from '../format'
@@ -222,6 +225,13 @@ export async function startMerchCheckout(deps: TicketingDeps, input: MerchChecko
     return { ...pay, total: squareTotal }
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Square order failed')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: 'square-checkout',
+      title: 'Merch checkout is not working',
+      detail: 'Square refused to start a payment, so fans were asked to try again. If this keeps happening, check Square\'s status page and the Square keys.',
+      err,
+    })
     await releaseMerchOrder(payload, order.id)
     return { ok: false, error: "We couldn't reach the payment system. Please try again in a minute." }
   }
@@ -248,7 +258,7 @@ export async function payMerchOrder(deps: TicketingDeps, input: { token: string;
   }
   if (!deps.square || !order.square?.orderId) return { ok: false, error: 'The shop is not open yet.' }
 
-  const charge = await chargeCard(deps.square, payload.logger, {
+  const charge = await chargeCard(deps.square, payload, {
     sourceId,
     amount: toCents(order.total),
     squareOrderId: order.square.orderId,
@@ -261,6 +271,14 @@ export async function payMerchOrder(deps: TicketingDeps, input: { token: string;
     await applyMerchPayment(deps, charge.payment)
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber, payment: charge.payment.id }, 'Card charged but the merch order was not completed yet')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: `charged:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: the card was charged but the order isn't finished`,
+      detail: `This usually sorts itself out within a few minutes. Open the order: if it still isn't Paid, find payment ${charge.payment.id} in Square and refund it.`,
+      err,
+      link: `/admin/collections/merch-orders/${order.id}`,
+    })
   }
   return { ok: true, redirectUrl }
 }
@@ -338,6 +356,7 @@ async function refundLateMerchPayment(deps: TicketingDeps, order: MerchOrder, in
     }
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Automatic refund failed')
+    await raiseAlert(payload, refundFailedAlert('merch-orders', order, 'It sold out before the payment arrived, so the money has to go back.', err))
     note = `Paid after the hold ran out and the stock had sold. AUTOMATIC REFUND FAILED: refund ${dollars(amount)} CAD in Square.`
     refund = { status: 'FAILED' }
   }
@@ -362,6 +381,14 @@ async function refundLateMerchPayment(deps: TicketingDeps, order: MerchOrder, in
     })
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Sold-out email failed')
+    await raiseAlert(payload, {
+      kind: 'email',
+      key: `sold-out-email:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: the "sorry, it sold out" email failed`,
+      detail: `${order.buyerEmail} paid too late and doesn't know the order was cancelled. Email them yourself.`,
+      err,
+      link: `/admin/collections/merch-orders/${order.id}`,
+    })
   }
 }
 
@@ -395,9 +422,18 @@ export async function sendMerchEmail(deps: TicketingDeps, orderId: number | stri
   try {
     await payload.sendEmail({ to: order.buyerEmail, ...mail, ...(settings.supportEmail ? { replyTo: settings.supportEmail } : {}) })
     await setColumns(payload, 'merch-orders', orderId, { emailSentAt: nowOf(deps).toISOString() })
+    await clearAlert(payload, merchEmailKey(order.orderNumber))
     return { ok: true }
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Merch email failed')
+    await raiseAlert(payload, {
+      kind: 'email',
+      key: merchEmailKey(order.orderNumber),
+      title: `Order ${order.orderNumber}: the merch confirmation email failed`,
+      detail: `${order.buyerEmail} has paid but has had no email. Open the order and press the resend button.`,
+      err,
+      link: `/admin/collections/merch-orders/${order.id}`,
+    })
     return { ok: false, error: `The email could not be sent: ${(err as Error).message || 'unknown error'}` }
   }
 }
@@ -412,11 +448,25 @@ export async function applyMerchPayment(deps: TicketingDeps, payment: SquarePaym
   const location = process.env.SQUARE_LOCATION_ID
   if (location && payment.location_id && payment.location_id !== location) {
     payload.logger.error({ order: order.orderNumber, location: payment.location_id }, 'Square payment is for another location')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: `payment-location:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: paid at a different Square location`,
+      detail: `Payment ${payment.id} did not count, so the buyer has nothing. Check the location in Square and the site's Square keys.`,
+      link: `/admin/collections/merch-orders/${order.id}`,
+    })
     return 'wrong location'
   }
   const paid = payment.amount_money?.currency === 'CAD' ? (payment.amount_money.amount ?? 0) : 0
   if (paid < toCents(order.total)) {
     payload.logger.error({ order: order.orderNumber, paid }, 'Square payment is less than the order total')
+    await raiseAlert(payload, {
+      kind: 'payment',
+      key: `payment-short:${order.orderNumber}`,
+      title: `Order ${order.orderNumber}: Square took less than the total`,
+      detail: `Payment ${payment.id} was ${dollars(paid)} CAD and the order is ${order.total} CAD, so the buyer has nothing yet. Check it in Square.`,
+      link: `/admin/collections/merch-orders/${order.id}`,
+    })
     await setColumns(payload, 'merch-orders', order.id, {
       notes: addNote(order, `Square payment ${payment.id} was ${dollars(paid)} CAD, less than the order total. Check before handing over.`),
     })
@@ -441,6 +491,7 @@ export async function applyMerchRefund(deps: TicketingDeps, refund: SquareRefund
       refund_status: refund.status,
       notes: addNote(order, `Square refund ${refund.id} ${refund.status}. Check Square.`),
     })
+    await raiseAlert(payload, refundFailedAlert('merch-orders', order, `Square says refund ${refund.id} was ${refund.status!.toLowerCase()}.`))
     return `refund ${refund.status.toLowerCase()}`
   }
   if (refund.status !== 'COMPLETED' || seen.includes(refund.id)) {
