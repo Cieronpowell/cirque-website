@@ -71,7 +71,13 @@ It loads the backup, checks every table has the right number of rows, then appli
 database changes. The load happens completely or not at all. The **Restore** step prints a command
 that undoes it, which works for 30 days.
 
-Afterwards everyone has the password they had on that date, and the features that were on then are on.
+Then, before anything else:
+
+- **Delete again anyone who asked for their data to be deleted after the backup's date.** The restore
+  brings them back. Search the support inbox for those requests, and remove them in the admin.
+- Remove newsletter signups who unsubscribed since then, so they aren't emailed.
+- Check the switches under People → Features. Those that were on at the time are on again, and
+  everyone has the password they had on that date.
 
 Try it on **dev** once before you ever need it on production.
 
@@ -87,5 +93,6 @@ file name, which replaces the old copy.
 ## When someone asks for their data to be deleted
 
 Deleting them in the admin doesn't change the copies already made. Nightly copies go after 90 days,
-but monthly ones last 7 years. If you restore an old backup, delete them again. To remove a photo for
+but monthly ones last 7 years. Keep the request, so they can be deleted
+again if an older backup is ever restored. To remove a photo for
 good, delete it in the admin first, then from `photos/` in the backup bucket.

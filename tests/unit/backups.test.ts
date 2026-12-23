@@ -154,5 +154,7 @@ describe('customer data stays out of the public run logs', () => {
     expect(workflow).not.toMatch(/upload-artifact|actions\/cache/)
     expect(workflow).toMatch(/"\$CONFIRM" != "\$SITE"/)
     expect(workflow.indexOf('CONFIRM')).toBeLessThan(workflow.indexOf('actions/checkout'))
+    // A restore brings back people who asked to be deleted.
+    expect(workflow).toMatch(/delete again anyone who asked/)
   })
 })

@@ -68,5 +68,6 @@ jobs:
         run: |
           {
             echo "### Restored the $SITE site's database"
+            echo "**Now delete again anyone who asked for their data to be deleted since this backup.** See docs/backups.md."
             echo "The command to undo it is in the Restore step. Missing photos come back within the hour."
           } >> "$GITHUB_STEP_SUMMARY"
