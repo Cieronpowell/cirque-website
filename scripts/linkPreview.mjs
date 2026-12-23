@@ -29,12 +29,12 @@ const html = `<style>${faces.join('')}
   .bulbs{position:absolute;left:12px;right:12px;display:flex;justify-content:space-between}
   i{width:18px;height:18px;border-radius:50%;background:#f2d38a;box-shadow:0 0 14px 3px rgb(242 190 90/.8)}
   p{margin:0;font:600 26px 'Josefin Sans';letter-spacing:.22em;text-transform:uppercase;color:#c9bba0}
-  h1{margin:0;font:400 190px/1 Rye;text-shadow:0 6px 0 #4a1013} h1 small{display:block;font-size:80px}
+  h1{margin:0;font:400 190px/1 Rye;text-shadow:0 6px 0 #4a1013} h1 span{display:block;font-size:80px}
 </style>
 <div class="curtain" style="left:0;clip-path:polygon(0 0,100% 0,60% 100%,0 100%)"></div>
 <div class="curtain" style="right:0;clip-path:polygon(0 0,100% 0,100% 100%,40% 100%)"></div>
 ${burst(145, 480)}${burst(945, 40)}
-<div class="sign">${bulbs('top')}${bulbs('bottom')}<h1 style="margin-top:30px"><small>The</small>Cirque</h1><p style="margin-top:28px">Whistler, BC</p></div>`
+<div class="sign">${bulbs('top')}${bulbs('bottom')}<h1 style="margin-top:30px"><span>The</span> Cirque</h1><p style="margin-top:28px">Whistler, BC</p></div>`
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })

@@ -26,7 +26,10 @@ const absolute = (path: string) => new URL(path, siteUrl()).href
 
 const defaultImage = (): Image => ({ ...DEFAULT_IMAGE, url: absolute(DEFAULT_IMAGE.url) })
 
-/** The smallest copy of a photo that is still wide enough, or the widest there is. Null when none can be shown. */
+/**
+ * The smallest copy of a photo that is still wide enough, or the widest there is. Null when none can be shown.
+ * Load the page's document with `overrideAccess: false`, so a team-only file never gets here.
+ */
 export function previewImage(media: number | Media | null | undefined, fallbackAlt: string): Image | null {
   if (!media || typeof media === 'number') return null
   const copies = [media, ...Object.values(media.sizes ?? {})]
