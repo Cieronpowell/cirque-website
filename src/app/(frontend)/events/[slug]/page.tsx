@@ -9,13 +9,14 @@ import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
-import { getClient, getEventBySlug, getEventGallery, legalPagesOn } from '@/lib/data'
+import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
 import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format'
 import { currentTier } from '@/lib/eventDisplay'
 import { hasEnded } from '@/lib/eventQueries'
+import { eventPreviewText, pagePreview } from '@/lib/linkPreview'
 import { mediaOf } from '@/lib/media'
 import { locationOf, venueOf } from '@/lib/venues'
 import { Photo } from '@/components/Photo'
@@ -26,7 +27,13 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
-  return event ? { title: event.title, description: event.summary ?? undefined } : { title: 'Page not found' }
+  if (!event) return { title: 'Page not found' }
+  const { title, image, slug } = event
+  return {
+    title,
+    description: event.summary ?? undefined,
+    ...((await linkPreviewsOn()) && pagePreview({ title, description: eventPreviewText(event), path: `/events/${slug}`, image })),
+  }
 }
 
 export default async function EventPage({ params }: Props) {

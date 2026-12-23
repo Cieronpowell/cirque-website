@@ -1831,6 +1831,8 @@ export interface FeatureFlag {
         | 'legalPages'
         | 'problemAlerts'
         | 'adminApp'
+        | 'linkPreviews'
+        | 'sitemap'
       )[]
     | null;
   updatedAt?: string | null;

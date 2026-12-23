@@ -54,6 +54,15 @@ export const FEATURES = {
     description:
       'Put the admin on a phone or computer like any other app, with its own icon and full screen. Home shows how to add it.',
   },
+  linkPreviews: {
+    label: 'Posters on shared links',
+    description:
+      'Links to the site show a picture when shared on WhatsApp, Instagram or in messages: the poster for an event, the photo for a DJ or venue, and the Cirque sign for other pages.',
+  },
+  sitemap: {
+    label: 'Page list for Google',
+    description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
