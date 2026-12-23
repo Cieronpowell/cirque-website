@@ -26,6 +26,12 @@ async function expectedFiles(db: D1Database): Promise<Set<string>> {
   return new Set(results.flatMap((r) => Object.values(r)).filter((f): f is string => Boolean(f)))
 }
 
+const stillListed = async (db: D1Database, key: string) =>
+  (await db
+    .prepare('SELECT 1 FROM media WHERE ?1 IN (filename, sizes_small_filename, sizes_medium_filename, sizes_large_filename)')
+    .bind(key)
+    .first()) !== null
+
 async function copy(from: R2Bucket, fromKey: string, to: R2Bucket, toKey: string) {
   const file = await from.get(fromKey)
   if (!file) return // Deleted since it was listed.
@@ -49,7 +55,10 @@ export async function backUpPhotos({ db, photos, backups }: BackupStores, now = 
   const toSave = live.filter((o) => copiedEtag.get(o.key) !== o.etag).map((o) => o.key)
   const toPutBack = [...expected].filter((key) => !liveKeys.has(key) && copiedEtag.has(key))
   const jobs = [
-    ...toPutBack.map((key) => () => copy(backups, PREFIX + key, photos, key)),
+    ...toPutBack.map((key) => async () => {
+      // Asked again just before: someone may have deleted it from the library since this run began.
+      if (await stillListed(db, key)) await copy(backups, PREFIX + key, photos, key)
+    }),
     ...toSave.map((key) => () => copy(photos, key, backups, PREFIX + key)),
   ]
   const batch = jobs.slice(0, max)

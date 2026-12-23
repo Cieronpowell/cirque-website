@@ -16,12 +16,16 @@ async function gzip(text: string) {
   return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
 }
 
-/** The day (YYYY-MM-DD) of the newest nightly backup, or null if there isn't one. */
-export async function newestDaily(backups: R2Bucket): Promise<string | null> {
+export type NewestBackup = { day: string; bytes: number }
+
+/** The newest nightly backup's day (YYYY-MM-DD) and size before zipping, or null if there isn't one. */
+export async function newestDaily(backups: R2Bucket): Promise<NewestBackup | null> {
   // Cloudflare deletes these after 90 days (scripts/cloudflare/backupRules.mjs), so one page holds them all.
-  const { objects } = await backups.list({ prefix: 'daily/' })
-  const days = objects.map((o) => o.key.slice('daily/'.length, 'daily/YYYY-MM-DD'.length)).sort()
-  return days.at(-1) ?? null
+  const { objects } = await backups.list({ prefix: 'daily/', include: ['customMetadata'] })
+  const last = objects.sort((a, b) => a.key.localeCompare(b.key)).at(-1)
+  return last
+    ? { day: last.key.slice('daily/'.length, 'daily/YYYY-MM-DD'.length), bytes: Number(last.customMetadata?.bytes ?? 0) }
+    : null
 }
 
 /**
@@ -31,15 +35,18 @@ export async function newestDaily(backups: R2Bucket): Promise<string | null> {
 export async function backUpDatabase({ db, backups }: Pick<BackupStores, 'db' | 'backups'>, now = new Date()): Promise<string | null> {
   const day = dayIn(now, TZ)
   const newest = await newestDaily(backups)
-  if (newest === day) return null
+  if (newest?.day === day) return null
   // The very first backup doesn't wait for the night.
   if (newest && hourIn(now) < BACKUP_HOUR) return null
 
   const { sql } = await dumpDatabase(db, now)
   const body = await gzip(sql)
-  const httpMetadata = { contentType: 'application/gzip' }
+  const options = {
+    httpMetadata: { contentType: 'application/gzip' },
+    customMetadata: { bytes: String(new TextEncoder().encode(sql).length) },
+  }
   // The month's copy goes first: once the day's is there, this doesn't run again until tomorrow.
-  if (!(await backups.head(monthlyKey(day)))) await backups.put(monthlyKey(day), body, { httpMetadata })
-  await backups.put(dailyKey(day), body, { httpMetadata })
+  if (!(await backups.head(monthlyKey(day)))) await backups.put(monthlyKey(day), body, options)
+  await backups.put(dailyKey(day), body, options)
   return dailyKey(day)
 }

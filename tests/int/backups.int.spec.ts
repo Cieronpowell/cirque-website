@@ -97,6 +97,7 @@ describe('backups', () => {
       // A damaged site: a table the backup doesn't know, linked to one it does.
       await site.env.D1.exec('CREATE TABLE events (id integer PRIMARY KEY, wrong text)')
       await site.env.D1.exec('CREATE TABLE newer (id integer PRIMARY KEY, e integer REFERENCES events(id))')
+      await site.env.D1.exec('CREATE VIEW old_view AS SELECT id FROM events')
       await site.env.D1.exec('INSERT INTO events VALUES (1, 1)')
       await site.env.D1.exec('INSERT INTO newer VALUES (1, 1)')
       await site.dispose()
@@ -146,6 +147,15 @@ describe('backups', () => {
     await stores.photos.delete(name)
     expect(await backUpPhotos(stores)).toEqual({ saved: 0, putBack: 1, left: 0 })
     expect(Buffer.from(await (await stores.photos.get(name))!.arrayBuffer())).toEqual(png)
+
+    // Deleted from the library in the middle of a run: not put back.
+    await stores.photos.delete(name)
+    const deletedMidRun = {
+      ...stores,
+      db: { prepare: (sql: string) => stores.db.prepare(sql.startsWith('SELECT 1 ') ? `${sql} AND 0` : sql) } as D1Database,
+    }
+    await backUpPhotos(deletedMidRun)
+    expect(await stores.photos.head(name)).toBeNull()
 
     await stores.photos.put(name, 'changed')
     await backUpPhotos(stores)

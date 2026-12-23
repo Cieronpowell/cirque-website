@@ -38,19 +38,24 @@ describe('backupWarning', () => {
   const now = new Date('2027-01-10T19:00:00Z') // late morning in Whistler
   const fresh = '2027-01-10T18:00:00Z'
 
+  const db = (day: string, bytes = 1000) => ({ day, bytes })
+
   it('says nothing while last night or the night before is saved', () => {
-    expect(backupWarning('2027-01-10', fresh, now)).toBeNull()
-    expect(backupWarning('2027-01-09', fresh, now)).toBeNull()
+    expect(backupWarning(db('2027-01-10'), fresh, now)).toBeNull()
+    expect(backupWarning(db('2027-01-09'), fresh, now)).toBeNull()
   })
   it('counts days by the clock in Whistler', () => {
     // Late on the 10th there, already the 11th in UTC.
-    expect(backupWarning('2027-01-09', fresh, new Date('2027-01-11T05:00:00Z'))).toBeNull()
+    expect(backupWarning(db('2027-01-09'), fresh, new Date('2027-01-11T05:00:00Z'))).toBeNull()
   })
   it('warns when the database or the photos have been missed', () => {
     expect(backupWarning(null, null, now)?.text).toMatch(/No backup/)
-    expect(backupWarning('2027-01-07', fresh, now)).toMatchObject({ kind: 'Backups', text: "The database hasn't been backed up for 3 days." })
-    expect(backupWarning('2027-01-10', null, now)?.text).toMatch(/Not every photo/)
-    expect(backupWarning('2027-01-10', '2027-01-06T20:00:00Z', now)?.text).toMatch(/photos haven't been backed up for 4 days/)
+    expect(backupWarning(db('2027-01-07'), fresh, now)).toMatchObject({ kind: 'Backups', text: "The database hasn't been backed up for 3 days." })
+    expect(backupWarning(db('2027-01-10'), null, now)?.text).toMatch(/Not every photo/)
+    expect(backupWarning(db('2027-01-10'), '2027-01-06T20:00:00Z', now)?.text).toMatch(/photos haven't been backed up for 4 days/)
+  })
+  it('warns while there is still room, when the database is getting too big to copy in one go', () => {
+    expect(backupWarning(db('2027-01-10', 16_000_000), fresh, now)?.text).toMatch(/getting big/)
   })
   it('warns, and never breaks Home, when the backups cannot be read', async () => {
     const broken = { list: () => Promise.reject(new Error('down')), get: () => Promise.reject(new Error('down')) }
@@ -124,6 +129,13 @@ describe('restore plan', () => {
       { name: 'b', sql: 'CREATE TABLE b (x REFERENCES a(id))' },
     ]
     expect(dropStatements(existing)).toHaveLength(2)
+  })
+  it('drops views before the tables they read', () => {
+    const existing = [
+      { type: 'table', name: 'a', sql: 'CREATE TABLE a (x)' },
+      { type: 'view', name: 'v', sql: 'CREATE VIEW v AS SELECT x FROM a' },
+    ]
+    expect(dropStatements(existing)).toEqual(['DROP VIEW "v";', 'DROP TABLE "a";'])
   })
   it('clears the database before loading the backup', () => {
     expect(restoreSql('-- backup', [{ name: 'a', sql: 'CREATE TABLE a (x)' }]).split('\n')).toEqual([

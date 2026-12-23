@@ -33,7 +33,9 @@ repository, a pull request, or a GitHub Actions artifact.
 
 Nothing, the site included, can delete or change a nightly copy for 30 days, or a monthly copy for a
 year. Both that and the deleting of old copies are bucket rules in
-`scripts/cloudflare/backupRules.mjs`, set again on every deploy.
+`scripts/cloudflare/backupRules.mjs`, set again on every deploy. If setting them
+fails, the deploy carries on with a "Backup rules" warning on its run page: check that the
+`CLOUDFLARE_API_TOKEN` can edit Workers R2 Storage, then deploy again.
 
 They are in the same Cloudflare account as the site, so they don't protect against losing the
 account itself. For that, download a monthly copy now and then (R2 → the bucket → `monthly/`) and
@@ -46,8 +48,11 @@ if it isn't there yet and copies any new or changed photo. A run that fails is t
 later. It all happens inside Cloudflare, through the site's own bindings, so there is no extra key to
 look after and the site keeps selling tickets while it runs.
 
-The whole database is read into memory at once, so all of a backup is from the same moment. That is
-comfortable for tens of megabytes. If the database ever grows well past that, this will need to change.
+The whole database is read into memory at once, so all of a backup is from the same moment. Each
+backup notes its size, and Home says so once it passes 15 MB, well before a Worker's 128 MB of memory
+runs out. The fix then is to copy the tables in parts.
+
+Photos are copied up to 300 at a time, which relies on the Workers Paid plan the site already needs.
 
 ## If Home says a backup was missed
 
@@ -56,6 +61,7 @@ Home shows a **Backups** line under "Needs you" when the newest copy is more tha
 1. Just switched on? Give it an hour, or a few hours if there are many photos.
 2. Otherwise open Cloudflare → Workers & Pages → the Worker → Logs and search for `Backup job failed`
    or `backup failed`. The reason is in that line.
+3. "Getting big" means backups still work, but a developer should change how the copy is made (see above).
 
 ## Restoring the database
 
