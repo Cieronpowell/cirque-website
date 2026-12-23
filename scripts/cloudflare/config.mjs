@@ -9,11 +9,14 @@ export function resourcesFor(configText, env) {
   return {
     workerName: scope.name,
     database: scope.d1_databases?.[0]?.database_name,
-    bucket: scope.r2_buckets?.[0]?.bucket_name,
+    bucket: bucketFor(scope, 'R2'),
+    backupBucket: bucketFor(scope, 'BACKUPS'),
     remote: scope.d1_databases?.[0]?.remote ?? false,
     routes: scope.routes,
   }
 }
+
+const bucketFor = (scope, binding) => scope.r2_buckets?.find((b) => b.binding === binding)?.bucket_name
 
 /** Sets the database_id that follows `"database_name": "<name>"`, leaving everything else as is. */
 export function patchDatabaseId(configText, databaseName, id) {

@@ -1,20 +1,25 @@
 #!/usr/bin/env node
 /**
- * Makes sure the D1 database and R2 bucket for an environment exist, then writes the database id
+ * Makes sure the D1 database and R2 buckets for an environment exist, then writes the database id
  * into wrangler.jsonc. Safe to run on every deploy, and locally after `wrangler login` so that
  * local commands (seed, time travel) reach the real database.
  *
  * Usage: CLOUDFLARE_ENV=dev node scripts/cloudflare/prepare.mjs   (empty CLOUDFLARE_ENV = production)
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
+import { LIFECYCLE_RULES, LOCK_RULES } from './backupRules.mjs'
 import { isMissingBucketError, patchDatabaseId, resourcesFor } from './config.mjs'
 
 const env = process.env.CLOUDFLARE_ENV || ''
 const configPath = 'wrangler.jsonc'
 // Databases and buckets live near Whistler (western North America).
 const LOCATION = 'wnam'
+// Backups live on the other side of the continent, away from the originals.
+const BACKUP_LOCATION = 'enam'
 
 const wrangler = (...args) =>
   execFileSync('pnpm', ['exec', 'wrangler', ...args], {
@@ -23,8 +28,8 @@ const wrangler = (...args) =>
     env: { ...process.env, FORCE_COLOR: '0' },
   })
 
-const { database, bucket } = resourcesFor(readFileSync(configPath, 'utf8'), env)
-console.log(`Environment: ${env || 'production'}  database: ${database}  bucket: ${bucket}`)
+const { database, bucket, backupBucket } = resourcesFor(readFileSync(configPath, 'utf8'), env)
+console.log(`Environment: ${env || 'production'}  database: ${database}  bucket: ${bucket}  backups: ${backupBucket}`)
 
 const findDb = () => JSON.parse(wrangler('d1', 'list', '--json')).find((d) => d.name === database)
 let db = findDb()
@@ -35,13 +40,28 @@ if (!db) {
 }
 if (!db?.uuid) throw new Error(`Could not find or create D1 database ${database}`)
 
+function ensureBucket(name, location) {
+  try {
+    wrangler('r2', 'bucket', 'info', name)
+  } catch (err) {
+    const output = `${err.stdout ?? ''}${err.stderr ?? ''}`
+    if (!isMissingBucketError(output)) throw err
+    console.log(`Creating R2 bucket ${name}`)
+    wrangler('r2', 'bucket', 'create', name, '--location', location)
+  }
+}
+ensureBucket(bucket, LOCATION)
+ensureBucket(backupBucket, BACKUP_LOCATION)
+
+// How long backups are kept, and for how long nothing can delete them. Set on every deploy.
+const rulesFile = path.join(tmpdir(), `backup-rules-${process.pid}.json`)
 try {
-  wrangler('r2', 'bucket', 'info', bucket)
-} catch (err) {
-  const output = `${err.stdout ?? ''}${err.stderr ?? ''}`
-  if (!isMissingBucketError(output)) throw err
-  console.log(`Creating R2 bucket ${bucket}`)
-  wrangler('r2', 'bucket', 'create', bucket, '--location', LOCATION)
+  for (const [kind, rules] of [['lifecycle', LIFECYCLE_RULES], ['lock', LOCK_RULES]]) {
+    writeFileSync(rulesFile, JSON.stringify({ rules }))
+    wrangler('r2', 'bucket', kind, 'set', backupBucket, '--file', rulesFile, '--force')
+  }
+} finally {
+  rmSync(rulesFile, { force: true })
 }
 
 writeFileSync(configPath, patchDatabaseId(readFileSync(configPath, 'utf8'), database, db.uuid))
