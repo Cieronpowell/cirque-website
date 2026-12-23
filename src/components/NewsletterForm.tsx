@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState, useEffect, useId, useRef } from 'react'
 
 import { subscribeAction } from '@/lib/actions'
@@ -10,9 +11,12 @@ import { ArrowIcon } from './Icons'
 export function NewsletterForm({
   source = 'homepage',
   withName = false,
+  privacyLink = false,
 }: {
   source?: 'homepage' | 'signup-page'
   withName?: boolean
+  /** Links to the Privacy page, while it is switched on. */
+  privacyLink?: boolean
 }) {
   const [state, action, pending] = useActionState<SubscribeState, FormData>(subscribeAction, {
     status: 'idle',
@@ -72,6 +76,15 @@ export function NewsletterForm({
       >
         {state.status !== 'idle' ? state.message : ''}
       </p>
+      {privacyLink && (
+        <p className="mt-1 text-xs text-sepia">
+          We only use your email for news from the Cirque. See our{' '}
+          <Link href="/privacy" className="underline">
+            privacy page
+          </Link>
+          .
+        </p>
+      )}
     </form>
   )
 }

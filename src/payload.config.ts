@@ -13,6 +13,7 @@ import { collections } from './collections'
 import { AlertSettings } from './globals/AlertSettings'
 import { MerchSettings } from './globals/MerchSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
+import { LegalPages } from './globals/LegalPages'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
 import { TicketingSettings } from './globals/TicketingSettings'
@@ -94,7 +95,7 @@ export default buildConfig({
     passwordHashIterations: 100000,
   },
   collections,
-  globals: [SiteSettings, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
+  globals: [SiteSettings, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
   endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
   // Alerts go out through Cloudflare, so they still arrive when Resend is what broke (src/lib/alerts).
   custom: { alertMailer: cloudflare.env.ALERT_EMAIL },

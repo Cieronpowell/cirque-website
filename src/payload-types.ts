@@ -141,6 +141,7 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'legal-pages': LegalPage;
     'ticketing-settings': TicketingSetting;
     'merch-settings': MerchSetting;
     'alert-settings': AlertSetting;
@@ -148,6 +149,7 @@ export interface Config {
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'legal-pages': LegalPagesSelect<false> | LegalPagesSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
     'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
     'alert-settings': AlertSettingsSelect<false> | AlertSettingsSelect<true>;
@@ -1669,6 +1671,70 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * The Privacy and Terms pages. Fans see them once a super admin switches on "Privacy and terms pages" under People → Features, so fill in the details below first.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal-pages".
+ */
+export interface LegalPage {
+  id: number;
+  /**
+   * The registered company or owner name. BC law asks for it when you sell online.
+   */
+  legalName?: string | null;
+  /**
+   * A PO box is fine. Blank hides it.
+   */
+  mailingAddress?: string | null;
+  /**
+   * The person who answers privacy questions. BC law asks every business to have one.
+   */
+  privacyOfficer?: string | null;
+  /**
+   * For privacy and order questions. Shown on both pages.
+   */
+  email?: string | null;
+  /**
+   * Shown at the top of both pages. Change it when you change the text.
+   */
+  updatedOn?: string | null;
+  privacy?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * The refund policy from Ticketing settings, and the returns policy from Merch settings, are added underneath by themselves.
+   */
+  terms?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ticketing-settings".
  */
@@ -1762,6 +1828,7 @@ export interface FeatureFlag {
         | 'guestList'
         | 'doorLookup'
         | 'contacts'
+        | 'legalPages'
         | 'problemAlerts'
         | 'adminApp'
       )[]
@@ -1799,6 +1866,22 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         spotify?: T;
         youtube?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal-pages_select".
+ */
+export interface LegalPagesSelect<T extends boolean = true> {
+  legalName?: T;
+  mailingAddress?: T;
+  privacyOfficer?: T;
+  email?: T;
+  updatedOn?: T;
+  privacy?: T;
+  terms?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

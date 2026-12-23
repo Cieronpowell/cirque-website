@@ -6,6 +6,7 @@ import { AdminIcon, AdminLogo } from '@/components/admin/Brand'
 import { hasNoThemeChoice } from '@/lib/admin/theme'
 import { QUICK_NAV, QuickNav } from '@/components/admin/QuickNav'
 import { FeatureFlags } from '@/globals/FeatureFlags'
+import { LegalPages } from '@/globals/LegalPages'
 import { SiteSettings } from '@/globals/SiteSettings'
 import { TicketingSettings } from '@/globals/TicketingSettings'
 import { GROUPS } from '@/lib/admin/groups'
@@ -19,7 +20,7 @@ const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group
 describe('admin menu', () => {
   it('puts every other collection and setting in a named section', () => {
     const known = Object.values(GROUPS) as unknown[]
-    for (const c of [...inMenu, SiteSettings, TicketingSettings, FeatureFlags]) {
+    for (const c of [...inMenu, SiteSettings, TicketingSettings, FeatureFlags, LegalPages]) {
       expect(known, `${c.slug} has no menu section`).toContain(groupOf(c))
     }
   })

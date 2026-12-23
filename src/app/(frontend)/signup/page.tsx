@@ -2,13 +2,13 @@ import { StarIcon } from '@/components/Icons'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { PageHero } from '@/components/PageHero'
 import { Socials } from '@/components/Socials'
-import { getSiteSettings } from '@/lib/data'
+import { getSiteSettings, legalPagesOn } from '@/lib/data'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Sign up' }
 
 export default async function SignupPage() {
-  const settings = await getSiteSettings()
+  const [settings, legal] = await Promise.all([getSiteSettings(), legalPagesOn()])
   return (
     <>
       <PageHero title="Sign up" kicker="Mailing list" intro="Presale links, lineups and secret shows, before anyone else." />
@@ -20,7 +20,7 @@ export default async function SignupPage() {
           </p>
           {settings.newsletter.heading && <h2 className="mt-5 font-display text-3xl leading-tight">{settings.newsletter.heading}</h2>}
           <div className="mt-6">
-            <NewsletterForm source="signup-page" withName />
+            <NewsletterForm source="signup-page" withName privacyLink={legal} />
           </div>
         </div>
         <div className="mt-10 flex flex-col items-center gap-3">

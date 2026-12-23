@@ -39,6 +39,11 @@ export const FEATURES = {
     description:
       'A private list of phone numbers, emails and notes for venues, DJs, the team, suppliers and anyone else. Only admins see it.',
   },
+  legalPages: {
+    label: 'Privacy and terms pages',
+    description:
+      'Shows the Privacy and Terms pages, with links in the footer, at checkout and by the mailing list form. Check the wording and fill in your details under Website → Privacy and terms first.',
+  },
   problemAlerts: {
     label: 'Problem alerts',
     description:
