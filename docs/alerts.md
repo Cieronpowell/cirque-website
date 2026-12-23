@@ -8,7 +8,7 @@ Home screen, and by email. It ships switched off. A super admin turns on **Probl
 
 | Problem | When |
 | --- | --- |
-| Ticket or merch email | Sending failed, or a paid order still has no email after 10 minutes. Closes itself when the email is sent again. |
+| Ticket or merch email | Sending failed, or a paid order still has no email after 10 minutes (checked hourly, for a week). Closes itself when the email is sent again. |
 | "Sorry, it sold out" email | Sending failed, so the fan doesn't know their late payment was refunded. |
 | Payment | Square is down or refuses our keys, took too little, was paid at another location, or a card was charged but the order didn't finish. A declined card never raises one. |
 | Refund | An automatic refund failed, or Square rejected a refund. |
@@ -27,7 +27,8 @@ job, so an outage on a big night doesn't send hundreds.
    `@cirquewhis.com` address: Cloudflare only delivers these to verified destination addresses.
 
 Alerts go through Cloudflare (the `ALERT_EMAIL` binding in `wrangler.jsonc`), not Resend, because
-Resend is often the thing that broke. If Cloudflare refuses, Resend is tried. If both fail, the
+Resend is often the thing that broke. A wrong inbox can't be spotted by the site, so check the first alert
+arrives. If Cloudflare refuses, Resend is tried. If both fail, the
 hourly job tries again.
 
 ## Adding one

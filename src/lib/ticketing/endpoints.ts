@@ -11,7 +11,7 @@ import { cleanQuery, searchDoorTickets } from './doorSearch'
 import { addGuests, checkInGuest, searchDoorGuests } from './guests'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
 
-/** Anyone can send a badly signed message, so don't write to the database for each one. */
+/** Anyone can send a badly signed message, so don't write to the database for each one. Best effort: each Worker instance counts its own. */
 const signatureAlerts = createRateLimiter({ limit: 1, windowMs: 60_000 })
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -66,7 +66,7 @@ export const ticketingEndpoints: Endpoint[] = [
       }
       if (res.status !== 200) {
         req.payload.logger.warn({ reason: res.reason }, 'Square webhook refused')
-        if (signatureAlerts('all')) {
+        if (res.reason === 'bad signature' && signatureAlerts('all')) {
           await raiseAlert(req.payload, {
             kind: 'webhook',
             key: 'webhook-refused',

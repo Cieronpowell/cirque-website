@@ -250,6 +250,10 @@ describe('problem alerts', () => {
       // The second one within a minute isn't even counted.
       expect(await alerts()).toMatchObject([{ key: 'webhook-refused', count: 1 }])
 
+      // Signed properly but unreadable: the key is fine, so don't blame it.
+      expect((await send('not json')).status).toBe(400)
+      expect(await alerts()).toHaveLength(1)
+
       const { order } = await hold()
       const body = JSON.stringify({
         type: 'payment.updated',

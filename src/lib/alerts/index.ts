@@ -36,6 +36,7 @@ const errorText = (err: unknown) => (err == null ? '' : `Error: ${((err as Error
 export async function raiseAlert(payload: Payload, input: AlertInput, now = new Date()): Promise<void> {
   try {
     if (!(await isFeatureOn(payload, 'problemAlerts'))) return
+    // Two failures in the same instant can both find nothing and open one each. clearAlert closes both.
     const { docs } = await payload.find({
       collection: 'alerts',
       where: { and: [{ key: { equals: input.key } }, { status: { equals: 'open' } }] },
