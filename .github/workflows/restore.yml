@@ -1,0 +1,73 @@
+name: Restore a backup
+
+# Replaces a site's whole database with one of its backups. Read docs/backups.md first.
+# These logs are public: restore.mjs never prints anything from inside a backup.
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Which site to restore
+        type: choice
+        options: [dev, production]
+        default: dev
+      backup:
+        description: A date (2027-01-31) for a nightly backup, or a month (2027-01) for a monthly one
+        required: true
+      confirm:
+        description: This replaces everything in the database. Type the site's name (dev or production) to go ahead
+        required: true
+
+concurrency:
+  # Shares the site's deploy queue, so it never runs in the middle of a deploy.
+  group: deploy-${{ inputs.site == 'production' && 'master' || 'develop' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ENV: ${{ inputs.site == 'dev' && 'dev' || '' }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check it was meant
+        env:
+          SITE: ${{ inputs.site }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "$SITE" ]; then
+            echo "::error::Nothing was changed. To restore the $SITE site, type $SITE in the last box."
+            exit 1
+          fi
+      # The code that is live on that site, so the last step brings an older backup up to date with it.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.site == 'production' && 'master' || 'develop' }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Point at the site's database
+        run: scripts/ci/annotate.sh "Find database" node scripts/cloudflare/prepare.mjs
+      - name: Restore
+        env:
+          BACKUP: ${{ inputs.backup }}
+        run: scripts/ci/annotate.sh "Restore" node scripts/cloudflare/restore.mjs
+      - name: Apply any newer database migrations
+        run: scripts/ci/annotate.sh "Migrations" pnpm run deploy:database
+      - name: Summary
+        env:
+          SITE: ${{ inputs.site }}
+        run: |
+          {
+            echo "### Restored the $SITE site's database"
+            echo "**Now delete again anyone who asked for their data to be deleted since this backup.** See docs/backups.md."
+            echo "The command to undo it is in the Restore step. Missing photos come back within the hour."
+          } >> "$GITHUB_STEP_SUMMARY"

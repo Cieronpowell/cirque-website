@@ -297,6 +297,10 @@ function timingSafeEqual(a: string, b: string) {
   return diff === 0
 }
 
+/** True when a failed call was Square's fault or ours (down, bad keys, too many requests), not a declined card. */
+export const isSquareFault = (err: unknown) =>
+  !(err instanceof SquareError) || err.status >= 500 || [401, 403, 429].includes(err.status)
+
 /** A fan-friendly message for a failed card payment, from Square's error codes. */
 export function cardErrorMessage(err: unknown): string {
   const codes = err instanceof SquareError && Array.isArray(err.details)

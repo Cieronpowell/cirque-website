@@ -7,8 +7,9 @@ import { EventStub } from '@/components/EventStub'
 import { DiscoIcon } from '@/components/Icons'
 import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
-import { getDJBySlug, getEventsForDJ, getPhotosOfDJ } from '@/lib/data'
+import { getDJBySlug, getEventsForDJ, getPhotosOfDJ, linkPreviewsOn } from '@/lib/data'
 import { parsePage } from '@/lib/djs'
+import { pagePreview } from '@/lib/linkPreview'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
 
@@ -21,7 +22,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props) {
   const dj = await getDJBySlug((await params).slug)
-  return dj ? { title: dj.name, description: dj.shortBio ?? undefined } : { title: 'Page not found' }
+  if (!dj) return { title: 'Page not found' }
+  const page = { title: dj.name, description: dj.shortBio ?? undefined }
+  return { ...page, ...((await linkPreviewsOn()) && pagePreview({ ...page, path: `/djs/${dj.slug}`, image: dj.photo })) }
 }
 
 export default async function DJPage({ params, searchParams }: Props) {

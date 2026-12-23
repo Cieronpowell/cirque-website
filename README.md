@@ -20,6 +20,7 @@ festival, promotions and pop-ups.
 | Merch | Products with price and stock by size, sold on the site. See [docs/merch.md](docs/merch.md). |
 | Signups | Emails collected from the newsletter forms. Private. See [docs/newsletter.md](docs/newsletter.md). |
 | Site settings | Homepage tagline, hero image, the four category cards, social links. |
+| Privacy and terms | The text of `/privacy` and `/terms`, and the business details on them. See [docs/legal-pages.md](docs/legal-pages.md). |
 | Features | On/off switches for new features. Super admins only, see [docs/feature-flags.md](docs/feature-flags.md). |
 
 ## Run it locally

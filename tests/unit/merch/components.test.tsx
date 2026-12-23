@@ -76,6 +76,13 @@ describe('MerchCheckout', () => {
     expect(screen.getByText('Your cart is empty.')).toBeTruthy()
   })
 
+  it('links the terms next to the returns policy when that page is on', () => {
+    fill(1)
+    render(<MerchCheckout {...shop} termsLink />)
+    expect(screen.getByRole('link', { name: 'terms (opens in a new tab)' }).getAttribute('href')).toBe('/terms')
+    expect(screen.getByRole('checkbox', { name: /I agree to the terms.*Final sale\./ })).toBeTruthy()
+  })
+
   it('trims the cart to what is left, changes quantities and removes', () => {
     fill(5)
     render(<MerchCheckout {...shop} />)

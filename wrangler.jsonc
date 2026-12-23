@@ -7,7 +7,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Hourly: create photo galleries for events that have just ended (custom-worker.ts).
+  // Hourly: galleries for events that have just ended, and backups (src/lib/cronJobs.ts).
   "triggers": { "crons": ["0 * * * *"] },
   // Served only on the real domain (custom domains are created on deploy).
   "routes": [
@@ -28,9 +28,15 @@
       "remote": true,
     },
   ],
-  "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media" }],
+  "r2_buckets": [
+    { "binding": "R2", "bucket_name": "cirque-media" },
+    // Private copies of the database and photos (docs/backups.md).
+    { "binding": "BACKUPS", "bucket_name": "cirque-backups" },
+  ],
   // Shrinks photos as they are uploaded (src/lib/images). Runs locally in tests, free up to 5,000 a month live.
   "images": { "binding": "IMAGES" },
+  // Problem alerts (docs/alerts.md). Can only reach addresses verified under Email Routing.
+  "send_email": [{ "name": "ALERT_EMAIL" }],
   // Ticketing (docs/ticketing.md). Square keys and RESEND_API_KEY are secrets (scripts/cloudflare/config.mjs).
   "vars": {
     "SITE_URL": "https://cirquewhis.com",
@@ -53,7 +59,10 @@
           "migrations_dir": "src/migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-test" }],
+      "r2_buckets": [
+        { "binding": "R2", "bucket_name": "cirque-media-test" },
+        { "binding": "BACKUPS", "bucket_name": "cirque-backups-test" },
+      ],
       "images": { "binding": "IMAGES" },
       // Pretend checkout for the e2e tests. Never set ALLOW_FAKE_PAYMENTS anywhere else.
       "vars": {
@@ -82,8 +91,12 @@
           "remote": true,
         },
       ],
-      "r2_buckets": [{ "binding": "R2", "bucket_name": "cirque-media-dev" }],
+      "r2_buckets": [
+        { "binding": "R2", "bucket_name": "cirque-media-dev" },
+        { "binding": "BACKUPS", "bucket_name": "cirque-backups-dev" },
+      ],
       "images": { "binding": "IMAGES" },
+      "send_email": [{ "name": "ALERT_EMAIL" }],
       // Square's sandbox: test cards only, no real money.
       "vars": {
         "SITE_URL": "https://dev.cirquewhis.com",

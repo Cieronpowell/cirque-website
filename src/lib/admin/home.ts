@@ -142,7 +142,7 @@ export function venueName(v: HomeEvent['venue']) {
 
 const hasLineup = (e: HomeEvent) => (e.djs?.length ?? 0) + (e.lineup?.length ?? 0) > 0
 
-export type NeedsItem = { kind: 'Draft' | 'Missing' | 'Photos' | 'Money'; text: string; href: string; action: string }
+export type NeedsItem = { kind: 'Problem' | 'Draft' | 'Missing' | 'Photos' | 'Money' | 'Backups'; text: string; href: string; action: string }
 
 /**
  * What needs someone's attention, most urgent first: upcoming drafts, then live events missing a
@@ -205,6 +205,20 @@ export function needsYou(
       })
     }
   }
+  return items
+}
+
+/** Problems listed one by one on Home. When one thing breaks it can raise hundreds, so the rest are counted. */
+export const MAX_PROBLEMS = 5
+
+/** Open alerts as "Needs you" items, newest first as given, ahead of everything else. */
+export function problemItems(alerts: Array<{ id: number | string; title: string }>, total = alerts.length): NeedsItem[] {
+  const shown = alerts.slice(0, MAX_PROBLEMS)
+  const items = shown.map(
+    (a): NeedsItem => ({ kind: 'Problem', text: a.title, href: `/admin/collections/alerts/${a.id}`, action: 'Take a look' }),
+  )
+  const more = total - shown.length
+  if (more > 0) items.push({ kind: 'Problem', text: `And ${more} more.`, href: '/admin/collections/alerts', action: 'See them all' })
   return items
 }
 

@@ -57,6 +57,17 @@ describe('TicketPicker', () => {
     expect((screen.getByRole('button', { name: /continue to payment/i }) as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('links the terms next to the refund policy when that page is on', () => {
+    const { rerender } = render(<TicketPicker {...base} />)
+    expect(screen.queryByRole('link', { name: /terms/ })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'I agree: All sales are final.' })).toBeTruthy()
+    rerender(<TicketPicker {...base} termsLink />)
+    const link = screen.getByRole('link', { name: 'terms (opens in a new tab)' })
+    expect(link.getAttribute('href')).toBe('/terms')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(screen.getByRole('checkbox', { name: /I agree to the terms.*All sales are final\./ })).toBeTruthy()
+  })
+
   it('adds GST to the estimate when turned on', () => {
     render(<TicketPicker {...base} bookingFeePerTicket={0} gstEnabled />)
     fireEvent.change(screen.getByLabelText('How many Tier 1 tickets'), { target: { value: '1' } })

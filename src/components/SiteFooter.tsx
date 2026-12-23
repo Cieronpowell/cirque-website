@@ -1,11 +1,11 @@
 import Link from 'next/link'
 
-import { getSiteSettings } from '@/lib/data'
+import { getSiteSettings, legalPagesOn } from '@/lib/data'
 import { MotionToggle } from './MotionToggle'
 import { Socials } from './Socials'
 
 export async function SiteFooter() {
-  const settings = await getSiteSettings()
+  const [settings, legal] = await Promise.all([getSiteSettings(), legalPagesOn()])
   return (
     <footer className="relative z-10 border-t-[3px] border-oxblood bg-[#0a0606] px-6 py-10 text-cream/80">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
@@ -25,6 +25,16 @@ export async function SiteFooter() {
       </div>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs text-dust/80">
         <p>© {new Date().getFullYear()} The Cirque Whistler</p>
+        {legal && (
+          <>
+            <Link href="/privacy" className="py-1 underline">
+              Privacy
+            </Link>
+            <Link href="/terms" className="py-1 underline">
+              Terms
+            </Link>
+          </>
+        )}
         <MotionToggle className="underline" />
       </div>
     </footer>
