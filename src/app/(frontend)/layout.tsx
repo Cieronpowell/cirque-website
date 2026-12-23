@@ -5,6 +5,8 @@ import React from 'react'
 import { Atmosphere } from '@/components/Atmosphere'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { linkPreviewsOn } from '@/lib/data'
+import { sitePreview } from '@/lib/linkPreview'
 import './globals.css'
 
 const rye = Rye({ weight: '400', subsets: ['latin'], variable: '--font-rye', display: 'swap' })
@@ -15,9 +17,13 @@ const josefin = Josefin_Sans({
   display: 'swap',
 })
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: { default: 'The Cirque Whistler', template: '%s · The Cirque Whistler' },
   description: 'Music, events and promotions in Whistler, BC. Club nights, our annual circus festival and more.',
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return (await linkPreviewsOn()) ? { ...metadata, ...sitePreview() } : metadata
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

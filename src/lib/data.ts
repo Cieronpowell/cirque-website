@@ -4,11 +4,15 @@ import { cache } from 'react'
 
 import config from '@/payload.config'
 import type { Event } from '@/payload-types'
+import { isFeatureOn } from './featureFlags'
 import { photoContexts, sortDJs } from './djs'
 import { featuredFirst, pastWhere, upcomingWhere } from './eventQueries'
 import { galleryEntries, galleryPhotos, publicGalleries } from './galleries'
 
 export const getClient = cache(async () => getPayload({ config }))
+
+/** Whether shared links show a picture. Asked by the layout and the page, so looked up once per request. */
+export const linkPreviewsOn = cache(async () => isFeatureOn(await getClient(), 'linkPreviews'))
 
 // Reads pass `joins` to skip the admin's join fields (an event's gallery, money and guest list, a DJ's events), which
 // would otherwise cost extra queries per document for data the site never shows. Lists of events keep one

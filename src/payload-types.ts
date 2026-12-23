@@ -1705,6 +1705,7 @@ export interface FeatureFlag {
         | 'doorLookup'
         | 'contacts'
         | 'adminApp'
+        | 'linkPreviews'
       )[]
     | null;
   updatedAt?: string | null;
