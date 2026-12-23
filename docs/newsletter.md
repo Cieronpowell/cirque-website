@@ -23,7 +23,8 @@ email of someone who left is typed into a signup form, they stay off the list an
 that page (one a day at most), because anyone could have typed it. If someone asks you directly, open them in Signups
 and fill in **Unsubscribed**.
 
-Don't delete people who unsubscribe: their record is what tells you to take them out of other tools.
+Don't delete people who unsubscribe, unless they ask: their record is what tells you to take them out of other
+tools. The privacy page says this too.
 
 ## For developers
 
