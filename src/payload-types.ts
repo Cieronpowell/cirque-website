@@ -950,7 +950,7 @@ export interface Alert {
   createdAt: string;
 }
 /**
- * People who joined the mailing list from the site. Export with the list view.
+ * People who joined the mailing list from the site, and those who have since left it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "subscribers".
@@ -960,6 +960,10 @@ export interface Subscriber {
   email: string;
   name?: string | null;
   source?: ('homepage' | 'signup-page' | 'admin') | null;
+  /**
+   * When they left the mailing list. Set by the unsubscribe link in emails. If someone asks you directly, fill it in for them.
+   */
+  unsubscribedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1559,6 +1563,7 @@ export interface SubscribersSelect<T extends boolean = true> {
   email?: T;
   name?: T;
   source?: T;
+  unsubscribedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1828,6 +1833,7 @@ export interface FeatureFlag {
         | 'guestList'
         | 'doorLookup'
         | 'contacts'
+        | 'newsletterExport'
         | 'legalPages'
         | 'problemAlerts'
         | 'adminApp'

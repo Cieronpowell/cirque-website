@@ -31,7 +31,7 @@ We don't collect your card number. You type it into a form run by Square, our pa
 
 - To send your tickets or order, let you in at the door, and help if something goes wrong.
 - To send refunds and keep the financial records the law asks for.
-- To email you about events, only if you joined the mailing list. Ask us at any time and we will take you off it.
+- To email you about events, only if you joined the mailing list. Use the unsubscribe link in our newsletters, or ask us, and we will take you off it.
 - To stop people misusing the checkout. We store a scrambled version of your internet address with each order, so one person can't hold all the tickets.
 
 By giving us your details for one of these reasons, you agree to us using them for it. You can change your mind by emailing us, though we may need to keep some records, such as past sales.
@@ -54,7 +54,7 @@ We don't use advertising or visitor-tracking cookies. Your browser remembers wha
 
 ## How long we keep it
 
-We keep order records for at least six years after the end of the tax year they belong to, because tax law asks us to keep sales records. That includes checkouts that were started but not paid for. We keep your mailing list details until you ask us to take you off. We keep other details only while we need them, then delete them or remove your name.
+We keep order records for at least six years after the end of the tax year they belong to, because tax law asks us to keep sales records. That includes checkouts that were started but not paid for. We keep your mailing list details while you're on the list. If you leave, we keep your email address, your name if you gave it, and the date you left, so we don't email you again by mistake. Ask us if you want them deleted. We keep other details only while we need them, then delete them or remove your name.
 
 We also keep private backup copies, in case something breaks. Details we delete from the site can stay in a backup for up to seven years, and a photo we take down can stay in one until we remove it there too. We only use backups to repair the site.
 

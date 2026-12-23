@@ -20,6 +20,7 @@ import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
+import { newsletterEndpoints } from './lib/newsletter/endpoints'
 import { backupEndpoints } from './lib/backups/endpoint'
 import type { BackupStores } from './lib/backups/stores'
 import { alertEndpoints } from './lib/alerts/endpoints'
@@ -98,7 +99,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   email: process.env.RESEND_API_KEY
     ? resendAdapter({

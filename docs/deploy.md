@@ -55,7 +55,7 @@ Settings → Secrets and variables → Actions → New repository secret:
 | `PAYLOAD_SECRET_PRODUCTION` | A *different* long random string |
 | `CLAUDE_CODE_OAUTH_TOKEN` | For the agent review (see CONTRIBUTING.md) |
 
-Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site. To give the Worker
+Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site and breaks the unsubscribe links in newsletters already sent. To give the Worker
 another secret, add it to `WORKER_SECRETS` in `scripts/cloudflare/config.mjs` and create
 `<NAME>_DEV` and `<NAME>_PRODUCTION` repository secrets.
 
