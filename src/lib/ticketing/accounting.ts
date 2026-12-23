@@ -1,5 +1,6 @@
 import type { Payload, Where } from 'payload'
 
+import { csvCell } from '../csv'
 import { formatCents, toCents } from './money'
 
 export type OrderRow = {
@@ -304,19 +305,12 @@ export const accountingColumns = (report: Pick<AccountingReport, 'totals'>) =>
 /** The event's date as a Whistler day: a 10pm show is already the next day in UTC. */
 export const eventDay = (r: Pick<EventSummary, 'date'>) => (r.date ? dayIn(new Date(r.date)) : '')
 
-function cell(v: unknown): string {
-  const s = v == null ? '' : String(v)
-  // Quote, and stop spreadsheet formula injection from text such as event titles.
-  const safe = typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s
-  return /[",\n]/.test(safe) || safe !== s ? `"${safe.replace(/"/g, '""')}"` : safe
-}
-
 export function accountingCsv(report: Pick<AccountingReport, 'rows' | 'totals'>): string {
   const fmt = (r: EventSummary, k: keyof EventSummary) =>
     MONEY.has(k) ? ((r[k] as number) / 100).toFixed(2) : k === 'date' ? eventDay(r) : r[k]
   const columns = accountingColumns(report)
   const lines = [columns.map(([, label]) => label).join(',')]
-  for (const r of [...report.rows, report.totals]) lines.push(columns.map(([k]) => cell(fmt(r, k))).join(','))
+  for (const r of [...report.rows, report.totals]) lines.push(columns.map(([k]) => csvCell(fmt(r, k))).join(','))
   return lines.join('\n') + '\n'
 }
 
