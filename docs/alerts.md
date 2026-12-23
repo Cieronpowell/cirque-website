@@ -37,4 +37,4 @@ Call `raiseAlert(payload, {...})` from `src/lib/alerts` next to the log line, an
 checks the flag itself. Give it a `key` that names the problem (`refund:C-123`), and write the
 title and detail for someone who doesn't know the code.
 
-If the whole site or its database is down, it can't raise anything. That needs a check from outside.
+If the whole site or its database is down, it can't raise anything. That needs a check from outside: see [uptime.md](uptime.md).
