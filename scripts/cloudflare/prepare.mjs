@@ -58,7 +58,14 @@ const rulesFile = path.join(tmpdir(), `backup-rules-${process.pid}.json`)
 try {
   for (const [kind, rules] of [['lifecycle', LIFECYCLE_RULES], ['lock', LOCK_RULES]]) {
     writeFileSync(rulesFile, JSON.stringify({ rules }))
-    wrangler('r2', 'bucket', kind, 'set', backupBucket, '--file', rulesFile, '--force')
+    try {
+      wrangler('r2', 'bucket', kind, 'set', backupBucket, '--file', rulesFile, '--force')
+      console.log(`Set the ${kind} rules on ${backupBucket}`)
+    } catch (err) {
+      // Backups still work without these, so never let them stop a deploy or an urgent restore.
+      const reason = `${err.stdout ?? ''}${err.stderr ?? ''}`.match(/\[code: \d+\]/)?.[0] ?? 'no error code'
+      console.log(`::warning title=Backup rules::The ${kind} rules on ${backupBucket} were not set (${reason}). See docs/backups.md.`)
+    }
   }
 } finally {
   rmSync(rulesFile, { force: true })
