@@ -82,6 +82,7 @@ export interface Config {
     'team-members': TeamMember;
     merch: Merch;
     media: Media;
+    alerts: Alert;
     contacts: Contact;
     subscribers: Subscriber;
     users: User;
@@ -125,6 +126,7 @@ export interface Config {
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    alerts: AlertsSelect<false> | AlertsSelect<true>;
     contacts: ContactsSelect<false> | ContactsSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -142,6 +144,7 @@ export interface Config {
     'legal-pages': LegalPage;
     'ticketing-settings': TicketingSetting;
     'merch-settings': MerchSetting;
+    'alert-settings': AlertSetting;
     'feature-flags': FeatureFlag;
   };
   globalsSelect: {
@@ -149,6 +152,7 @@ export interface Config {
     'legal-pages': LegalPagesSelect<false> | LegalPagesSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
     'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
+    'alert-settings': AlertSettingsSelect<false> | AlertSettingsSelect<true>;
     'feature-flags': FeatureFlagsSelect<false> | FeatureFlagsSelect<true>;
   };
   locale: null;
@@ -926,6 +930,26 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Emails, payments and other jobs that failed on the site. Set Status to Fixed once one is sorted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "alerts".
+ */
+export interface Alert {
+  id: number;
+  title: string;
+  detail?: string | null;
+  status: 'open' | 'fixed';
+  kind: 'email' | 'payment' | 'refund' | 'webhook' | 'job';
+  count?: number | null;
+  lastSeenAt?: string | null;
+  emailedAt?: string | null;
+  key: string;
+  link?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * People who joined the mailing list from the site. Export with the list view.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1022,6 +1046,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'alerts';
+        value: number | Alert;
       } | null)
     | ({
         relationTo: 'contacts';
@@ -1489,6 +1517,23 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "alerts_select".
+ */
+export interface AlertsSelect<T extends boolean = true> {
+  title?: T;
+  detail?: T;
+  status?: T;
+  kind?: T;
+  count?: T;
+  lastSeenAt?: T;
+  emailedAt?: T;
+  key?: T;
+  link?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contacts_select".
  */
 export interface ContactsSelect<T extends boolean = true> {
@@ -1754,6 +1799,19 @@ export interface MerchSetting {
   createdAt?: string | null;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "alert-settings".
+ */
+export interface AlertSetting {
+  id: number;
+  /**
+   * Use the inbox that contact@ and support@ forward to, not a cirquewhis.com address, so alerts still arrive when ticket emails are down. Leave blank to only show problems on Home.
+   */
+  email?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Switch features on or off for this site. Changes go live when you save. Only super admins see this page.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1771,6 +1829,7 @@ export interface FeatureFlag {
         | 'doorLookup'
         | 'contacts'
         | 'legalPages'
+        | 'problemAlerts'
         | 'adminApp'
       )[]
     | null;
@@ -1857,6 +1916,16 @@ export interface MerchSettingsSelect<T extends boolean = true> {
   policy?: T;
   shippingEnabled?: T;
   shippingPrice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "alert-settings_select".
+ */
+export interface AlertSettingsSelect<T extends boolean = true> {
+  email?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
