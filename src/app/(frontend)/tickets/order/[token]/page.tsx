@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { CheckJunk } from '@/components/CheckJunk'
 import { PageHero } from '@/components/PageHero'
 import { AddToWallet } from '@/components/tickets/AddToWallet'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
@@ -95,7 +96,10 @@ export default async function OrderPage({ params }: Props) {
 
           {paid && (
             <>
-              <p>Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.</p>
+              <p>
+                Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.{' '}
+                <CheckJunk />
+              </p>
               <ol className="grid gap-6 sm:grid-cols-2">
                 {tickets.map((t, i) => (
                   <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-stub-ink shadow-xl" data-testid="ticket">
