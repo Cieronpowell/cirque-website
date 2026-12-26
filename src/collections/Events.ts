@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
 import { isFeatureOn } from '../lib/featureFlags'
-import { adminOnly, isAdminUser } from '../lib/ticketing/access'
+import { adminOnly, isAdminUser, publishedOnly } from '../lib/ticketing/access'
 
 import { ensureEventGallery } from '../lib/galleries'
 import { slugField } from '../lib/slugField'
@@ -36,8 +36,9 @@ export const Events: CollectionConfig = {
     },
   },
   access: {
-    read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
-    // Door staff logins can read but not change content.
+    // Door staff see what the public sees. The door page picks its own events.
+    read: publishedOnly,
+    readVersions: adminOnly,
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,

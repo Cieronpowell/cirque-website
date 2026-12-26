@@ -37,6 +37,9 @@ const event = (title: string, status: 'draft' | 'published', image?: number) =>
 async function cleanup() {
   await payload.delete({ collection: 'ledger-entries', where: { description: { contains: tag } } })
   await payload.delete({ collection: 'ticket-tiers', where: { name: { contains: tag } } })
+  await payload.delete({ collection: 'galleries', where: { title: { contains: tag } } })
+  await payload.delete({ collection: 'pages', where: { title: { contains: tag } } })
+  await payload.delete({ collection: 'venues', where: { name: { contains: tag } } })
   await payload.delete({ collection: 'events', where: { title: { contains: tag } } })
   await payload.delete({ collection: 'media', where: { alt: { contains: tag } } })
   await payload.delete({ collection: 'users', where: { email: { contains: tag } } })
@@ -111,6 +114,34 @@ describe('what the public and door staff can reach', () => {
 
     const shown = (await (await api(`/events/${live.id}?depth=1`)).json()) as { image?: { url?: string } }
     expect(shown.image?.url).toContain(poster.filename)
+  })
+
+  it("keeps everything unannounced, and the team's venue notes, from door staff", async () => {
+    const secret = await event('Headliner', 'draft')
+    const page = await payload.create({ collection: 'pages', data: { title: `Plan ${tag}`, slug: `plan-${tag}`, _status: 'draft' }, draft: true })
+    const gallery = await payload.create({ collection: 'galleries', data: { title: `Gallery ${tag}`, event: secret.id } })
+    const venue = await payload.create({ collection: 'venues', data: { name: `Venue ${tag}`, teamNotes: { contact: `Call ${tag}` } } })
+
+    for (const [path, ok] of [[`/events/${secret.id}?draft=true`, 200], [`/pages/${page.id}?draft=true`, 200], [`/galleries/${gallery.id}`, 200], ['/events/versions', 200], ['/pages/versions', 200]] as const) {
+      expect((await api(path, adminToken)).status, `admin ${path}`).toBe(ok)
+      for (const token of [undefined, doorToken]) {
+        expect([403, 404], `${token ? 'door' : 'visitor'} ${path}`).toContain((await api(path, token)).status)
+      }
+    }
+    expect(await (await api(`/venues/${venue.id}`, adminToken)).text()).toContain(`Call ${tag}`)
+    expect(await (await api(`/venues/${venue.id}`, doorToken)).text()).not.toContain(`Call ${tag}`)
+  })
+
+  it('lets only admins unlock a login after too many wrong passwords', async () => {
+    const unlock = (token?: string) =>
+      api('/users/unlock', token, {
+        method: 'POST',
+        body: JSON.stringify({ email: `admin-${tag}@example.com` }),
+        headers: { 'Content-Type': 'application/json' },
+      })
+    expect((await unlock()).status).toBe(403)
+    expect((await unlock(doorToken)).status).toBe(403)
+    expect((await unlock(adminToken)).status).toBe(200)
   })
 
   it('answers badly shaped new-event requests with a plain 400', async () => {

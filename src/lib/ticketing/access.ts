@@ -1,4 +1,4 @@
-import type { Access, PayloadRequest } from 'payload'
+import type { Access } from 'payload'
 
 type MaybeRole = { role?: string | null } | null | undefined
 
@@ -18,6 +18,6 @@ export const adminOnly: Access = ({ req }) => isAdminUser(req.user)
 
 export const superAdminOnly: Access = ({ req }) => isSuperAdmin(req.user)
 
-/** Anyone logged in: admins and door staff. */
-export const anyStaff = (req: Pick<PayloadRequest, 'user'>) => Boolean(req.user)
+/** Drafts are for admins. Everyone else, door staff included, sees only what is published. */
+export const publishedOnly: Access = ({ req }) => (isAdminUser(req.user) ? true : { _status: { equals: 'published' } })
 

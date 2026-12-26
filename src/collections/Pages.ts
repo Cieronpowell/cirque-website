@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
-import { adminOnly } from '../lib/ticketing/access'
+import { adminOnly, publishedOnly } from '../lib/ticketing/access'
 
 import { slugField } from '../lib/slugField'
 
@@ -14,7 +14,8 @@ export const Pages: CollectionConfig = {
     description: 'Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.',
   },
   access: {
-    read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
+    read: publishedOnly,
+    readVersions: adminOnly,
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,
