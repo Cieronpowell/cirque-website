@@ -38,7 +38,7 @@
     "@payloadcms/storage-r2": "3.97.0",
     "@payloadcms/ui": "3.97.0",
     "cross-env": "^7.0.3",
-    "dotenv": "16.4.7",
+    "dotenv": "16.6.1",
     "fflate": "^0.8.4",
     "graphql": "^16.8.1",
     "jsqr": "^1.4.0",
