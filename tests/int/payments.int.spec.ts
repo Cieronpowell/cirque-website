@@ -162,6 +162,17 @@ describe('money checks with Square', () => {
     expect((await findMerchOrderByToken(payload, merch.token))!.status).toBe('pending')
   })
 
+  it('uses the same key when one card is tried again after a dropped connection, so Square charges it once', async () => {
+    const { d, square } = deps()
+    const hold = await heldTickets(d)
+    square.createPayment.mockRejectedValueOnce(new TypeError('fetch failed'))
+    expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:same' })).toMatchObject({ ok: false })
+    expect(await payOrder(d, { token: hold.token, sourceId: 'cnon:same' })).toMatchObject({ ok: true })
+    const [first, second] = square.createPayment.mock.calls.map(([i]) => i.idempotencyKey)
+    expect(first).toContain(hold.orderNumber)
+    expect(second).toBe(first)
+  })
+
   it('refunds only what is left after an earlier part refund', async () => {
     const { d, square } = deps()
     const hold = await heldTickets(d)
