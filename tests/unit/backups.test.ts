@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { LIFECYCLE_RULES, LOCK_RULES } from '../../scripts/cloudflare/backupRules.mjs'
 import { resourcesFor } from '../../scripts/cloudflare/config.mjs'
 import { backupInfo, backupKey, countQueries, dropStatements, restoreSql, safeError } from '../../scripts/cloudflare/restorePlan.mjs'
-import { dailyKey, monthlyKey } from '@/lib/backups/database'
+import { askedKey, dailyKey, monthlyKey } from '@/lib/backups/database'
 import { insertStatements } from '@/lib/backups/dump'
 import { backupWarning, checkBackups } from '@/lib/backups/health'
+import { KEPT_DAYS, sizeLabel } from '@/lib/backups/overview'
 import { CRON_PATHS } from '@/lib/cronJobs'
 
 const bytes = (s: string) => new TextEncoder().encode(s).length
@@ -48,8 +49,8 @@ describe('backupWarning', () => {
     expect(backupWarning(db('2027-01-09'), fresh, new Date('2027-01-11T05:00:00Z'))).toBeNull()
   })
   it('warns when the database or the photos have been missed', () => {
-    expect(backupWarning(null, null, now)?.text).toMatch(/No backup/)
-    expect(backupWarning(db('2027-01-07'), fresh, now)).toMatchObject({ kind: 'Backups', text: "The database hasn't been backed up for 3 days." })
+    expect(backupWarning(null, null, now)?.text).toMatch(/No nightly backup/)
+    expect(backupWarning(db('2027-01-07'), fresh, now)).toMatchObject({ kind: 'Backups', text: "The nightly backup hasn't worked for 3 days." })
     expect(backupWarning(db('2027-01-10'), null, now)?.text).toMatch(/Not every photo/)
     expect(backupWarning(db('2027-01-10'), '2027-01-06T20:00:00Z', now)?.text).toMatch(/photos haven't been backed up for 4 days/)
   })
@@ -83,11 +84,27 @@ describe('where backups go', () => {
       expect(lock.condition.maxAgeSeconds).toBeLessThan(rule.deleteObjectsTransition.condition.maxAge)
     }
   })
+  it('tells people how long each copy is really kept', () => {
+    const days = Object.fromEntries(LIFECYCLE_RULES.map((r) => [r.conditions.prefix.slice(0, -1), r.deleteObjectsTransition.condition.maxAge / 86_400]))
+    expect(KEPT_DAYS).toEqual(days)
+  })
+  it.each([
+    [0, '0 bytes'],
+    [640_400, '640 KB'],
+    [999_600, '1 MB'],
+    [3_240_000, '3.2 MB'],
+    [9_970_000, '10 MB'],
+    [1_400_000_000, '1.4 GB'],
+  ])('writes %i bytes as %s', (n, label) => {
+    expect(sizeLabel(n)).toBe(label)
+  })
   it('restores from the same names the site saves under', () => {
     expect(backupKey('2027-01-31')).toBe(dailyKey('2027-01-31'))
+    expect(askedKey(new Date('2027-07-02T06:05:00Z'))).toBe('daily/2027-07-01-2305.sql.gz')
+    expect(backupKey('2027-07-01-2305')).toBe('daily/2027-07-01-2305.sql.gz')
     expect(backupKey('2027-01')).toBe(monthlyKey('2027-01-31'))
   })
-  it.each(['', 'latest', '../x', '2027-01-31/../../x', '2027-1-1'])('refuses %j as a backup name', (name) => {
+  it.each(['', 'latest', '../x', '2027-01-31/../../x', '2027-1-1', '2027-01-31-12'])('refuses %j as a backup name', (name) => {
     expect(() => backupKey(name)).toThrow(/date/)
   })
 })

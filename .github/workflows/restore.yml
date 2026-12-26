@@ -11,7 +11,7 @@ on:
         options: [dev, production]
         default: dev
       backup:
-        description: A date (2027-01-31) for a nightly backup, or a month (2027-01) for a monthly one
+        description: The backup's name on the admin's Backups page, such as 2027-01-31, or 2027-01 for a monthly one
         required: true
       confirm:
         description: This replaces everything in the database. Type the site's name (dev or production) to go ahead

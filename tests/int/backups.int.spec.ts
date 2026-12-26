@@ -8,10 +8,13 @@ import { getPayload, handleEndpoints, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 
-import { backUpDatabase } from '@/lib/backups/database'
+import { backUpDatabase, backUpDatabaseNow } from '@/lib/backups/database'
 import { dumpDatabase } from '@/lib/backups/dump'
+import { backupsOverview } from '@/lib/backups/overview'
+import { checkBackups } from '@/lib/backups/health'
 import { PHOTOS_CHECKED_KEY, backUpPhotos } from '@/lib/backups/photos'
 import { backupStores, type BackupStores } from '@/lib/backups/stores'
+import { raiseAlert } from '@/lib/alerts'
 import { loadHomeData } from '@/lib/admin/homeData'
 import { cronToken } from '@/lib/cronAuth'
 import config from '@/payload.config'
@@ -77,6 +80,62 @@ describe('backups', () => {
     // February's copy is the one from the 1st: it is never replaced.
     expect(await text('monthly/2027-02.sql.gz')).toBe(await text('daily/2027-02-01.sql.gz'))
     await emptyBackups()
+  })
+
+  it('makes a copy when asked, without taking the place of the night\'s', async () => {
+    const at = new Date('2027-04-10T08:30:00Z') // 1:30 AM there
+    await backUpDatabase(stores, new Date('2027-04-08T20:00:00Z'))
+    expect(await backUpDatabaseNow(stores, at)).toBe('daily/2027-04-10-0130.sql.gz')
+    // Made by hand, so it doesn't hide that the nights are being missed.
+    expect((await checkBackups(stores.backups, at))?.text).toMatch(/hasn't worked for 2 days/)
+    const first = await text('daily/2027-04-10-0130.sql.gz')
+    // Pressed again in the same minute: saved copies are locked, so the first one stands.
+    expect(await backUpDatabaseNow(stores, new Date(at.getTime() + 20_000))).toBe('daily/2027-04-10-0130.sql.gz')
+    expect(await text('daily/2027-04-10-0130.sql.gz')).toBe(first)
+    expect(await backUpDatabase(stores, new Date('2027-04-10T13:00:00Z'))).toBe('daily/2027-04-10.sql.gz')
+
+    await stores.backups.put('photos/a.jpg', '12345')
+    const seen = await backupsOverview(stores, new Date('2027-04-10T20:00:00Z'))
+    expect(seen.daily.map((c) => [c.name, c.asked]).sort()).toEqual([['2027-04-08', false], ['2027-04-10', false], ['2027-04-10-0130', true]])
+    expect(seen.monthly.map((c) => c.name)).toEqual(['2027-04'])
+    expect(seen.daily.every((c) => c.bytes > 0)).toBe(true)
+    expect(seen.photos).toEqual({ files: 1, bytes: 5, checked: null })
+    expect(seen.problem).toMatch(/Not every photo/)
+    await emptyBackups()
+  })
+
+  it('backs up on request for super admins only, and only while the feature is on', async () => {
+    const emailOf = (role: string) => `${role}-${tag}@example.com`
+    // One at a time: the first login on an empty site is always made a super admin.
+    for (const role of ['superadmin', 'admin', 'door'] as const) {
+      await payload.create({ collection: 'users', data: { email: emailOf(role), password: 'backup-pass-1', role } })
+    }
+    const press = async (email?: string) => {
+      const token = email && (await payload.login({ collection: 'users', data: { email, password: 'backup-pass-1' } })).token
+      const res = await handleEndpoints({
+        config,
+        request: new Request('http://localhost:3000/api/backups/now', { method: 'POST', headers: token ? { authorization: `JWT ${token}` } : {} }),
+      })
+      return { status: res.status, body: await res.json() }
+    }
+    try {
+      await switchBackups(true)
+      expect((await press()).status).toBe(401)
+      expect((await press(emailOf('admin'))).status).toBe(403)
+      expect((await press(emailOf('door'))).status).toBe(403)
+      await switchBackups(false)
+      expect((await press(emailOf('superadmin'))).status).toBe(403)
+      expect(await keys(stores.backups, '')).toEqual([])
+      await switchBackups(true)
+      expect(await press(emailOf('superadmin'))).toMatchObject({
+        status: 200,
+        body: { ok: true, database: expect.stringMatching(/^daily\/\d{4}-\d{2}-\d{2}-\d{4}\.sql\.gz$/), photos: { left: 0 } },
+      })
+    } finally {
+      await payload.delete({ collection: 'users', where: { email: { contains: tag } } })
+      await switchBackups(false)
+      await emptyBackups()
+    }
   })
 
   it('restores to exactly what was backed up, over whatever is there', async () => {
@@ -199,7 +258,7 @@ describe('backups', () => {
 
     await switchBackups(true)
     // On, but nothing saved yet: Home says so until the job has run.
-    expect((await loadHomeData(payload)).needsYou[0]).toMatchObject({ kind: 'Backups', text: expect.stringMatching(/No backup/) })
+    expect((await loadHomeData(payload)).needsYou[0]).toMatchObject({ kind: 'Backups', text: expect.stringMatching(/No nightly backup/) })
     const done = await runJob(token)
     expect(done).toMatchObject({ status: 200, body: { ok: true, database: expect.stringMatching(/^daily\//), photos: { left: 0 } } })
     expect((await loadHomeData(payload)).needsYou.map((n) => n.kind)).not.toContain('Backups')
@@ -227,6 +286,27 @@ describe('backups', () => {
     } finally {
       custom.backupStores = real
       await payload.delete({ collection: 'alerts', where })
+    }
+  })
+
+  it('leaves the problem open when a copy made by hand works, as the night is still missing', async () => {
+    await payload.updateGlobal({ slug: 'feature-flags', data: { enabled: ['backups', 'problemAlerts'] } })
+    const where = { key: { equals: 'database-backup' } }
+    const user = { email: `boss-${tag}@example.com`, password: 'backup-pass-1' }
+    await payload.create({ collection: 'users', data: { ...user, role: 'superadmin' } })
+    try {
+      await raiseAlert(payload, { kind: 'job', key: 'database-backup', title: 'The database backup failed', detail: 'x' })
+      const { token } = await payload.login({ collection: 'users', data: user })
+      const res = await handleEndpoints({
+        config,
+        request: new Request('http://localhost:3000/api/backups/now', { method: 'POST', headers: { authorization: `JWT ${token}` } }),
+      })
+      expect(res.status).toBe(200)
+      expect((await payload.find({ collection: 'alerts', where })).docs.map((a) => a.status)).toEqual(['open'])
+    } finally {
+      await payload.delete({ collection: 'alerts', where })
+      await payload.delete({ collection: 'users', where: { email: { equals: user.email } } })
+      await emptyBackups()
     }
   })
 

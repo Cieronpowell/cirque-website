@@ -15,9 +15,9 @@ test.describe('Admin on a phone', () => {
   let tieredId: number | string
 
   test.beforeAll(async ({ browser }) => {
-    await seedTestUser()
-    // The last four lists only exist while their feature is on.
-    await switchFeatures(['guestList', 'contacts', 'merchShop', 'problemAlerts'])
+    await seedTestUser('superadmin')
+    // The last four lists, and Backups, only exist while their feature is on.
+    await switchFeatures(['guestList', 'contacts', 'merchShop', 'problemAlerts', 'backups'])
     await seedLinkedEvent({ dj, title })
     tieredId = await seedTieredEvent(`E2E Phone Tiers ${stamp}`)
     page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage()
@@ -56,6 +56,7 @@ test.describe('Admin on a phone', () => {
         ['/admin', '.cirque-home'],
         ['/admin/new-event', '.cirque-wizard'],
         ['/admin/accounting', 'main'],
+        ['/admin/backups', '.cirque-backups'],
         ['/admin/account', '#field-email'],
         ['/admin/upload-photos', 'h1'],
         ['/admin/globals/site-settings', '#action-save'],
@@ -126,7 +127,8 @@ test.describe('Admin on a phone', () => {
   }
   const openMenu = async () => {
     await touch('.app-header__mobile-nav-toggler, .template-default__nav-toggler')
-    await expect(page.getByRole('link', { name: 'Door scanner' })).toBeInViewport()
+    // The X, which never scrolls away: a reopened menu is still scrolled to where it was left.
+    await expect(page.locator('.nav__mobile-close')).toBeInViewport()
     // Finished sliding in.
     await expect.poll(async () => (await menu().boundingBox())!.x).toBe(0)
   }
