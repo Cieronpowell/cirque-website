@@ -29,6 +29,7 @@ const eslintConfig = [
       '.open-next/',
       '.wrangler/',
       'cloudflare-env.d.ts',
+      'coverage/',
       'playwright-report/',
       'test-results/',
       'src/migrations/',

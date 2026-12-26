@@ -58,3 +58,8 @@ node_modules/
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# CI test results
+/.vitest-reports
+/e2e-results.json
+/vitest-results.json

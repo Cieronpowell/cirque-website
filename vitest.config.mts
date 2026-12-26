@@ -12,5 +12,12 @@ export default defineConfig({
     fileParallelism: false,
     hookTimeout: 60_000,
     testTimeout: 30_000,
+    // `pnpm test:coverage`: every source file counts, tested or not. E2E tests aren't measured, so pages show as 0%.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/migrations/**', 'src/payload-types.ts', 'src/app/?payload?/**'],
+      reporter: ['text-summary', 'html', 'json-summary'],
+    },
   },
 })
