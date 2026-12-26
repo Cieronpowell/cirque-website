@@ -65,6 +65,7 @@ test.describe.serial('Buying merch', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order confirmed')
     await expect(page.getByTestId('merch-order')).toContainText(`2 × ${MERCH_TEE} (M)`)
     await expect(page.getByTestId('merch-order')).toContainText(MERCH_EVENT)
+    await expect(page.getByTestId('merch-order').getByTestId('check-junk')).toBeVisible()
     orderNumber = (await page.getByTestId('order-number').textContent())!
     expect(orderNumber).toMatch(/^CM-/)
     await expectAccessible(page, 'merch order')
