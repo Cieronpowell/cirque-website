@@ -911,6 +911,8 @@ export async function refundOrder(deps: TicketingDeps, orderId: number | string,
       reason,
     })
   }
+  // The money hasn't gone back, so the order stays paid and its tickets keep working.
+  if (refund.status === 'REJECTED' || refund.status === 'FAILED') return { ok: false as const, error: 'Square refused the refund. Check the payment in Square.' }
   await payload.update({
     collection: 'tickets',
     where: { and: [{ order: { equals: orderId } }, { status: { in: ['valid', 'held'] } }] },
