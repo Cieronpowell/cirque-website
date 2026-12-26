@@ -1,7 +1,7 @@
 import type { CollectionConfig, Where } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
-import { adminOnly } from '../lib/ticketing/access'
+import { adminOnly, isAdminUser } from '../lib/ticketing/access'
 
 const publicGalleryWhere: Where = {
   or: [{ event: { exists: false } }, { 'event._status': { equals: 'published' } }],
@@ -19,8 +19,8 @@ export const Galleries: CollectionConfig = {
       'A gallery shows on the Gallery page and at the bottom of its event page once it has photos.',
   },
   access: {
-    // The public sees galleries of published events (or with no event), never a draft event's photos.
-    read: ({ req }) => (req.user ? true : publicGalleryWhere),
+    // Everyone but admins sees galleries of published events (or with no event), never a draft event's photos.
+    read: ({ req }) => (isAdminUser(req.user) ? true : publicGalleryWhere),
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,

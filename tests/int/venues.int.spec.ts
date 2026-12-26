@@ -48,8 +48,10 @@ describe('Venues collection', () => {
       collection: 'users',
       data: { email: `door-${tag}@example.com`, password: 'door-pass-123', role: 'door' },
     })
-    const staff = await payload.findByID({ collection: 'venues', id: venue.id, overrideAccess: false, user: door })
-    expect(staff.teamNotes?.contact).toBe('Manager 604-555-0100')
+    const atTheDoor = await payload.findByID({ collection: 'venues', id: venue.id, overrideAccess: false, user: door })
+    expect(atTheDoor.teamNotes?.contact).toBeUndefined()
+    const admin = await payload.findByID({ collection: 'venues', id: venue.id, overrideAccess: false, user: { ...door, role: 'admin' } })
+    expect(admin.teamNotes?.contact).toBe('Manager 604-555-0100')
     await expect(
       payload.update({ collection: 'venues', id: venue.id, data: { name: 'Hacked' }, overrideAccess: false, user: door }),
     ).rejects.toThrow()

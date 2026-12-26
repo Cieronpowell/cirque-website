@@ -1,14 +1,14 @@
 import type { CollectionConfig, FieldAccess } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
-import { adminOnly, anyStaff } from '../lib/ticketing/access'
+import { adminOnly, isAdminUser } from '../lib/ticketing/access'
 
 import { contactsJoin } from '../lib/admin/contactsField'
 import { slugField } from '../lib/slugField'
 import { validateUrl } from '../lib/validators'
 
-/** Team notes are for logged-in staff only; the public API never sees them. */
-const staffOnly: FieldAccess = ({ req }) => anyStaff(req)
+/** Team notes hold people's phone numbers, so neither the public nor door staff see them. */
+const teamOnly: FieldAccess = ({ req }) => isAdminUser(req.user)
 
 export const Venues: CollectionConfig = {
   slug: 'venues',
@@ -65,7 +65,7 @@ export const Venues: CollectionConfig = {
       type: 'group',
       label: 'Team notes',
       admin: { description: 'Only the team sees these. They never appear on the site.' },
-      access: { read: staffOnly },
+      access: { read: teamOnly },
       fields: [
         { name: 'contact', type: 'textarea', admin: { description: 'Who to call, and how.' } },
         {
