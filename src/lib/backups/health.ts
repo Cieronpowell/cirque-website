@@ -10,10 +10,10 @@ export const BIG_BACKUP_BYTES = 15_000_000
 /** The "Needs you" line when backups have stopped, or null while all is well. */
 export function backupWarning(newest: NewestBackup | null, photosChecked: string | null, now: Date): NeedsItem | null {
   const item = (text: string): NeedsItem => ({ kind: 'Backups', text, href: BACKUP_HELP, action: 'What to do' })
-  if (!newest) return item('No backup has been made yet. The first one should run within the hour.')
+  if (!newest) return item('No nightly backup has been made yet. The first one should run within the hour.')
   // Noon in Whistler, whatever the season, so the day never slips. Yesterday's copy is fine until tonight's.
   const age = -daysUntil(`${newest.day}T20:00:00Z`, now)
-  if (age > 1) return item(`The database hasn't been backed up for ${age} days.`)
+  if (age > 1) return item(`The nightly backup hasn't worked for ${age} days.`)
   if (!photosChecked) return item('Not every photo has been copied yet. The first time can take a few hours.')
   const photoAge = -daysUntil(photosChecked, now)
   if (photoAge > 1) return item(`New photos haven't been backed up for ${photoAge} days.`)
