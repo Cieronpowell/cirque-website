@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { CheckJunk } from '@/components/CheckJunk'
 import { PageHero } from '@/components/PageHero'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import { getClient } from '@/lib/data'
@@ -106,7 +107,9 @@ export default async function MerchOrderPage({ params }: Props) {
               </ul>
               <p className="font-bold">Total paid: {formatCents(toCents(order.total))}</p>
               {partRefund && <p className="text-sm">Refunded: {formatCents(toCents(order.refundedAmount))}</p>}
-              <p className="text-sm">We&apos;ve emailed this to {order.buyerEmail}.</p>
+              <p className="text-sm">
+                We&apos;ve emailed this to {order.buyerEmail}. <CheckJunk />
+              </p>
             </div>
           )}
           <p className="text-xs text-dust/80">{settings.policy}</p>

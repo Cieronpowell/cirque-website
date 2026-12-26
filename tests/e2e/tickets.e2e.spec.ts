@@ -101,6 +101,7 @@ test.describe.serial('Buying tickets and scanning them at the door', () => {
     await page.waitForURL(/\/tickets\/order\//)
     orderUrl = page.url()
     await expect(page.getByRole('heading', { level: 1 })).toContainText("You're in")
+    await expect(page.getByTestId('check-junk')).toHaveText("Can't see the email? Check your junk or spam folder.")
     const tickets = page.getByTestId('ticket')
     await expect(tickets).toHaveCount(2)
     await expect(tickets.first().locator('svg')).toBeVisible()

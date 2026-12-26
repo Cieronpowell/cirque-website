@@ -7,9 +7,10 @@ export const testUser = {
 }
 
 /**
- * Seeds a test user for e2e admin tests.
+ * Seeds a test user for e2e admin tests. Without a role, they are an admin, or a super admin when
+ * there are no other logins.
  */
-export async function seedTestUser(): Promise<void> {
+export async function seedTestUser(role?: 'superadmin' | 'admin'): Promise<void> {
   const payload = await getPayload({ config })
 
   // Delete existing test user if any
@@ -25,7 +26,7 @@ export async function seedTestUser(): Promise<void> {
   // Create fresh test user
   await payload.create({
     collection: 'users',
-    data: testUser,
+    data: { ...testUser, ...(role && { role }) },
   })
 }
 

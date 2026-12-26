@@ -294,6 +294,32 @@
     }
   }
 
+  // The name has the date in it, so the Made column can go.
+  .cirque-backups {
+    &__now {
+      width: 100%;
+      max-width: none;
+
+      .cirque-button {
+        align-self: stretch;
+      }
+    }
+
+    &__table {
+      font-size: 0.85rem;
+
+      th,
+      td {
+        padding-right: 8px;
+      }
+
+      th:nth-child(2),
+      td:nth-child(2) {
+        display: none;
+      }
+    }
+  }
+
   .cirque-quicknav {
     &__add {
       padding-block: 14px;

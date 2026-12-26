@@ -1,11 +1,35 @@
-import type { Endpoint } from 'payload'
+import type { Endpoint, Payload } from 'payload'
 
 import { clearAlert, raiseAlert } from '../alerts'
 import { isCronRequest } from '../cronAuth'
 import { isFeatureOn } from '../featureFlags'
-import { backUpDatabase } from './database'
+import { isSuperAdmin } from '../ticketing/access'
+import { backUpDatabase, backUpDatabaseNow } from './database'
 import { backUpPhotos } from './photos'
 import { backupStores } from './stores'
+
+/** Backs up the database, the way it is asked to, and the photos: separately, so trouble with one never stops the other. */
+async function runBackups(payload: Payload, database: typeof backUpDatabase) {
+  const stores = backupStores(payload)
+  const [databaseResult, photosResult] = await Promise.allSettled([database(stores), backUpPhotos(stores)])
+  const results = [
+    { name: 'database', key: 'database-backup', result: databaseResult },
+    { name: 'photo', key: 'photo-backup', result: photosResult },
+  ]
+  for (const { name, result } of results) {
+    if (result.status === 'rejected') payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
+  }
+  const ok = results.every(({ result }) => result.status === 'fulfilled')
+  const response = Response.json(
+    {
+      ok,
+      database: databaseResult.status === 'fulfilled' ? databaseResult.value : 'failed',
+      photos: photosResult.status === 'fulfilled' ? photosResult.value : 'failed',
+    },
+    { status: ok ? 200 : 500 },
+  )
+  return { results, response }
+}
 
 export const backupEndpoints: Endpoint[] = [
   {
@@ -18,18 +42,12 @@ export const backupEndpoints: Endpoint[] = [
       }
       if (!(await isFeatureOn(req.payload, 'backups'))) return Response.json({ ok: true, off: true })
 
-      const stores = backupStores(req.payload)
-      // Separately, so trouble with one never stops the other.
-      const [database, photos] = await Promise.allSettled([backUpDatabase(stores), backUpPhotos(stores)])
-      for (const { name, key, result } of [
-        { name: 'database', key: 'database-backup', result: database },
-        { name: 'photo', key: 'photo-backup', result: photos },
-      ]) {
+      const { results, response } = await runBackups(req.payload, backUpDatabase)
+      for (const { name, key, result } of results) {
         if (result.status === 'fulfilled') {
           await clearAlert(req.payload, key)
           continue
         }
-        req.payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
         await raiseAlert(req.payload, {
           kind: 'job',
           key,
@@ -38,15 +56,21 @@ export const backupEndpoints: Endpoint[] = [
           err: result.reason,
         })
       }
-      const ok = database.status === 'fulfilled' && photos.status === 'fulfilled'
-      return Response.json(
-        {
-          ok,
-          database: database.status === 'fulfilled' ? database.value : 'failed',
-          photos: photos.status === 'fulfilled' ? photos.value : 'failed',
-        },
-        { status: ok ? 200 : 500 },
-      )
+      return response
+    },
+  },
+  {
+    // "Back up now" on the Backups page (src/components/admin/BackUpNow.tsx).
+    path: '/backups/now',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return Response.json({ ok: false, error: 'Please log in.' }, { status: 401 })
+      if (!isSuperAdmin(req.user)) return Response.json({ ok: false, error: 'Super admins only.' }, { status: 403 })
+      if (!(await isFeatureOn(req.payload, 'backups'))) {
+        return Response.json({ ok: false, error: 'Automatic backups are switched off.' }, { status: 403 })
+      }
+      // No alerts either way: the page says if it failed, and a copy made by hand doesn't mean the nights work again.
+      return (await runBackups(req.payload, backUpDatabaseNow)).response
     },
   },
 ]

@@ -16,6 +16,19 @@ This is on top of Cloudflare's own rewind (D1 Time Travel), which can take the d
 minute of the last 30 days. **For something that broke this month, use that first**: it loses less.
 See [deploy.md](deploy.md#rollback).
 
+## Seeing them
+
+Super admins have a **Backups** page in the admin menu (`/admin/backups`) while the feature is on. It
+shows whether backups are healthy, every database copy with its size and how long it is kept, and how
+many photos are copied. Its code is `src/components/admin/BackupsBody.tsx` and
+`src/lib/backups/overview.ts`.
+
+**Back up now** saves an extra copy straight away, for just before a big change. It is named by date
+and time (`2027-01-31-1645`), kept 90 days like a nightly one, and doesn't replace that night's copy.
+
+The page can't download or restore a copy. A copy holds every customer's details and everyone's
+login, and a restore replaces the whole site, so both need access to Cloudflare or GitHub as well.
+
 ## Where they are
 
 In private Cloudflare R2 buckets, `cirque-backups` (production) and `cirque-backups-dev` (dev), in
@@ -23,6 +36,7 @@ eastern North America, away from the originals in the west:
 
 ```
 daily/2027-01-31.sql.gz
+daily/2027-01-31-1645.sql.gz  made with Back up now
 monthly/2027-01.sql.gz
 photos/<file name>
 status/photos-checked      when every photo was last known to be copied
@@ -72,7 +86,8 @@ lost from the site, though Square still has the payments. Stop ticket sales firs
 the ticket tiers), so nobody buys while it runs.
 
 1. GitHub → Actions → **Restore a backup** → Run workflow.
-2. Pick the site, and type the backup's date (`2027-01-31`) or month (`2027-01`).
+2. Pick the site, and type the backup's name from the Backups page: a date (`2027-01-31`), a
+   date and time (`2027-01-31-1645`) or a month (`2027-01`).
 3. Type the site's name to confirm, and run it.
 
 It loads the backup, checks every table has the right number of rows, then applies any newer
