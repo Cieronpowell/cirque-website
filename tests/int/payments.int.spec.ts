@@ -145,6 +145,21 @@ describe('money checks with Square', () => {
     vi.unstubAllEnvs()
   })
 
+  it.each(['PENDING', 'APPROVED', 'CANCELED'])('issues nothing for a payment of the right amount that is still %s', async (status) => {
+    const { d, square } = deps()
+    const pay = square.createPayment.getMockImplementation()!
+    const tickets = await heldTickets(d)
+    square.createPayment.mockImplementationOnce(async (i) => ({ ...(await pay(i)), status }))
+    await payOrder(d, { token: tickets.token, sourceId: 'cnon:ok' })
+    const order = (await findOrderByToken(payload, tickets.token))!
+    expect(order.status).toBe('pending')
+    expect(await orderTickets(payload, order.id)).toHaveLength(0)
+
+    const merch = await heldMerch(d)
+    await applyMerchPayment(d, { id: 'PAY-M', status: status as 'PENDING', order_id: `SQ-${merch.orderNumber}`, amount_money: { amount: merch.total, currency: 'CAD' } })
+    expect((await findMerchOrderByToken(payload, merch.token))!.status).toBe('pending')
+  })
+
   it('refunds only what is left after an earlier part refund', async () => {
     const { d, square } = deps()
     const hold = await heldTickets(d)
