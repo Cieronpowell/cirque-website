@@ -1,11 +1,45 @@
-import type { Endpoint } from 'payload'
+import type { Endpoint, Payload } from 'payload'
 
 import { clearAlert, raiseAlert } from '../alerts'
 import { isCronRequest } from '../cronAuth'
 import { isFeatureOn } from '../featureFlags'
-import { backUpDatabase } from './database'
+import { isSuperAdmin } from '../ticketing/access'
+import { backUpDatabase, backUpDatabaseNow } from './database'
 import { backUpPhotos } from './photos'
 import { backupStores } from './stores'
+
+/** Backs up the database, the way it is asked to, and the photos. Raises an alert if either fails. */
+async function runBackups(payload: Payload, database: typeof backUpDatabase) {
+  const stores = backupStores(payload)
+  // Separately, so trouble with one never stops the other.
+  const [databaseResult, photos] = await Promise.allSettled([database(stores), backUpPhotos(stores)])
+  for (const { name, key, result } of [
+    { name: 'database', key: 'database-backup', result: databaseResult },
+    { name: 'photo', key: 'photo-backup', result: photos },
+  ]) {
+    if (result.status === 'fulfilled') {
+      await clearAlert(payload, key)
+      continue
+    }
+    payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
+    await raiseAlert(payload, {
+      kind: 'job',
+      key,
+      title: `The ${name} backup failed`,
+      detail: 'It tries again every hour, and this closes itself once a backup works. If it keeps failing, see docs/backups.md in the code.',
+      err: result.reason,
+    })
+  }
+  const ok = databaseResult.status === 'fulfilled' && photos.status === 'fulfilled'
+  return Response.json(
+    {
+      ok,
+      database: databaseResult.status === 'fulfilled' ? databaseResult.value : 'failed',
+      photos: photos.status === 'fulfilled' ? photos.value : 'failed',
+    },
+    { status: ok ? 200 : 500 },
+  )
+}
 
 export const backupEndpoints: Endpoint[] = [
   {
@@ -17,36 +51,20 @@ export const backupEndpoints: Endpoint[] = [
         return Response.json({ ok: false }, { status: 401 })
       }
       if (!(await isFeatureOn(req.payload, 'backups'))) return Response.json({ ok: true, off: true })
-
-      const stores = backupStores(req.payload)
-      // Separately, so trouble with one never stops the other.
-      const [database, photos] = await Promise.allSettled([backUpDatabase(stores), backUpPhotos(stores)])
-      for (const { name, key, result } of [
-        { name: 'database', key: 'database-backup', result: database },
-        { name: 'photo', key: 'photo-backup', result: photos },
-      ]) {
-        if (result.status === 'fulfilled') {
-          await clearAlert(req.payload, key)
-          continue
-        }
-        req.payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
-        await raiseAlert(req.payload, {
-          kind: 'job',
-          key,
-          title: `The ${name} backup failed`,
-          detail: 'It tries again every hour, and this closes itself once a backup works. If it keeps failing, see docs/backups.md in the code.',
-          err: result.reason,
-        })
+      return runBackups(req.payload, backUpDatabase)
+    },
+  },
+  {
+    // "Back up now" on the Backups page (src/components/admin/BackUpNow.tsx).
+    path: '/backups/now',
+    method: 'post',
+    handler: async (req) => {
+      if (!req.user) return Response.json({ ok: false, error: 'Please log in.' }, { status: 401 })
+      if (!isSuperAdmin(req.user)) return Response.json({ ok: false, error: 'Super admins only.' }, { status: 403 })
+      if (!(await isFeatureOn(req.payload, 'backups'))) {
+        return Response.json({ ok: false, error: 'Automatic backups are switched off.' }, { status: 403 })
       }
-      const ok = database.status === 'fulfilled' && photos.status === 'fulfilled'
-      return Response.json(
-        {
-          ok,
-          database: database.status === 'fulfilled' ? database.value : 'failed',
-          photos: photos.status === 'fulfilled' ? photos.value : 'failed',
-        },
-        { status: ok ? 200 : 500 },
-      )
+      return runBackups(req.payload, backUpDatabaseNow)
     },
   },
 ]

@@ -2,11 +2,11 @@
 
 const id = (name) => `"${name.replaceAll('"', '""')}"`
 
-/** Where a backup is kept: a date for a nightly one, a month for a monthly one. */
+/** Where a backup is kept: a date for a nightly one, a date and time for one someone asked for, a month for a monthly one. */
 export function backupKey(name) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(name)) return `daily/${name}.sql.gz`
+  if (/^\d{4}-\d{2}-\d{2}(-\d{4})?$/.test(name)) return `daily/${name}.sql.gz`
   if (/^\d{4}-\d{2}$/.test(name)) return `monthly/${name}.sql.gz`
-  throw new Error('The backup must be a date like 2027-01-31, or a month like 2027-01.')
+  throw new Error('The backup must be a date like 2027-01-31, a date and time like 2027-01-31-1645, or a month like 2027-01.')
 }
 
 /** Reads what a backup holds from its first line (written by src/lib/backups/dump.ts). */
