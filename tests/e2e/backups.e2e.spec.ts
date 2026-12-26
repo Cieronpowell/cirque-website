@@ -9,6 +9,12 @@ import { switchFeatures } from '../helpers/seedTickets'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
 const PHOTO = 'e2e-backup-photo.txt'
+const password = 'e2e-backups-pass-1'
+const boss = { email: 'e2e-backups-super@example.com', password }
+const admin = { email: 'e2e-backups-admin@example.com', password }
+const removeLogins = async () =>
+  (await getPayload({ config })).delete({ collection: 'users', where: { email: { in: [boss.email, admin.email] } } })
+
 const stores = async () => backupStores(await getPayload({ config }))
 
 const emptyBackups = async () => {
@@ -20,6 +26,10 @@ const emptyBackups = async () => {
 test.describe('Automatic backups', () => {
   test.beforeAll(async () => {
     await seedTestUser()
+    await removeLogins()
+    const payload = await getPayload({ config })
+    await payload.create({ collection: 'users', data: { ...boss, role: 'superadmin' } })
+    await payload.create({ collection: 'users', data: { ...admin, role: 'admin' } })
     await emptyBackups()
     await (await stores()).photos.put(PHOTO, 'the photo')
   })
@@ -27,6 +37,7 @@ test.describe('Automatic backups', () => {
     await switchFeatures([])
     await emptyBackups()
     await (await stores()).photos.delete(PHOTO)
+    await removeLogins()
     await cleanupTestUser()
   })
 
@@ -52,5 +63,39 @@ test.describe('Automatic backups', () => {
     await page.reload()
     await expect(page.getByRole('region', { name: /Needs you/ })).toBeVisible()
     await expect(warning).toHaveCount(0)
+  })
+  test('a super admin sees the backups and makes one, and nobody else gets the page', async ({ page }) => {
+    await emptyBackups()
+    await switchFeatures([])
+    await login({ page, user: boss })
+    await page.goto('/admin/backups')
+    await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toHaveCount(0)
+
+    await switchFeatures(['backups'])
+    await page.goto('/admin')
+    // The menu starts closed. The click is tried again until the page has woken up enough to open it.
+    const link = page.locator('.cirque-quicknav a[href="/admin/backups"]')
+    await expect(async () => {
+      if (!(await page.locator('.template-default--nav-open').count())) await page.locator('.template-default__nav-toggler').click()
+      await link.click({ timeout: 2000 })
+    }).toPass()
+    await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible()
+    await expect(page.getByText('No backup has been made yet')).toBeVisible()
+    await page.getByRole('button', { name: 'Back up now' }).click()
+    await expect(page.getByText(/^Done/)).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText('All backed up')).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Nightly copies' })).toContainText('Made with Back up now')
+
+    await page.context().clearCookies()
+    await login({ page, user: admin })
+    await expect(page.locator('.cirque-quicknav')).toBeAttached()
+    await expect(page.locator('a[href="/admin/backups"]')).toHaveCount(0)
+    await page.goto('/admin/backups')
+    await expect(page.getByRole('button', { name: 'Back up now' })).toHaveCount(0)
+    expect((await page.request.post('/api/backups/now')).status()).toBe(403)
+
+    await page.context().clearCookies()
+    await page.goto('/admin/backups')
+    await expect(page).toHaveURL(/\/admin\/login/)
   })
 })

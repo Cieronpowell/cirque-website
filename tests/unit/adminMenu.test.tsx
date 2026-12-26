@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import type { Payload } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 import { collections } from '@/collections'
@@ -58,8 +59,11 @@ describe('admin menu', () => {
 })
 
 describe('QuickNav', () => {
-  it('leads with Add an event and links the door scanner, accounts and website', () => {
-    render(<QuickNav />)
+  const site = (enabled: string[]) => ({ findGlobal: async () => ({ enabled }) }) as unknown as Payload
+  const show = async (role: string, enabled: string[] = []) => render(await QuickNav({ payload: site(enabled), user: { role } }))
+
+  it('leads with Add an event and links the door scanner, accounts and website', async () => {
+    await show('admin')
     const links = screen.getAllByRole('link')
     expect(links[0].textContent).toBe('+ Add an event')
     expect(links[0].getAttribute('href')).toBe('/admin/new-event')
@@ -67,6 +71,15 @@ describe('QuickNav', () => {
       expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(href)
     }
     expect(QUICK_NAV.map((i) => i.href)).toEqual(expect.arrayContaining(['/door', '/admin/accounting', '/']))
+  })
+
+  it.each([
+    ['superadmin', ['backups'], 1],
+    ['superadmin', [], 0],
+    ['admin', ['backups'], 0],
+  ])('links Backups for super admins only, while it is on (%s, %j)', async (role, enabled, count) => {
+    await show(role, enabled)
+    expect(screen.queryAllByRole('link', { name: 'Backups' })).toHaveLength(count)
   })
 })
 
