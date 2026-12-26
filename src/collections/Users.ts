@@ -70,6 +70,8 @@ export const Users: CollectionConfig = {
     update: (args) =>
       isAdminUser(args.req.user) ? manageLogins(args) : args.req.user ? { id: { equals: args.req.user.id } } : false,
     delete: manageLogins,
+    // Payload lets any login do this, which would let door staff clear the limit on wrong passwords.
+    unlock: adminOnly,
   },
   hooks: { beforeChange: [superAdminRules], beforeDelete: [protectOwnSuperAdmin] },
   fields: [
