@@ -8,37 +8,27 @@ import { backUpDatabase, backUpDatabaseNow } from './database'
 import { backUpPhotos } from './photos'
 import { backupStores } from './stores'
 
-/** Backs up the database, the way it is asked to, and the photos. Raises an alert if either fails. */
+/** Backs up the database, the way it is asked to, and the photos: separately, so trouble with one never stops the other. */
 async function runBackups(payload: Payload, database: typeof backUpDatabase) {
   const stores = backupStores(payload)
-  // Separately, so trouble with one never stops the other.
-  const [databaseResult, photos] = await Promise.allSettled([database(stores), backUpPhotos(stores)])
-  for (const { name, key, result } of [
+  const [databaseResult, photosResult] = await Promise.allSettled([database(stores), backUpPhotos(stores)])
+  const results = [
     { name: 'database', key: 'database-backup', result: databaseResult },
-    { name: 'photo', key: 'photo-backup', result: photos },
-  ]) {
-    if (result.status === 'fulfilled') {
-      await clearAlert(payload, key)
-      continue
-    }
-    payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
-    await raiseAlert(payload, {
-      kind: 'job',
-      key,
-      title: `The ${name} backup failed`,
-      detail: 'It tries again every hour, and this closes itself once a backup works. If it keeps failing, see docs/backups.md in the code.',
-      err: result.reason,
-    })
+    { name: 'photo', key: 'photo-backup', result: photosResult },
+  ]
+  for (const { name, result } of results) {
+    if (result.status === 'rejected') payload.logger.error({ err: result.reason }, `The ${name} backup failed`)
   }
-  const ok = databaseResult.status === 'fulfilled' && photos.status === 'fulfilled'
-  return Response.json(
+  const ok = results.every(({ result }) => result.status === 'fulfilled')
+  const response = Response.json(
     {
       ok,
       database: databaseResult.status === 'fulfilled' ? databaseResult.value : 'failed',
-      photos: photos.status === 'fulfilled' ? photos.value : 'failed',
+      photos: photosResult.status === 'fulfilled' ? photosResult.value : 'failed',
     },
     { status: ok ? 200 : 500 },
   )
+  return { results, response }
 }
 
 export const backupEndpoints: Endpoint[] = [
@@ -51,7 +41,22 @@ export const backupEndpoints: Endpoint[] = [
         return Response.json({ ok: false }, { status: 401 })
       }
       if (!(await isFeatureOn(req.payload, 'backups'))) return Response.json({ ok: true, off: true })
-      return runBackups(req.payload, backUpDatabase)
+
+      const { results, response } = await runBackups(req.payload, backUpDatabase)
+      for (const { name, key, result } of results) {
+        if (result.status === 'fulfilled') {
+          await clearAlert(req.payload, key)
+          continue
+        }
+        await raiseAlert(req.payload, {
+          kind: 'job',
+          key,
+          title: `The ${name} backup failed`,
+          detail: 'It tries again every hour, and this closes itself once a backup works. If it keeps failing, see docs/backups.md in the code.',
+          err: result.reason,
+        })
+      }
+      return response
     },
   },
   {
@@ -64,7 +69,8 @@ export const backupEndpoints: Endpoint[] = [
       if (!(await isFeatureOn(req.payload, 'backups'))) {
         return Response.json({ ok: false, error: 'Automatic backups are switched off.' }, { status: 403 })
       }
-      return runBackups(req.payload, backUpDatabaseNow)
+      // No alerts either way: the page says if it failed, and a copy made by hand doesn't mean the nights work again.
+      return (await runBackups(req.payload, backUpDatabaseNow)).response
     },
   },
 ]

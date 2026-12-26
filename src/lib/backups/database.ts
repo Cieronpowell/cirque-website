@@ -21,12 +21,17 @@ async function gzip(text: string) {
   return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
 }
 
+const NIGHTLY = /^daily\/\d{4}-\d{2}-\d{2}\.sql\.gz$/
+
 export type NewestBackup = { day: string; bytes: number }
 
-/** The newest backup's day (YYYY-MM-DD) and size before zipping, or null if there isn't one. */
+/**
+ * The newest nightly backup's day (YYYY-MM-DD) and size before zipping, or null if there isn't one.
+ * Copies someone asked for don't count, or they would hide that the nights are failing.
+ */
 export async function newestDaily(backups: R2Bucket): Promise<NewestBackup | null> {
   const objects = await listAll(backups, { prefix: 'daily/', include: ['customMetadata'] })
-  const last = objects.sort((a, b) => a.key.localeCompare(b.key)).at(-1)
+  const last = objects.filter((o) => NIGHTLY.test(o.key)).sort((a, b) => a.key.localeCompare(b.key)).at(-1)
   return last
     ? { day: last.key.slice('daily/'.length, 'daily/YYYY-MM-DD'.length), bytes: Number(last.customMetadata?.bytes ?? 0) }
     : null

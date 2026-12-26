@@ -49,8 +49,8 @@ describe('backupWarning', () => {
     expect(backupWarning(db('2027-01-09'), fresh, new Date('2027-01-11T05:00:00Z'))).toBeNull()
   })
   it('warns when the database or the photos have been missed', () => {
-    expect(backupWarning(null, null, now)?.text).toMatch(/No backup/)
-    expect(backupWarning(db('2027-01-07'), fresh, now)).toMatchObject({ kind: 'Backups', text: "The database hasn't been backed up for 3 days." })
+    expect(backupWarning(null, null, now)?.text).toMatch(/No nightly backup/)
+    expect(backupWarning(db('2027-01-07'), fresh, now)).toMatchObject({ kind: 'Backups', text: "The nightly backup hasn't worked for 3 days." })
     expect(backupWarning(db('2027-01-10'), null, now)?.text).toMatch(/Not every photo/)
     expect(backupWarning(db('2027-01-10'), '2027-01-06T20:00:00Z', now)?.text).toMatch(/photos haven't been backed up for 4 days/)
   })

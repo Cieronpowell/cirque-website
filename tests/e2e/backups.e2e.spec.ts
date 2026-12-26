@@ -44,7 +44,7 @@ test.describe('Automatic backups', () => {
   test('Home warns until the hourly job has made a backup, and only while the feature is on', async ({ page, request }) => {
     const authorization = `Cron ${await cronToken(process.env.PAYLOAD_SECRET!)}`
     const runJob = async () => (await request.post('/api/cron/backup', { headers: { authorization } })).json()
-    const warning = page.getByText('No backup has been made yet')
+    const warning = page.getByText('No nightly backup has been made yet')
 
     await switchFeatures([])
     expect(await runJob()).toEqual({ ok: true, off: true })
@@ -80,11 +80,16 @@ test.describe('Automatic backups', () => {
       await link.click({ timeout: 2000 })
     }).toPass()
     await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible()
-    await expect(page.getByText('No backup has been made yet')).toBeVisible()
+    await expect(page.getByText('No nightly backup has been made yet')).toBeVisible()
     await page.getByRole('button', { name: 'Back up now' }).click()
     await expect(page.getByText(/^Done/)).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText('All backed up')).toBeVisible()
     await expect(page.getByRole('table', { name: 'Nightly copies' })).toContainText('Made with Back up now')
+    // It doesn't stand in for the night's copy, which the hourly job then makes.
+    await expect(page.getByText('No nightly backup has been made yet')).toBeVisible()
+    const authorization = `Cron ${await cronToken(process.env.PAYLOAD_SECRET!)}`
+    expect((await page.request.post('/api/cron/backup', { headers: { authorization } })).status()).toBe(200)
+    await page.reload()
+    await expect(page.getByText('All backed up')).toBeVisible()
 
     await page.context().clearCookies()
     await login({ page, user: admin })
