@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CardPayment } from '@/components/tickets/CardPayment'
 import { payTicketsAction } from '@/lib/ticketing/actions'
@@ -65,5 +65,56 @@ describe('CardPayment (test mode)', () => {
     render(<CardPayment {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Change tickets' }))
     expect(props.onChangeTickets).toHaveBeenCalled()
+  })
+})
+
+describe("CardPayment with Square's own card form", () => {
+  const square = { ...props, config: { kind: 'square', environment: 'sandbox', applicationId: 'sandbox-app', locationId: 'LOC1' } as const }
+  const card = { attach: vi.fn(async () => undefined), destroy: vi.fn(async () => true), tokenize: vi.fn() }
+  const payments = vi.fn(() => ({ card: async () => card }))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(payTicketsAction).mockReset()
+    vi.stubGlobal('Square', { payments })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('puts the form on the page with our Square keys, and sends us only the token', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    card.tokenize.mockResolvedValue({ status: 'OK', token: 'cnon:from-square' })
+    vi.mocked(payTicketsAction).mockResolvedValue({ status: 'paid', redirectUrl: '/tickets/order/X' })
+    await act(async () => void render(<CardPayment {...square} />))
+    expect(payments).toHaveBeenCalledWith('sandbox-app', 'LOC1')
+    expect(card.attach).toHaveBeenCalledWith('#square-card')
+
+    await act(async () => fireEvent.click(payButton()))
+    expect(card.tokenize).toHaveBeenCalledWith({
+      amount: '52.00',
+      currencyCode: 'CAD',
+      intent: 'CHARGE',
+      customerInitiated: true,
+      sellerKeyedIn: false,
+      billingContact: { givenName: 'Ada', familyName: 'Lovelace', email: 'ada@example.com' },
+    })
+    expect(payTicketsAction).toHaveBeenCalledWith(props.token, 'cnon:from-square')
+    expect(assign).toHaveBeenCalledWith('/tickets/order/X')
+  })
+
+  it('charges nothing when Square says the card details are wrong', async () => {
+    card.tokenize.mockResolvedValue({ status: 'ERROR', errors: [{ message: 'Card number is not valid' }] })
+    await act(async () => void render(<CardPayment {...square} />))
+    await act(async () => fireEvent.click(payButton()))
+    expect(screen.getByRole('status').textContent).toBe('Card number is not valid')
+    expect(payTicketsAction).not.toHaveBeenCalled()
+    expect(payButton().disabled).toBe(false)
+  })
+
+  it("says so when Square's form can't load, and Pay stays off", async () => {
+    card.attach.mockRejectedValueOnce(new Error('blocked'))
+    await act(async () => void render(<CardPayment {...square} />))
+    expect(screen.getByRole('status').textContent).toContain("The card form didn't load")
+    expect(payButton().disabled).toBe(true)
   })
 })

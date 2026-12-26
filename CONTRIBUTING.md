@@ -36,6 +36,14 @@ Every new feature or change ships with tests:
 | Integration | `tests/int/**/*.int.spec.ts` | `pnpm test:int` | Payload collections, access rules, hooks |
 | End-to-end | `tests/e2e/**/*.e2e.spec.ts` | `pnpm test:e2e` | Anything a visitor or editor can see or click |
 
+Every CI run's page on GitHub (Actions → pick a run) shows how many tests ran, how much of the code they
+reach, and any that only passed on a retry. `pnpm test:coverage` runs the unit and integration tests and shows which lines they reach (open
+`coverage/index.html`). E2E tests aren't counted. A high number doesn't prove a test is any good, so
+when a check matters (money, tickets, who can see what), break it on purpose and make sure a test fails.
+
+A pretend service in a test must answer the way the real one would. For Square, use
+`tests/helpers/squareTotals.ts`, which adds up the order the way Square does.
+
 CI runs all three, plus lint and typecheck, on every PR (`.github/workflows/ci.yml`).
 Integration tests use a local copy of D1. E2E tests build the real Worker and run it in workerd,
 Cloudflare's runtime, so they test what gets deployed.
