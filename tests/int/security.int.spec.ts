@@ -128,6 +128,12 @@ describe('what the public and door staff can reach', () => {
         expect([403, 404], `${token ? 'door' : 'visitor'} ${path}`).toContain((await api(path, token)).status)
       }
     }
+    for (const list of ['events', 'pages', 'galleries']) {
+      const query = `/${list}?draft=true&limit=100&where[title][contains]=${tag}`
+      expect(((await (await api(query, adminToken)).json()) as { totalDocs: number }).totalDocs, `admin ${list}`).toBeGreaterThan(0)
+      const seen = await (await api(query, doorToken)).text()
+      for (const title of ['Headliner', 'Plan', 'Gallery']) expect(seen, `door ${list}`).not.toContain(`${title} ${tag}`)
+    }
     expect(await (await api(`/venues/${venue.id}`, adminToken)).text()).toContain(`Call ${tag}`)
     expect(await (await api(`/venues/${venue.id}`, doorToken)).text()).not.toContain(`Call ${tag}`)
   })
