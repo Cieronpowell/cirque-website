@@ -81,6 +81,7 @@ export default buildConfig({
       beforeDashboard: ['/components/admin/AdminHome#AdminHome'],
       views: {
         accounting: { Component: '/components/admin/AccountingView#AccountingView', path: '/accounting', meta: { title: 'Accounts' } },
+        backups: { Component: '/components/admin/BackupsView#BackupsView', path: '/backups', meta: { title: 'Backups' } },
         newEvent: { Component: '/components/admin/NewEventView#NewEventView', path: '/new-event', meta: { title: 'Add an event' } },
         uploadPhotos: { Component: '/components/admin/UploadPhotosView#UploadPhotosView', path: '/upload-photos', meta: { title: 'Add photos' } },
       },

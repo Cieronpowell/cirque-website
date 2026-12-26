@@ -58,6 +58,7 @@ import { QuickNav as QuickNav_9409113ca63845bff8832931c5cb3a77 } from '../../../
 import { DefaultDarkTheme as DefaultDarkTheme_c707cae037bdb0940a6788c73c6191a3 } from '../../../components/admin/DefaultDarkTheme'
 import { AdminApp as AdminApp_fde1c1598f134370dc513129aaa2819c } from '../../../components/admin/AdminApp'
 import { AccountingView as AccountingView_8382e755722ad7c2ea42e83c414afef2 } from '../../../components/admin/AccountingView'
+import { BackupsView as BackupsView_d5c99d4ea27693ffc534b8cdb61a44e3 } from '../../../components/admin/BackupsView'
 import { NewEventView as NewEventView_bcdb5c0b7a538cb6892ad6f312c5b199 } from '../../../components/admin/NewEventView'
 import { UploadPhotosView as UploadPhotosView_33b597778fc99ffa35927192dfe027ad } from '../../../components/admin/UploadPhotosView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -125,6 +126,7 @@ export const importMap = {
   "/components/admin/DefaultDarkTheme#DefaultDarkTheme": DefaultDarkTheme_c707cae037bdb0940a6788c73c6191a3,
   "/components/admin/AdminApp#AdminApp": AdminApp_fde1c1598f134370dc513129aaa2819c,
   "/components/admin/AccountingView#AccountingView": AccountingView_8382e755722ad7c2ea42e83c414afef2,
+  "/components/admin/BackupsView#BackupsView": BackupsView_d5c99d4ea27693ffc534b8cdb61a44e3,
   "/components/admin/NewEventView#NewEventView": NewEventView_bcdb5c0b7a538cb6892ad6f312c5b199,
   "/components/admin/UploadPhotosView#UploadPhotosView": UploadPhotosView_33b597778fc99ffa35927192dfe027ad,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
