@@ -11,6 +11,7 @@ import { findMissedEmails } from '@/lib/alerts/missedEmails'
 import { cronToken } from '@/lib/cronAuth'
 import { SquareError, type SquareClient } from '@/lib/ticketing/square'
 import { completeOrder, handleSquareWebhook, payOrder, sendTicketsEmail, startCheckout, type TicketingDeps } from '@/lib/ticketing/service'
+import { squareTotals } from '../helpers/squareTotals'
 
 let payload: Payload
 let event: Event
@@ -29,7 +30,7 @@ const resendMail = () => vi.mocked(payload.sendEmail).mock.calls.map((c) => c[0]
 
 const square = (over: Partial<Record<keyof SquareClient, unknown>> = {}) =>
   ({
-    createOrder: vi.fn(async (input) => ({ squareOrderId: `SQ-${input.orderNumber}`, total: -1, tax: 0 })),
+    createOrder: vi.fn(async (input) => ({ squareOrderId: `SQ-${input.orderNumber}`, ...squareTotals(input) })),
     createPayment: vi.fn(),
     refundPayment: vi.fn(async () => ({ id: 'R1', status: 'PENDING' })),
     ...over,

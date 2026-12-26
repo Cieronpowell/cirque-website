@@ -20,6 +20,7 @@ import {
   syncOrderWithSquare,
   type TicketingDeps,
 } from '@/lib/ticketing/service'
+import { squareTotals } from '../helpers/squareTotals'
 
 let payload: Payload
 let event: Event
@@ -34,7 +35,7 @@ type FakeSquare = SquareClient & { createOrder: ReturnType<typeof vi.fn>; create
 
 function fakeSquare(): FakeSquare {
   return {
-    createOrder: vi.fn(async (input) => ({ squareOrderId: `SQ-${input.orderNumber}`, total: -1, tax: 0 })),
+    createOrder: vi.fn(async (input) => ({ squareOrderId: `SQ-${input.orderNumber}`, ...squareTotals(input) })),
     // Square charges what it's asked to; tests override this for declines.
     createPayment: vi.fn(async (input) => ({
       id: `PAY-${input.orderNumber}`,
@@ -157,8 +158,12 @@ describe('ticketing', () => {
       Array.from({ length: 4 }, () => startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 2 } })),
     )
     const sold = results.filter((r) => r.ok).length * 2
+    // Racing fans may all be turned away, but each is told why and nothing stays held for them.
     expect(sold).toBeLessThanOrEqual(3)
-    expect((await eventTiers(payload, event))[0].taken).toBeLessThanOrEqual(3)
+    for (const r of results) if (!r.ok) expect(r.error).toMatch(/sold out|left/)
+    expect((await eventTiers(payload, event))[0].taken).toBe(sold)
+    // So the next fan can still buy what's left.
+    expect(await startCheckout(d, { ...buyer, eventId: event.id, quantities: { [early.id]: 3 - sold } })).toMatchObject({ ok: true })
   })
 
   it('frees held tickets once the hold times out', async () => {
@@ -245,8 +250,11 @@ describe('ticketing', () => {
       const results = await Promise.all(
         ['+a@', '+b@', '+c@'].map((at) => buy(d, { [early.id]: 1 }, { email: email.replace('@', at) })),
       )
-      expect(results.filter((r) => r.ok).length).toBeLessThanOrEqual(1)
-      expect((await eventTiers(payload, event))[0].taken).toBeLessThanOrEqual(1)
+      const won = results.filter((r) => r.ok).length
+      expect(won).toBeLessThanOrEqual(1)
+      expect((await eventTiers(payload, event))[0].taken).toBe(won)
+      // If all three were turned away, trying again works.
+      if (!won) expect(await buy(d, { [early.id]: 1 })).toMatchObject({ ok: true })
     })
 
     it('only accepts a whole number of 1 or more, or blank', async () => {
@@ -525,6 +533,7 @@ describe('ticketing', () => {
       await completeOrder(deps(), order.id, { paymentId: 'P' })
       const [t] = await orderTickets(payload, order.id)
       expect(await checkInTicket(payload, { code: t.code.toLowerCase(), eventId: event.id, user: staff })).toMatchObject({ result: 'ok' })
+      expect((await payload.findByID({ collection: 'tickets', id: t.id, depth: 0 })).checkedInBy).toBe(staff.id)
       expect(await checkInTicket(payload, { code: t.code, eventId: event.id, user: staff })).toMatchObject({ result: 'already' })
       expect(await checkInTicket(payload, { code: 'ZZZZZZZZZZZZZZZZZZZZ', eventId: event.id, user: staff })).toMatchObject({ result: 'invalid' })
       expect(await checkInTicket(payload, { code: t.code, eventId: 999999, user: staff })).toMatchObject({ result: 'invalid' })
@@ -748,7 +757,12 @@ describe('ticketing review fixes', () => {
         startCheckout(d, { name: 'A', email: `${tag}-p${i}@example.com`, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: 1 }, promoCode: 'INTONCE' }),
       ),
     )
-    expect(results.filter((r) => r.ok).length).toBeLessThanOrEqual(1)
+    const won = results.filter((r) => r.ok).length
+    expect(won).toBeLessThanOrEqual(1)
+    for (const r of results) if (!r.ok) expect(r).toMatchObject({ field: 'promoCode', error: 'That code has been fully used.' })
+    // If all three were turned away, the use isn't lost: the next person gets it, and only them.
+    const next = await startCheckout(d, { name: 'A', email: `${tag}-next@example.com`, acceptPolicy: true, eventId: event.id, quantities: { [early.id]: 1 }, promoCode: 'INTONCE' })
+    expect(next.ok).toBe(won === 0)
   })
 
   it('hides inactive tiers from the public', async () => {
