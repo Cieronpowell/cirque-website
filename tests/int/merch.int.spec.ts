@@ -21,6 +21,7 @@ import { shopProducts } from '@/lib/merch/stock'
 import { accountingReport } from '@/lib/ticketing/accounting'
 import { handleSquareWebhook, type TicketingDeps } from '@/lib/ticketing/service'
 import { SquareError, type SquareClient } from '@/lib/ticketing/square'
+import { squareTotals } from '../helpers/squareTotals'
 
 let payload: Payload
 let event: Event
@@ -33,7 +34,7 @@ const later = (min: number) => () => new Date(Date.now() + min * 60_000)
 type Mocked = { [K in keyof SquareClient]: ReturnType<typeof vi.fn> }
 const fakeSquare = () =>
   ({
-    createOrder: vi.fn(async (i) => ({ squareOrderId: `SQ-${i.orderNumber}`, total: -1, tax: 0 })),
+    createOrder: vi.fn(async (i) => ({ squareOrderId: `SQ-${i.orderNumber}`, ...squareTotals(i) })),
     createPayment: vi.fn(async (i) => ({
       id: `PAY-${i.orderNumber}`,
       status: 'COMPLETED',
@@ -140,8 +141,11 @@ describe('merch shop', () => {
   it('never sells the last one twice when people race for it', async () => {
     const { d } = deps()
     const tries = await Promise.all(Array.from({ length: 5 }, () => startMerchCheckout(d, input([line('M', 2)]))))
-    expect(tries.filter((t) => t.ok).length).toBeLessThanOrEqual(1)
-    expect(await leftM()).toBeGreaterThanOrEqual(1)
+    const won = tries.filter((t) => t.ok).length
+    expect(won).toBeLessThanOrEqual(1)
+    // Those turned away leave nothing held, so what's left can still be bought.
+    expect(await leftM()).toBe(3 - won * 2)
+    expect(await startMerchCheckout(d, input([line('M', 3 - won * 2)]))).toMatchObject({ ok: true })
   })
 
   it('checks the buyer and the pickup event', async () => {
@@ -166,7 +170,8 @@ describe('merch shop', () => {
     const res = await ship()
     expect(res).toMatchObject({ ok: true, total: 5500 })
     expect(square.createOrder.mock.calls[0][0].lines[1]).toEqual({ name: 'Delivery', quantity: 1, unitPrice: 1500 })
-    if (res.ok) expect(await orderOf(res.token)).toMatchObject({ delivery: 'ship', shipping: 15, address: { postalCode: 'V8E 0A1' } })
+    if (!res.ok) throw new Error(res.error)
+    expect(await orderOf(res.token)).toMatchObject({ delivery: 'ship', shipping: 15, address: { postalCode: 'V8E 0A1' } })
   })
 
   it('limits unpaid checkouts per email and per address', async () => {
@@ -174,6 +179,11 @@ describe('merch shop', () => {
     const email = `${tag}-same@example.com`
     await hold(d, 1, { email })
     expect(await startMerchCheckout(d, input([line('M', 1)], { email }))).toMatchObject({ ok: false, error: expect.stringContaining('waiting for payment') })
+    // One address may hold three, whatever emails it uses.
+    await payload.update({ collection: 'merch', id: tee.id, data: { stock: [{ size: 'M', quantity: 20 }] } })
+    for (let i = 0; i < 3; i++) await hold(d, 1, { ip: '1.2.3.4' })
+    expect(await startMerchCheckout(d, input([line('M', 1)], { ip: '1.2.3.4' }))).toMatchObject({ ok: false, error: expect.stringContaining('waiting for payment') })
+    expect(await startMerchCheckout(d, input([line('M', 1)], { ip: '5.6.7.8' }))).toMatchObject({ ok: true })
   })
 
   it('keeps the hold after a decline, and gives stock back when it runs out or is cancelled', async () => {

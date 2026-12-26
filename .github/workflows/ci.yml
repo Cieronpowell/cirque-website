@@ -46,7 +46,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:unit
+      - run: pnpm test:unit --coverage --reporter=default --reporter=github-actions --reporter=blob --outputFile.blob=.vitest-reports/unit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-unit
+          path: .vitest-reports/unit.json
+          include-hidden-files: true
+          retention-days: 7
 
   integration:
     name: Integration tests (D1)
@@ -71,7 +78,14 @@ jobs:
         run: |
           pnpm generate:types
           git diff --exit-code src/payload-types.ts cloudflare-env.d.ts || { echo "::error::Run 'pnpm generate:types' and commit the result."; exit 1; }
-      - run: pnpm test:int
+      - run: pnpm test:int --coverage --reporter=default --reporter=github-actions --reporter=blob --outputFile.blob=.vitest-reports/int.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-int
+          path: .vitest-reports/int.json
+          include-hidden-files: true
+          retention-days: 7
 
   e2e:
     name: End-to-end tests (Workers runtime)
@@ -104,3 +118,40 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-e2e
+          path: e2e-results.json
+          retention-days: 7
+
+  # Puts the test counts and coverage on the run's page. Reports only: it never fails a run.
+  summary:
+    name: Test summary
+    needs: [unit, integration, e2e]
+    if: always()
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: .results
+          merge-multiple: true
+      - name: Add up the unit and integration tests and their coverage
+        run: |
+          mkdir -p .vitest-reports
+          mv .results/unit.json .results/int.json .vitest-reports/ || echo "::warning::A test job left no results, so the summary is incomplete."
+          # Also exits with an error when a test failed, which its own job already shows.
+          pnpm exec vitest run --merge-reports --coverage --reporter=json --outputFile=vitest-results.json || true
+          if [ ! -s vitest-results.json ] || [ ! -s coverage/coverage-summary.json ]; then
+            echo "::warning::Could not add up the test results or coverage. See this step's log."
+          fi
+      - run: node scripts/ci/testSummary.mjs vitest-results.json coverage/coverage-summary.json .results/e2e-results.json >> "$GITHUB_STEP_SUMMARY"
