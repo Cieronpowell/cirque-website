@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import config from '@/payload.config'
 import type { Event, Merch, TicketTier } from '@/payload-types'
 import { applyMerchPayment, findMerchOrderByToken, refundMerchOrder, startMerchCheckout } from '@/lib/merch/service'
+import { shopProducts } from '@/lib/merch/stock'
 import { completeOrder, findOrderByToken, orderTickets, payOrder, refundOrder, startCheckout, type TicketingDeps } from '@/lib/ticketing/service'
 import type { SquareClient } from '@/lib/ticketing/square'
 import { squareTotals } from '../helpers/squareTotals'
@@ -119,6 +120,7 @@ describe('money checks with Square', () => {
     expect(await buyMerch(d)).toMatchObject({ ok: false, error: expect.stringContaining("couldn't reach the payment system") })
     const held = await payload.count({ collection: 'tickets', where: { and: [{ tier: { equals: tier.id } }, { status: { equals: 'held' } }] } })
     expect(held.totalDocs).toBe(0)
+    expect((await shopProducts(payload, [tee]))[0].sizes).toEqual([{ size: 'M', left: 20 }])
   })
 
   it('limits how much one order can hold', async () => {

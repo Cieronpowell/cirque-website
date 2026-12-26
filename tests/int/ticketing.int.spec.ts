@@ -539,6 +539,15 @@ describe('ticketing', () => {
       expect(await checkInTicket(payload, { code: t.code, eventId: 999999, user: staff })).toMatchObject({ result: 'invalid' })
     })
 
+    it('lets one ticket in once when two phones scan it together', async () => {
+      const order = await pendingOrder()
+      await completeOrder(deps(), order.id, { paymentId: 'P' })
+      const [t] = await orderTickets(payload, order.id)
+      const scan = () => checkInTicket(payload, { code: t.code, eventId: event.id, user: staff })
+      const results = await Promise.all([scan(), scan(), scan()])
+      expect(results.map((r) => r.result).sort()).toEqual(['already', 'already', 'ok'])
+    })
+
     it('does not let unpaid held tickets in', async () => {
       const order = await pendingOrder()
       const { docs } = await payload.find({ collection: 'tickets', where: { order: { equals: order.id } } })
