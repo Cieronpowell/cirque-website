@@ -40,6 +40,12 @@ createServer(async (req, res) => {
     const answer = square.refundPayment(body)
     return send(answer.status, answer.body)
   }
-  const answer = square.handle({ method: req.method!, path: url.pathname, authorization: req.headers.authorization, body })
-  send(answer.status, answer.body)
+  try {
+    const answer = square.handle({ method: req.method!, path: url.pathname, authorization: req.headers.authorization, body })
+    send(answer.status, answer.body)
+  } catch (err) {
+    // Fail this one request, not every test after it.
+    console.error(err)
+    send(500, { errors: [{ code: 'INTERNAL_SERVER_ERROR', detail: String(err) }] })
+  }
 }).listen(STAND_IN_PORT, () => console.log(`Stand-in Square on port ${STAND_IN_PORT}`))
