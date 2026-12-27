@@ -81,7 +81,7 @@ test.describe('One ticket left', () => {
 
   test('a payment that reaches us after the ticket was sold to someone else is refunded, with an apology', async ({ browser }) => {
     const slow = await newFan(browser)
-    const email = 'e2e-late@example.com'
+    const email = `e2e-late-${Date.now()}@example.com`
     const { pay, orderNumber } = await holdTickets(slow, { quantity: 1, tier: TIER, email })
     await payWith(pay, cards.late)
     await expect(pay.getByRole('status')).toHaveText('The payment did not go through. Please try again.')

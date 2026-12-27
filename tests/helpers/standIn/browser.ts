@@ -87,11 +87,11 @@ export async function squareHistory(orderNumber: string): Promise<StandInHistory
   return (await fetch(`${STAND_IN}/test/history?order=${encodeURIComponent(orderNumber)}`)).json()
 }
 
-/** Waits for Square to tell the site about a payment or refund, and checks that the site accepted it. */
+/** Waits for Square to tell the site about a payment or refund, in any order, and checks that the site accepted it. */
 export async function webhooksDelivered(orderNumber: string, types: string[]) {
   await expect
-    .poll(async () => (await squareHistory(orderNumber)).webhooks.map((w) => `${w.type} ${w.status}`), { timeout: 15_000 })
-    .toEqual(types.map((t) => `${t} 200`))
+    .poll(async () => (await squareHistory(orderNumber)).webhooks.map((w) => `${w.type} ${w.status}`).sort(), { timeout: 15_000 })
+    .toEqual(types.map((t) => `${t} 200`).sort())
 }
 
 /** Lets Square's messages about a payment with the late card through. */

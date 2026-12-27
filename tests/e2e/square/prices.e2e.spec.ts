@@ -19,7 +19,7 @@ test.describe.serial('Promo codes and GST', () => {
   test.beforeEach(({ page }) => visitor(page))
 
   test('GST is charged on tickets and the booking fee', async ({ page }) => {
-    const email = 'e2e-gst@example.com'
+    const email = `e2e-gst-${Date.now()}@example.com`
     const { form, submit, pay } = await pickTickets(page, { quantity: 2, email })
     // 2 × $19.95 + 2 × $1 = $41.90, and 5% of that is $2.095.
     await expect(form.getByTestId('total')).toHaveText('$44.00')
@@ -51,7 +51,7 @@ test.describe.serial('Promo codes and GST', () => {
   })
 
   test('a 100% off code gives free tickets with no card, fee or GST', async ({ page }) => {
-    const email = 'e2e-free@example.com'
+    const email = `e2e-free-${Date.now()}@example.com`
     const { submit } = await pickTickets(page, { quantity: 2, email, promoCode: PROMO_FREE })
     await submit.click()
     await page.waitForURL(/\/tickets\/order\//)
