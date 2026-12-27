@@ -17,7 +17,7 @@ export type PaymentMode = 'production' | 'sandbox' | 'fake' | 'off'
 export function paymentMode(env: Record<string, string | undefined> = process.env): PaymentMode {
   const mode = env.SQUARE_ENVIRONMENT
   if (mode === 'fake') return testingLocally(env) && !env.SQUARE_ACCESS_TOKEN ? 'fake' : 'off'
-  if (env.STAND_IN_URL && (mode !== 'sandbox' || !standInUrl(env))) return 'off'
+  if (env.STAND_IN_URL && !standInUrl(env)) return 'off'
   if ((mode === 'production' || mode === 'sandbox') && env.SQUARE_ACCESS_TOKEN && env.SQUARE_LOCATION_ID && env.SQUARE_APPLICATION_ID)
     return mode
   return 'off'
@@ -32,7 +32,8 @@ function testingLocally(env: Record<string, string | undefined>) {
 
 /** Where the e2e tests' stand-in for Square and Resend is (tests/helpers/standIn), or null on any real site. */
 export function standInUrl(env: Record<string, string | undefined> = process.env): string | null {
-  return env.STAND_IN_URL && testingLocally(env) && LOCAL_URL.test(env.STAND_IN_URL) ? env.STAND_IN_URL : null
+  const allowed = env.SQUARE_ENVIRONMENT === 'sandbox' && testingLocally(env)
+  return allowed && env.STAND_IN_URL && LOCAL_URL.test(env.STAND_IN_URL) ? env.STAND_IN_URL : null
 }
 
 export function squareFromEnv(env: Record<string, string | undefined> = process.env): SquareClient | null {

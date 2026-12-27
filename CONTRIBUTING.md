@@ -48,6 +48,7 @@ A pretend service in a test must answer the way the real one would. For Square, 
 The checkout tests run the site's real Square code against a stand-in Square (`tests/helpers/standIn`): card form,
 payments, refunds, signed webhooks and an outbox for emails. No real Square and no money are involved. `STAND_IN_URL`
 points the site at it, and only works on localhost with `ALLOW_FAKE_PAYMENTS=1`; anywhere else it switches sales off.
+They use ports 3100 (the site) and 4010 (the stand-in). Locally they reuse whatever is already running there, so restart it after a change.
 
 CI runs all of these, plus lint and typecheck, on every PR (`.github/workflows/ci.yml`).
 Integration tests use a local copy of D1. E2E tests build the real Worker and run it in workerd,

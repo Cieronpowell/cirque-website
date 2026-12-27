@@ -44,6 +44,7 @@ describe('the stand-in Square', () => {
     ['on a public site', { SITE_URL: 'https://dev.cirquewhis.com' }],
     ['without pretend payments allowed', { ALLOW_FAKE_PAYMENTS: undefined }],
     ['somewhere else on the internet', { STAND_IN_URL: 'https://localhost.evil.com' }],
+    ['with real Square', { SQUARE_ENVIRONMENT: 'production' }],
     ['with a login hidden in the address', { STAND_IN_URL: 'http://localhost:4010@evil.com' }],
   ])('is refused %s, and sales switch off', (_, change) => {
     const env = { ...ok, ...change }
@@ -52,9 +53,6 @@ describe('the stand-in Square', () => {
     expect(squareFromEnv(env)).toBeNull()
   })
 
-  it('never takes payments for a site using real Square', () => {
-    expect(paymentMode({ ...ok, SQUARE_ENVIRONMENT: 'production' })).toBe('off')
-  })
 })
 
 describe('cardFormConfig', () => {

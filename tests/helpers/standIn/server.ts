@@ -19,8 +19,13 @@ createServer(async (req, res) => {
   const url = new URL(req.url!, 'http://localhost')
   let text = ''
   for await (const chunk of req) text += chunk
-  const body = text ? JSON.parse(text) : undefined
   const send = (status: number, json: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(json))
+  let body
+  try {
+    body = text ? JSON.parse(text) : undefined
+  } catch {
+    return send(400, { errors: [{ code: 'BAD_REQUEST', detail: 'The body is not JSON.' }] })
+  }
 
   if (url.pathname === '/emails' && req.method === 'POST') {
     emails.push(body)
