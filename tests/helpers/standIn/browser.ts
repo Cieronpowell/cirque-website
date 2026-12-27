@@ -1,20 +1,27 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 import { siteEnv, STAND_IN } from './settings'
-import { CARD_DECLINED, CARD_OK, CARD_REPLY_LOST, type StandInHistory } from './square'
+import { CARD_DECLINED, CARD_LATE, CARD_OK, CARD_REPLY_LOST, type StandInHistory } from './square'
 
 export const cards = {
   ok: '4111 1111 1111 1111',
   declined: '4000 0000 0000 0002',
   /** Charged, but the site never gets the answer. */
   replyLost: '4000 0000 0000 0341',
+  /** The same, and Square's messages about it wait for releaseMessages. */
+  late: '4000 0000 0000 0259',
 }
 
 const TOKENS = {
   [cards.ok]: CARD_OK,
   [cards.declined]: CARD_DECLINED,
   [cards.replyLost]: CARD_REPLY_LOST,
+  [cards.late]: CARD_LATE,
 }
+
+/** The messages Square sends the site after a payment, and after a refund. */
+export const PAID = ['payment.created', 'payment.updated']
+export const REFUNDED = ['refund.created', 'refund.updated']
 
 /** Runs in the page in place of Square's square.js: the same calls, with plain fields. */
 function squareJs({ appId, locationId, tokens }: { appId: string; locationId: string; tokens: Record<string, string> }) {
@@ -84,6 +91,11 @@ export async function webhooksDelivered(orderNumber: string, types: string[]) {
   await expect
     .poll(async () => (await squareHistory(orderNumber)).webhooks.map((w) => `${w.type} ${w.status}`), { timeout: 15_000 })
     .toEqual(types.map((t) => `${t} 200`))
+}
+
+/** Lets Square's messages about a payment with the late card through. */
+export async function releaseMessages(orderNumber: string) {
+  expect((await fetch(`${STAND_IN}/test/release?order=${encodeURIComponent(orderNumber)}`)).status).toBe(200)
 }
 
 /** Refunds a payment in Square's own dashboard, not on the site. */

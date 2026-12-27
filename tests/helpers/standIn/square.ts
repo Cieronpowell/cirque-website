@@ -55,6 +55,8 @@ export const CARD_OK = 'cnon:card-nonce-ok'
 export const CARD_DECLINED = 'cnon:card-nonce-declined'
 /** The card is charged, but the site never hears back: the connection drops on the way. */
 export const CARD_REPLY_LOST = 'cnon:stand-in-reply-lost'
+/** The same, and Square's messages about it are held up until the test calls release. */
+export const CARD_LATE = 'cnon:stand-in-late'
 
 const cad = (amount: number): Money => ({ amount, currency: 'CAD' })
 const newId = (prefix: string) => `${prefix}_${randomBytes(8).toString('hex')}`
@@ -100,11 +102,21 @@ export function createStandInSquare(settings: StandInSettings) {
     webhooks.push({ type, id, status })
   }
 
+  /** Messages held up on the way, by the site's order number. */
+  const heldUp = new Map<string, () => void>()
+
   /** Square tells the site twice about most things, so this does too. */
   function report(types: string[], id: string, object: () => unknown) {
     setTimeout(async () => {
       for (const type of types) await deliver(type, id, object())
     }, settings.webhookDelayMs ?? 300)
+  }
+
+  function release(orderNumber: string) {
+    const send = heldUp.get(orderNumber)
+    heldUp.delete(orderNumber)
+    send?.()
+    return Boolean(send)
   }
 
   function createOrder(order: OrderBody) {
@@ -125,7 +137,8 @@ export function createStandInSquare(settings: StandInSettings) {
     if (input.amount_money.currency !== 'CAD' || input.amount_money.amount !== order.total_money.amount)
       return error(400, 'BAD_REQUEST', 'The payment does not match the order total.')
     if (input.source_id.startsWith(CARD_DECLINED)) return error(402, 'GENERIC_DECLINE', "Authorization error: 'GENERIC_DECLINE'")
-    const lost = input.source_id.startsWith(CARD_REPLY_LOST)
+    const late = input.source_id.startsWith(CARD_LATE)
+    const lost = late || input.source_id.startsWith(CARD_REPLY_LOST)
     if (!lost && !input.source_id.startsWith(CARD_OK)) return error(404, 'NOT_FOUND', 'Card nonce not found.')
 
     const payment: StandInPayment = {
@@ -142,7 +155,9 @@ export function createStandInSquare(settings: StandInSettings) {
     const answer = { ...payment }
     // 2.9% + 30 cents, known only once the payment settles.
     payment.processing_fee = [{ amount_money: cad(Math.round(payment.amount_money.amount * 0.029) + 30) }]
-    report(['payment.created', 'payment.updated'], payment.id, () => ({ payment }))
+    const tell = () => report(['payment.created', 'payment.updated'], payment.id, () => ({ payment }))
+    if (late) heldUp.set(order.reference_id ?? '', tell)
+    else tell()
     return lost ? error(504, 'GATEWAY_TIMEOUT', 'The reply was lost.') : { status: 200, body: { payment: answer } }
   }
 
@@ -191,7 +206,7 @@ export function createStandInSquare(settings: StandInSettings) {
     return { orders: mine, payments: paid, refunds: back, webhooks: webhooks.filter((w) => ids.includes(w.id)) }
   }
 
-  return { handle, history, refundPayment }
+  return { handle, history, refundPayment, release }
 }
 
 export type StandInHistory = ReturnType<ReturnType<typeof createStandInSquare>['history']>

@@ -1,43 +1,15 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { login } from '../../helpers/login'
+import { holdTickets, refundInAdmin } from '../../helpers/journeys'
 import { findOrder } from '../../helpers/orders'
 import { cleanupMerch, MERCH_EVENT, MERCH_FAN, MERCH_TEE, seedMerch } from '../../helpers/seedMerch'
-import { cleanupTickets, seedTicketedEvent, TICKET_EVENT_SLUG } from '../../helpers/seedTickets'
-import { cleanupTestUser, seedTestUser, testUser } from '../../helpers/seedUser'
-import { cards, payWith, refundInSquare, squareHistory, visitor, webhooksDelivered } from '../../helpers/standIn/browser'
-
-const PAID = ['payment.created', 'payment.updated']
-const REFUNDED = ['refund.created', 'refund.updated']
+import { cleanupTickets, seedTicketedEvent } from '../../helpers/seedTickets'
+import { cleanupTestUser, seedTestUser } from '../../helpers/seedUser'
+import { cards, PAID, payWith, refundInSquare, REFUNDED, squareHistory, visitor, webhooksDelivered } from '../../helpers/standIn/browser'
 
 test.beforeAll(() => seedTestUser())
 test.afterAll(() => cleanupTestUser())
 test.beforeEach(({ page }) => visitor(page))
-
-/** Picks early bird tickets on the event page and carries on to the card form. */
-async function holdTickets(page: Page, quantity: number, email: string) {
-  await page.goto(`/events/${TICKET_EVENT_SLUG}`)
-  const form = page.getByRole('form', { name: 'Buy tickets' })
-  await form.getByLabel('How many Early bird tickets').selectOption(String(quantity))
-  await form.getByLabel('Name').fill('E2E Square Fan')
-  await form.getByLabel(/^Email/).fill(email)
-  await form.getByRole('checkbox').check()
-  await form.getByRole('button', { name: /continue to payment/i }).click()
-  const pay = page.getByRole('region', { name: 'Pay for tickets' })
-  const orderNumber = (await pay.getByText(/^Order /).textContent())!.replace('Order ', '')
-  return { pay, orderNumber }
-}
-
-async function refundInAdmin(page: Page, collection: 'orders' | 'merch-orders', id: number, reason: string) {
-  await login({ page, user: testUser })
-  await page.goto(`/admin/collections/${collection}/${id}`)
-  await page.getByRole('button', { name: 'Refund order' }).click()
-  await page.getByLabel('Refund reason').fill(reason)
-  const reloaded = page.waitForEvent('load')
-  await page.getByRole('button', { name: 'Confirm full refund' }).click()
-  await reloaded
-  await expect(page.getByRole('button', { name: 'Refund order' })).toHaveCount(0)
-}
 
 test.describe.serial('Tickets, paid through Square', () => {
   test.beforeAll(seedTicketedEvent)
@@ -46,7 +18,7 @@ test.describe.serial('Tickets, paid through Square', () => {
   let first = ''
 
   test('a fan corrects their card, is declined, then pays, and Square confirms it', async ({ page }) => {
-    const { pay, orderNumber } = await holdTickets(page, 2, 'e2e-square-1@example.com')
+    const { pay, orderNumber } = await holdTickets(page, { quantity: 2, email: 'e2e-square-1@example.com' })
     first = orderNumber
     await expect(pay.getByTestId('pay-total')).toHaveText('$42.00')
 
@@ -82,7 +54,7 @@ test.describe.serial('Tickets, paid through Square', () => {
   })
 
   test('if the connection drops while paying, the fan still gets tickets and is charged once', async ({ page }) => {
-    const { pay, orderNumber } = await holdTickets(page, 1, 'e2e-square-2@example.com')
+    const { pay, orderNumber } = await holdTickets(page, { quantity: 1, email: 'e2e-square-2@example.com' })
     await payWith(pay, cards.replyLost)
     await expect(pay.getByRole('status')).toHaveText('The payment did not go through. Please try again.')
     // Square did take the money, and tells the site so.
@@ -94,7 +66,7 @@ test.describe.serial('Tickets, paid through Square', () => {
   })
 
   test("a refund made in Square's own dashboard reaches the site", async ({ page }) => {
-    const { pay, orderNumber } = await holdTickets(page, 2, 'e2e-square-3@example.com')
+    const { pay, orderNumber } = await holdTickets(page, { quantity: 2, email: 'e2e-square-3@example.com' })
     await payWith(pay, cards.ok)
     await page.waitForURL(/\/tickets\/order\//)
     await expect(page.getByTestId('ticket')).toHaveCount(2)
@@ -117,7 +89,7 @@ test.describe.serial('Tickets, paid through Square', () => {
   })
 
   test('a payment message that is not from Square is refused', async ({ page, request }) => {
-    const { orderNumber } = await holdTickets(page, 1, 'e2e-square-4@example.com')
+    const { orderNumber } = await holdTickets(page, { quantity: 1, email: 'e2e-square-4@example.com' })
     const [order] = (await squareHistory(orderNumber)).orders
     const payment = { id: 'forged', status: 'COMPLETED', order_id: order.id, amount_money: order.total_money }
     const res = await request.post('/api/square/webhook', {

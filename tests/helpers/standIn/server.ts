@@ -29,6 +29,7 @@ createServer(async (req, res) => {
   if (url.pathname === '/test/ready') return send(200, { ok: true })
   if (url.pathname === '/test/emails') return send(200, emails.filter((e) => e.to === url.searchParams.get('to')))
   if (url.pathname === '/test/history') return send(200, square.history(url.searchParams.get('order') ?? ''))
+  if (url.pathname === '/test/release') return send(square.release(url.searchParams.get('order') ?? '') ? 200 : 404, {})
   // Someone at the Cirque refunding a payment in Square's own dashboard.
   if (url.pathname === '/test/dashboard-refund') {
     const answer = square.refundPayment(body)
