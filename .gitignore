@@ -46,6 +46,7 @@ next-env.d.ts
 node_modules/
 /test-results/
 /playwright-report/
+/playwright-report-square/
 /blob-report/
 /playwright/.cache/
 
@@ -62,4 +63,5 @@ node_modules/
 # CI test results
 /.vitest-reports
 /e2e-results.json
+/e2e-square-results.json
 /vitest-results.json

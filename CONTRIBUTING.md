@@ -35,6 +35,7 @@ Every new feature or change ships with tests:
 | Unit | `tests/unit/**/*.test.ts(x)` | `pnpm test:unit` | Pure functions and components |
 | Integration | `tests/int/**/*.int.spec.ts` | `pnpm test:int` | Payload collections, access rules, hooks |
 | End-to-end | `tests/e2e/**/*.e2e.spec.ts` | `pnpm test:e2e` | Anything a visitor or editor can see or click |
+| Checkout | `tests/e2e/square/**/*.e2e.spec.ts` | `pnpm test:e2e:square` | Buying, paying and refunding, start to finish |
 
 Every CI run's page on GitHub (Actions → pick a run) shows how many tests ran, how much of the code they
 reach, and any that only passed on a retry. `pnpm test:coverage` runs the unit and integration tests and shows which lines they reach (open
@@ -44,7 +45,11 @@ when a check matters (money, tickets, who can see what), break it on purpose and
 A pretend service in a test must answer the way the real one would. For Square, use
 `tests/helpers/squareTotals.ts`, which adds up the order the way Square does.
 
-CI runs all three, plus lint and typecheck, on every PR (`.github/workflows/ci.yml`).
+The checkout tests run the site's real Square code against a stand-in Square (`tests/helpers/standIn`): card form,
+payments, refunds, signed webhooks and an outbox for emails. No real Square and no money are involved. `STAND_IN_URL`
+points the site at it, and only works on localhost with `ALLOW_FAKE_PAYMENTS=1`; anywhere else it switches sales off.
+
+CI runs all of these, plus lint and typecheck, on every PR (`.github/workflows/ci.yml`).
 Integration tests use a local copy of D1. E2E tests build the real Worker and run it in workerd,
 Cloudflare's runtime, so they test what gets deployed.
 
