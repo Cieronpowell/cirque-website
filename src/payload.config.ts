@@ -28,6 +28,8 @@ import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
 import { shrinkPhotos } from './lib/images/plugin'
+import { testOutbox } from './lib/testOutbox'
+import { standInUrl } from './lib/ticketing/env'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -54,6 +56,7 @@ const isCLI = process.argv.some((value) => {
 const isProduction = process.env.NODE_ENV === 'production'
 // `next build` also loads this config while collecting page data, outside any Worker.
 const isNextBuild = process.env.NEXT_PHASE === 'phase-production-build'
+const standIn = standInUrl()
 
 const cloudflare =
   isCLI || isNextBuild || !isProduction
@@ -102,13 +105,16 @@ export default buildConfig({
   globals: [SiteSettings, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
   endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
-  email: process.env.RESEND_API_KEY
-    ? resendAdapter({
-        apiKey: process.env.RESEND_API_KEY,
-        defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhis.com',
-        defaultFromName: 'The Cirque',
-      })
-    : undefined,
+  // The e2e tests collect them instead, to read them.
+  email: standIn
+    ? testOutbox(standIn)
+    : process.env.RESEND_API_KEY
+      ? resendAdapter({
+          apiKey: process.env.RESEND_API_KEY,
+          defaultFromAddress: process.env.EMAIL_FROM || 'tickets@cirquewhis.com',
+          defaultFromName: 'The Cirque',
+        })
+      : undefined,
   custom: {
     // Alerts go out through Cloudflare, so they still arrive when Resend is what broke (src/lib/alerts).
     alertMailer: cloudflare.env.ALERT_EMAIL,

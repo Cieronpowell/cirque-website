@@ -10,16 +10,29 @@ export type PaymentMode = 'production' | 'sandbox' | 'fake' | 'off'
  *   Needs ALLOW_FAKE_PAYMENTS=1 and a localhost SITE_URL, and is refused when a Square access
  *   token is set, so a misconfigured deploy can't hand out free tickets.
  * - anything else: online sales are off and the buy form says so.
+ *
+ * STAND_IN_URL points sandbox mode at the stand-in Square the e2e tests run. Set anywhere it isn't
+ * allowed, it switches sales off rather than sending payments to the wrong place.
  */
 export function paymentMode(env: Record<string, string | undefined> = process.env): PaymentMode {
   const mode = env.SQUARE_ENVIRONMENT
-  if (mode === 'fake') {
-    const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(siteUrl(env))
-    return env.ALLOW_FAKE_PAYMENTS === '1' && local && !env.SQUARE_ACCESS_TOKEN ? 'fake' : 'off'
-  }
+  if (mode === 'fake') return testingLocally(env) && !env.SQUARE_ACCESS_TOKEN ? 'fake' : 'off'
+  if (env.STAND_IN_URL && (mode !== 'sandbox' || !standInUrl(env))) return 'off'
   if ((mode === 'production' || mode === 'sandbox') && env.SQUARE_ACCESS_TOKEN && env.SQUARE_LOCATION_ID && env.SQUARE_APPLICATION_ID)
     return mode
   return 'off'
+}
+
+const LOCAL_URL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+
+/** Pretend payments need both a deliberate setting and a site that only this computer can open. */
+function testingLocally(env: Record<string, string | undefined>) {
+  return env.ALLOW_FAKE_PAYMENTS === '1' && LOCAL_URL.test(siteUrl(env))
+}
+
+/** Where the e2e tests' stand-in for Square and Resend is (tests/helpers/standIn), or null on any real site. */
+export function standInUrl(env: Record<string, string | undefined> = process.env): string | null {
+  return env.STAND_IN_URL && testingLocally(env) && LOCAL_URL.test(env.STAND_IN_URL) ? env.STAND_IN_URL : null
 }
 
 export function squareFromEnv(env: Record<string, string | undefined> = process.env): SquareClient | null {
@@ -29,6 +42,7 @@ export function squareFromEnv(env: Record<string, string | undefined> = process.
     accessToken: env.SQUARE_ACCESS_TOKEN!,
     locationId: env.SQUARE_LOCATION_ID!,
     environment: mode,
+    url: standInUrl(env) ?? undefined,
   })
 }
 
