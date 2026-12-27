@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 import base from './playwright.config'
 import { SITE, siteEnv, SITE_PORT, STAND_IN } from './tests/helpers/standIn/settings'
@@ -18,6 +18,8 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report-square' }], ['json', { outputFile: 'e2e-square-results.json' }]]
     : 'list',
   use: { ...base.use, baseURL: SITE },
+  // Most fans buy on an iPhone, so the same journeys run in Safari's engine too.
+  projects: [...base.projects!, { name: 'webkit', use: { ...devices['iPhone 15'] } }],
   webServer: [
     { command: 'pnpm exec tsx tests/helpers/standIn/server.ts', url: `${STAND_IN}/test/ready`, reuseExistingServer: !process.env.CI },
     {
