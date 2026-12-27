@@ -23,35 +23,35 @@ const TOKENS = {
 export const PAID = ['payment.created', 'payment.updated']
 export const REFUNDED = ['refund.created', 'refund.updated']
 
-/** Runs in the page in place of Square's square.js: the same calls, with plain fields. */
+/** Runs in the page in place of Square's square.js: the same calls, and a frame with the same fields. */
 function squareJs({ appId, locationId, tokens }: { appId: string; locationId: string; tokens: Record<string, string> }) {
   const payments = (app: string, location: string) => {
     if (app !== appId || location !== locationId) throw new Error('Wrong Square application or location')
     return {
       async card() {
-        let box: HTMLElement | null = null
-        const value = (label: string) => box!.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!.value.trim()
+        // Square's fields are in a frame, with these ids.
+        const frame = document.createElement('iframe')
+        const value = (id: string) => frame.contentDocument!.querySelector<HTMLInputElement>(`#${id}`)!.value.trim()
         return {
           async attach(selector: string) {
-            box = document.querySelector<HTMLElement>(selector)!
-            for (const label of ['Card number', 'MM/YY', 'CVV']) {
-              const input = document.createElement('input')
-              input.setAttribute('aria-label', label)
-              box.appendChild(input)
-            }
+            const loaded = new Promise((resolve) => frame.addEventListener('load', resolve))
+            frame.title = 'Secure Credit Card Form'
+            frame.srcdoc = '<input id="cardNumber"><input id="expirationDate"><input id="cvv">'
+            document.querySelector(selector)!.appendChild(frame)
+            await loaded
           },
           async tokenize(details: Record<string, unknown>) {
             // Square refuses to check a card without knowing what it's for.
             if (!/^\d+\.\d\d$/.test(String(details.amount)) || details.currencyCode !== 'CAD' || details.intent !== 'CHARGE' || !details.billingContact)
               throw new Error('Bad verification details')
-            const token = tokens[value('Card number')]
+            const token = tokens[value('cardNumber')]
             if (!token) return { status: 'Invalid', errors: [{ message: 'Credit card number is not valid' }] }
-            if (value('MM/YY') === '') return { status: 'Invalid', errors: [{ message: 'Expiration date is not valid' }] }
-            if (!/^\d{3}$/.test(value('CVV'))) return { status: 'Invalid', errors: [{ message: 'CVV is not valid' }] }
+            if (value('expirationDate') === '') return { status: 'Invalid', errors: [{ message: 'Expiration date is not valid' }] }
+            if (!/^\d{3}$/.test(value('cvv'))) return { status: 'Invalid', errors: [{ message: 'CVV is not valid' }] }
             return { status: 'OK', token: `${token}-${Math.random().toString(36).slice(2)}` }
           },
           async destroy() {
-            box?.replaceChildren()
+            frame.remove()
             return true
           },
         }
@@ -75,9 +75,10 @@ export async function visitor(page: Page) {
 
 /** Fills in the card form and presses Pay. */
 export async function payWith(form: Locator, card: string) {
-  await form.getByLabel('Card number').fill(card)
-  await form.getByLabel('MM/YY').fill('12/39')
-  await form.getByLabel('CVV').fill('111')
+  const fields = form.frameLocator('#square-card iframe')
+  await fields.locator('#cardNumber').fill(card)
+  await fields.locator('#expirationDate').fill('12/39')
+  await fields.locator('#cvv').fill('111')
   await form.getByRole('button', { name: /^Pay \$/ }).click()
 }
 
