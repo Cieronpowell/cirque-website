@@ -1,0 +1,72 @@
+name: Nightly test purchase
+
+# Buys a ticket on the dev site with Square's test card, then refunds it (docs/live-checks.md).
+# No real money: dev uses Square's sandbox. Never touches production.
+on:
+  schedule:
+    # 4:17 or 5:17 AM in Whistler, after the nightly package updates.
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+concurrency:
+  # Shares the dev deploy queue, so it never runs in the middle of a deploy.
+  group: deploy-develop
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  purchase:
+    name: Buy and refund a ticket on dev
+    if: github.ref_name == 'develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID_DEV }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check setup
+        if: env.CF_ACCESS_CLIENT_ID == ''
+        run: echo "::warning::Skipped. Add the CF_ACCESS_CLIENT_ID_DEV and CF_ACCESS_CLIENT_SECRET_DEV secrets first. See docs/live-checks.md."
+      - uses: actions/checkout@v7
+        if: env.CF_ACCESS_CLIENT_ID != ''
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.CF_ACCESS_CLIENT_ID != ''
+      - uses: actions/setup-node@v7
+        if: env.CF_ACCESS_CLIENT_ID != ''
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        if: env.CF_ACCESS_CLIENT_ID != ''
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - name: Get the test event ready
+        if: env.CF_ACCESS_CLIENT_ID != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET_DEV }}
+          CLOUDFLARE_ENV: dev
+          # Makes the Payload CLI use the real dev database instead of a local copy.
+          NODE_ENV: production
+        run: |
+          scripts/ci/annotate.sh "Find dev database" node scripts/cloudflare/prepare.mjs
+          scripts/ci/annotate.sh "Test event" pnpm seed:nightly
+      - name: Buy a ticket and refund it
+        if: env.CF_ACCESS_CLIENT_ID != ''
+        env:
+          LIVE_URL: https://dev.cirquewhis.com
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET_DEV }}
+          SQUARE_ACCESS_TOKEN: ${{ secrets.SQUARE_ACCESS_TOKEN_DEV }}
+        run: pnpm test:live purchase
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: nightly-screenshots
+          # Pictures only: other files can hold the Cloudflare Access key.
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14

@@ -58,6 +58,8 @@ E2E tests wipe the logins in the database they use, so they refuse to run unless
 `CLOUDFLARE_ENV=test` is set. To run them on your machine, follow the steps of the `e2e` job in
 `ci.yml` with the same environment variables.
 
+Two more checks run on the real sites, after each deploy and every night: see [docs/live-checks.md](docs/live-checks.md).
+
 If you change a collection or field, add a migration with `pnpm payload migrate:create <name>`,
 run `pnpm generate:types`, and commit both. CI fails if either is missing.
 
