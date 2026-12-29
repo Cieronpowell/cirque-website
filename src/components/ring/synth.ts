@@ -31,7 +31,10 @@ export class Synth {
     glue.ratio.value = 4
     glue.attack.value = 0.004
     glue.release.value = 0.16
-    glue.connect(this.out)
+    // A soft ceiling, so loud moments round off instead of crackling.
+    const ceiling = ctx.createWaveShaper()
+    ceiling.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6))
+    glue.connect(ceiling).connect(this.out)
     // Two low-pass filters in a row: the wall between the street and the room.
     this.wall = [0.6, 0.9].map((q) => {
       const f = ctx.createBiquadFilter()
@@ -136,9 +139,9 @@ export class Synth {
       case 'kick': {
         const hard = score.style === 'hard' || score.style === 'techno'
         const decay = hard ? 0.34 : 0.26
-        const o = this.osc('sine', hard ? 210 : 165, at, at + decay + 0.05, this.env(this.drums, at, 1, 0.002, decay))
+        const o = this.osc('sine', hard ? 210 : 165, at, at + decay + 0.05, this.env(this.drums, at, 0.72, 0.002, decay))
         o.frequency.exponentialRampToValueAtTime(48, at + (hard ? 0.09 : 0.07))
-        this.hiss(at, 0.02, 'highpass', 2500, 0.7, this.env(this.drums, at, 0.16, 0.001, 0.014))
+        this.hiss(at, 0.02, 'highpass', 2500, 0.7, this.env(this.drums, at, 0.3, 0.001, 0.014))
         // Everything tuneful ducks under the kick, which is what makes it pump.
         this.tune.gain.setTargetAtTime(0.22, at, 0.006)
         this.tune.gain.setTargetAtTime(0.8, at + 0.07, 0.07)
@@ -146,7 +149,7 @@ export class Synth {
       }
       case 'snare': {
         const dnb = score.style === 'dnb'
-        const e = this.env(this.drums, at, dnb ? 0.62 : 0.42, 0.001, dnb ? 0.2 : 0.15)
+        const e = this.env(this.drums, at, dnb ? 0.95 : 0.8, 0.001, dnb ? 0.2 : 0.15)
         e.connect(this.send)
         this.hiss(at, 0.26, 'bandpass', dnb ? 2200 : 1600, 0.7, e)
         if (dnb) this.osc('triangle', 195, at, at + 0.13, this.env(this.drums, at, 0.45, 0.001, 0.11))
@@ -154,10 +157,10 @@ export class Synth {
         break
       }
       case 'hat':
-        this.hiss(at, 0.06, 'highpass', 8800, 0.8, this.env(this.drums, at, 0.13, 0.001, 0.035))
+        this.hiss(at, 0.06, 'highpass', 8800, 0.8, this.env(this.drums, at, 0.34, 0.001, 0.04))
         break
       case 'open':
-        this.hiss(at, 0.25, 'highpass', 7600, 0.8, this.env(this.drums, at, 0.17, 0.002, 0.16))
+        this.hiss(at, 0.25, 'highpass', 7600, 0.8, this.env(this.drums, at, 0.4, 0.002, 0.14))
         break
       case 'crash': {
         const e = this.env(this.drums, at, 0.3, 0.002, 1.6)
@@ -174,7 +177,7 @@ export class Synth {
         f.Q.value = 5
         f.frequency.setValueAtTime(3400, at)
         f.frequency.exponentialRampToValueAtTime(500, at + hit.length * 1.4)
-        const e = this.env(this.tune, at, 0.13, 0.004, hit.length * 1.5)
+        const e = this.env(this.tune, at, 0.3, 0.004, hit.length * 1.5)
         e.connect(this.echo)
         f.connect(e)
         // A minor chord, played as one stab.
@@ -195,11 +198,11 @@ export class Synth {
 
   private bass(kind: Bass, note: number, at: number, length: number) {
     const end = at + length
-    const sub = this.env(this.tune, at, kind === 'rolling' ? 0.5 : 0.62, 0.006, length)
+    const sub = this.env(this.tune, at, kind === 'rolling' ? 0.36 : 0.46, 0.006, length)
     this.osc('sine', hz(note), at, end + 0.02, sub)
     const f = this.ctx.createBiquadFilter()
     f.type = 'lowpass'
-    const body = this.env(this.tune, at, kind === 'reese' ? 0.3 : 0.24, 0.006, length)
+    const body = this.env(this.tune, at, kind === 'reese' ? 0.5 : 0.42, 0.006, length)
     f.connect(body)
     if (kind === 'wobble') {
       f.Q.value = 9

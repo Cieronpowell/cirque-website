@@ -18,7 +18,7 @@ export function YourShape({ children }: { children: ReactNode }) {
     if (input.name !== 'email') return
     const value = input.value.trim().toLowerCase()
     setEmail(value)
-    borrowPlate(value ? figureFor(value) : null)
+    borrowPlate(value ? { figure: figureFor(value) } : null)
     if (value) conductor.key(value.slice(-1))
   }
   const save = async () => {

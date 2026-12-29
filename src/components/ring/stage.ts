@@ -257,8 +257,9 @@ export class Stage {
     this.shake(dt, beat.now, shake, kicked ? 0.35 + 0.65 * beat.open : 0)
     this.draw(beat, bass, true)
 
-    // Phones that can't keep up get less sand, not fewer frames.
-    this.slow = this.slow * 0.96 + (dt > 0.024 ? 0.04 : 0)
+    // Phones that can't keep up get less sand, not fewer frames. 30 a second is fine: it's what an
+    // iPhone in Low Power Mode allows, however fast the phone.
+    this.slow = this.slow * 0.96 + (dt > 0.04 ? 0.04 : 0)
     if (this.slow > 0.6 && this.drawn > this.count * 0.35) {
       this.drawn = Math.floor(this.drawn * 0.75)
       this.slow = 0

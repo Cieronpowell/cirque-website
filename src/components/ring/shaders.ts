@@ -53,10 +53,10 @@ void main() {
     vec3 w = plate(p);
     vec2 pull = -w.x * w.yz;
     float len = length(pull);
-    v += pull / max(len, 0.0001) * min(len * 1.1, 5.0) * uDt;
-    v *= exp(-6.0 * uDt);
+    v += pull / max(len, 0.0001) * min(len * 1.7, 7.0) * uDt;
+    v *= exp(-7.0 * uDt);
     // The plate throws sand hardest where it moves most, and hardly at all on the still lines.
-    v += dir * abs(w.x) * m * (uShake * 7.0 * uDt + uKick * 0.85);
+    v += dir * abs(w.x) * m * (uShake * 7.0 * uDt + uKick * 0.62);
     // Grains pile up on each other, so a line is a ridge and not a thread.
     v += dir * m * (0.55 + aRand.y) * 1.9 * uDt * uPile;
     if (r > 1.0) v -= out2 * (r - 1.0) * 60.0 * uDt;
@@ -167,7 +167,7 @@ precision highp float;
 in vec2 vUv;
 out vec4 o;
 uniform vec2 uView, uCentre;
-uniform float uRadius, uTime, uOpen, uPulse, uSweep, uHouse;
+uniform float uRadius, uTime, uOpen, uPulse, uSweep, uHouse, uDim;
 uniform vec3 uLight;
 float rnd(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
@@ -194,6 +194,7 @@ void main() {
   vec3 ink = vec3(0.045, 0.030, 0.031);
   vec3 dark = ink + uLight * (glow * (0.10 + 0.26 * uOpen * uOpen + 0.06 * uPulse) * (0.55 + 0.75 * smoke));
   dark += uLight * beams * (0.35 + 0.65 * smoke) * (0.12 + 0.62 * uOpen * uOpen) * (0.8 + 0.2 * uPulse);
+  dark = mix(ink, dark, 0.35 + 0.65 * uDim);
   vec3 paper = vec3(0.80, 0.735, 0.61) - 0.10 * smoothstep(0.3, 1.3, length(vUv - 0.5) * 1.6) + (smoke - 0.5) * 0.045;
   vec3 col = mix(dark, paper, uHouse) + (rnd(px + fract(uTime)) - 0.5) / 128.0;
   o = vec4(col, 1.0);

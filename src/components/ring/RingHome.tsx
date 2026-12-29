@@ -22,6 +22,9 @@ function shortDate(iso: string) {
   return `${month[0]}${month.slice(1).toLowerCase()} ${Number(day)}`
 }
 
+/** The name on two lines, as it is spelled in sand. */
+const NAME_IN_SAND = 'The Cirque'.replace(' ', '|')
+
 /** The house sound, for when nothing is announced and for the parts of the page about the Cirque itself. */
 const HOUSE: Night = {
   id: 'the-cirque',
@@ -44,7 +47,7 @@ export async function RingHome() {
   return (
     <>
       <Scene
-        spec={{ night: { ...opening, id: `door:${opening.id}` }, text: 'The|Cirque' }}
+        spec={{ night: { ...opening, id: `door:${opening.id}` }, text: NAME_IN_SAND }}
         className="flex min-h-svh flex-col items-center justify-center gap-5 px-4 pb-24 pt-20 text-center md:gap-7 md:pb-24 md:pt-24"
       >
         <div className="relative">
@@ -75,7 +78,7 @@ export async function RingHome() {
             spec={{ night, text: dateInSand(event.date), tilt: 0.42 }}
             className="flex min-h-[108svh] items-center px-5 py-16 md:px-10"
           >
-            <div className="mx-auto grid w-full max-w-7xl items-center gap-2 md:grid-cols-2 md:gap-10">
+            <div className="mx-auto grid w-full max-w-7xl items-center gap-8 md:grid-cols-2 md:gap-10">
               <Plate className={`mx-auto w-[min(88vw,52svh)] md:w-[min(44vw,78svh)] ${i % 2 ? '' : 'md:order-2'}`} />
               <div data-testid="ring-night" className="relative">
                 <p className="font-bold text-bulb">{formatEventDateTime(event.date)}</p>
@@ -124,7 +127,7 @@ export async function RingHome() {
           <Plate className="mx-auto w-[min(84vw,46svh)] md:order-2 md:w-[min(42vw,74svh)]" />
           <div>
             <h2 className="text-balance font-display text-4xl leading-tight text-cream md:text-6xl">Your email makes a shape</h2>
-            <p className="mt-3 max-w-md text-lg text-cream/90">Nobody else has the same one. Type it in, then send it to hear about new nights first.</p>
+            <p className="mt-3 max-w-md text-lg text-cream/90">Every address makes a different one. Type yours in, then send it to hear about new nights first.</p>
             <div className="stub mt-6 max-w-lg bg-cream px-7 py-6 text-stub-ink [--color-circus:var(--color-oxblood)]">
               <YourShape>
                 <NewsletterForm privacyLink={legal} />
@@ -134,10 +137,11 @@ export async function RingHome() {
         </div>
       </Scene>
 
-      <Scene spec={{ night: { ...HOUSE, id: 'lights-up' }, house: 1, text: 'The|Cirque', mood: 'street' }} label="About the Cirque" className="px-5 pb-20 pt-16 text-stub-ink md:px-10">
+      <Scene spec={{ night: { ...HOUSE, id: 'lights-up' }, house: 1, text: NAME_IN_SAND, mood: 'street' }} label="About the Cirque" className="px-5 pb-20 pt-16 text-stub-ink md:px-10">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-10 md:grid-cols-2">
           <Plate className="mx-auto w-[min(84vw,48svh)] md:w-[min(42vw,72svh)]" />
-          <div>
+          {/* Its own card, so the dark print never depends on the lights being up behind it. */}
+          <div className="bg-cream px-6 py-7 md:px-10 md:py-9">
             <h2 className="font-display text-4xl text-oxblood md:text-6xl">Lights up</h2>
             <ul className="mt-6">
               {settings.categories.map((c) => (

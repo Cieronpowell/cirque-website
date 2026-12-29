@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
 import { conductor } from './conductor'
-import { borrowedFigure, borrowPlate, sceneInView } from './scenes'
+import { borrowedPlate, borrowPlate, sceneInView } from './scenes'
 import { Stage, type Scene } from './stage'
 
 const LOW_MOTION = '(prefers-reduced-motion: reduce)'
@@ -32,6 +32,7 @@ export function RingStage() {
     let before = 0
     let drawnStill = ''
     let stopped = false
+    let blank = false
     let size = { w: 0, h: 0 }
 
     const measure = () => {
@@ -52,12 +53,12 @@ export function RingStage() {
       if (!box) return null
       conductor.play(spec.night)
       conductor.setMood(spec.mood ?? 'full')
-      const borrowed = borrowedFigure()
+      const borrowed = borrowedPlate()
       return {
-        key: `${spec.night.id}|${spec.text}|${borrowed?.k1}|${Math.round(box.top)}`,
+        key: `${spec.night.id}|${spec.text}|${borrowed?.figure.k1}|${Math.round(box.top)}`,
         scene: {
-          figure: borrowed ?? spec.night.figure,
-          light: spec.night.score.light,
+          figure: borrowed?.figure ?? spec.night.figure,
+          light: borrowed?.light ?? spec.night.score.light,
           x: box.left + box.width / 2,
           y: box.top + box.height / 2,
           radius: box.width / 2,
@@ -75,18 +76,16 @@ export function RingStage() {
       const dt = Math.min(0.05, Math.max(0.001, (at - before) / 1000))
       before = at
       const view = current()
-      el.style.visibility = view ? 'visible' : 'hidden'
+      el.style.visibility = view && !blank ? 'visible' : 'hidden'
       const beat = conductor.beat()
-      if (!view) return
+      if (!view || blank) return
       if (!stage) {
         const font = getComputedStyle(root).getPropertyValue('--font-rye') || 'serif'
         try {
-          stage = new Stage(el, size.w < 768 ? 54_000 : 120_000, view.scene, font)
+          stage = new Stage(el, size.w < 768 ? 76_000 : 150_000, view.scene, font)
         } catch {
-          // No WebGL 2: the page keeps its ordinary headings on a dark background.
-          stopped = true
-          cancelAnimationFrame(frame)
-          el.style.visibility = 'hidden'
+          // No WebGL 2: the page keeps its ordinary headings on a dark background, and its music.
+          blank = true
           return
         }
         size = { w: 0, h: 0 }
@@ -119,7 +118,7 @@ export function RingStage() {
     const hide = () => document.hidden && conductor.close()
     const lost = (e: Event) => {
       e.preventDefault()
-      stopped = true
+      blank = true
       delete root.dataset.ring
       el.style.visibility = 'hidden'
     }

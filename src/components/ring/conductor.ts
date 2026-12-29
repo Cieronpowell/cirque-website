@@ -127,7 +127,7 @@ export class Conductor {
     this.step = 0
     this.bar = 0
     this.nextAt = now + 0.06
-    this.synth.volume(0.85, now)
+    this.synth.volume(0.6, now)
     this.synth.door(0.06, now, 0.01)
     if (this.night) {
       const bar = (60 / this.night.score.bpm) * 4
@@ -172,6 +172,7 @@ export class Conductor {
       if (this.next && this.step % 8 === 0 && this.dropAt === Infinity) this.bringIn(this.nextAt)
       if (this.nextAt >= this.dropAt - 0.005) {
         this.synth?.door(this.mood === 'street' ? 0.12 : 1, this.nextAt, 0.012)
+        this.synth?.volume(0.9, this.nextAt, 0.012)
         this.marks.push({ at: this.nextAt, kind: 'drop', step: 0 })
         this.dropAt = Infinity
         this.step = 0

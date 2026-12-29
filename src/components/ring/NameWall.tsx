@@ -43,7 +43,7 @@ export function NameWall({ djs }: { djs: DJ[] }) {
     }
     const night = nights.get(slug)!
     setPlaying(slug)
-    borrowPlate(night.figure)
+    borrowPlate({ figure: night.figure, light: night.score.light })
     void conductor.open()
     conductor.solo(night)
   }
