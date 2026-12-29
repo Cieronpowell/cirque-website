@@ -9,7 +9,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
  * the check to one part, for admin screens where the rest is Payload's own interface. `asIs` leaves the
  * device's motion setting alone, for homepage designs: asking for less motion swaps in the basic site.
  */
-export async function expectAccessible(page: Page, where: string, { within, asIs }: { within?: string; asIs?: boolean } = {}) {
+export async function expectAccessible(page: Page, where: string, within?: string, { asIs = false } = {}) {
   // Bulbs, curtains and fades change colours mid-check, so hold everything still.
   if (!asIs) await page.emulateMedia({ reducedMotion: 'reduce' })
   let axe = new AxeBuilder({ page }).withTags(TAGS)

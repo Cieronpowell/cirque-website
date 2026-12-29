@@ -3,6 +3,7 @@ import { Starburst } from './Starburst'
 /**
  * Header for inner pages (design 1b): a small red label over a large left-aligned title,
  * slim curtains at the edges, one swinging spotlight and a turning starburst.
+ * `data-page-hero` is where a homepage design with a Backdrop can restyle it.
  */
 export function PageHero({
   title,
@@ -14,7 +15,7 @@ export function PageHero({
   kicker?: string | null
 }) {
   return (
-    <section className="relative overflow-hidden border-b border-cream/15 bg-[radial-gradient(ellipse_at_75%_15%,#3e0e11_0%,#1a0809_50%,#0d0909_85%)] px-5 pb-8 pt-24 md:px-8 md:pb-11 md:pt-40">
+    <section data-page-hero className="relative overflow-hidden border-b border-cream/15 bg-[radial-gradient(ellipse_at_75%_15%,#3e0e11_0%,#1a0809_50%,#0d0909_85%)] px-5 pb-8 pt-24 md:px-8 md:pb-11 md:pt-40">
       <div
         aria-hidden
         className="curtain animate-sway absolute left-0 top-0 hidden h-full w-[70px] opacity-60 md:block"

@@ -12,6 +12,7 @@ import type { Design } from './types'
 const LOAD: Record<DesignKey, () => Promise<{ default: Design }>> = {
   basic: () => import('./basic'),
   'last-light': () => import('./last-light'),
+  'house-lights': () => import('./house-lights'),
 }
 
 /** The design picked in the admin. Never picked, or since removed from the code, is the basic site. */

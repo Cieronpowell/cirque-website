@@ -25,7 +25,7 @@ test.describe('Last Light to First Chair', () => {
     await expect(page.getByRole('heading', { level: 1, name: /the cirque/i })).toBeVisible()
     await expect(page.getByTestId('event-card').filter({ hasText: 'E2E Club Night' })).toBeVisible()
     await expect(page.getByRole('form', { name: 'Newsletter signup' })).toBeVisible()
-    await expectAccessible(page, 'night homepage, plain', { asIs: true })
+    await expectAccessible(page, 'night homepage, plain', undefined, { asIs: true })
     await page.setViewportSize({ width: 320, height: 640 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
     await page.getByTestId('event-card').filter({ hasText: 'E2E Club Night' }).click()

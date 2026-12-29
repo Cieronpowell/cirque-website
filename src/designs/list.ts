@@ -12,6 +12,11 @@ export const DESIGNS = {
     description:
       'One night in Whistler that moves as fans scroll: sunset, the village, the queue, the floor and first chair, with your next events, residents and photos along the way.',
   },
+  'house-lights': {
+    label: 'House Lights',
+    description:
+      'The whole site inside a 3D big top: the curtain opens as fans scroll, bulbs spell out the next date, and every page is a place in the tent. Phones that cannot draw it get a flat version.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type DesignKey = keyof typeof DESIGNS
