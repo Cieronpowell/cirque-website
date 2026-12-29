@@ -179,3 +179,22 @@ body:has([data-cart-bar]) footer {
     padding-bottom: 6rem;
   }
 }
+
+/* The bill at the end of the breakable homepage: torn receipt paper that feeds out in jerks. */
+@utility damage-paper {
+  background: linear-gradient(180deg, #d9cdb3, #efe6d2 12%, #efe6d2 88%, #ddd1b8);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 14px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 14px 100%;
+}
+@keyframes feed {
+  from { transform: translateY(101%); }
+}
+.damage-bill {
+  animation: feed 1.6s steps(14) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .damage-bill { animation: none; }
+}
+html[data-motion='paused'] .damage-bill {
+  animation: none;
+}
