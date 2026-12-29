@@ -69,6 +69,11 @@ export const FEATURES = {
     description:
       'Links to the site show a picture when shared on WhatsApp, Instagram or in messages: the poster for an event, the photo for a DJ or venue, and the Cirque sign for other pages.',
   },
+  nightHome: {
+    label: 'Night homepage',
+    description:
+      'Swaps the homepage for one night in Whistler that moves as you scroll: sunset, the village, the queue, the floor and first chair, with your next events, residents and photos along the way.',
+  },
   sitemap: {
     label: 'Page list for Google',
     description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',

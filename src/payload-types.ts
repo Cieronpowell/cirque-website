@@ -1839,6 +1839,7 @@ export interface FeatureFlag {
         | 'adminApp'
         | 'backups'
         | 'linkPreviews'
+        | 'nightHome'
         | 'sitemap'
       )[]
     | null;

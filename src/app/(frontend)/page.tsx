@@ -7,7 +7,8 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
 import { Starburst } from '@/components/Starburst'
 import { Ticker } from '@/components/Ticker'
-import { getHomepageEvents, getResidents, getSiteSettings, legalPagesOn } from '@/lib/data'
+import { NightHome } from '@/components/night/NightHome'
+import { getHomepageEvents, getResidents, getSiteSettings, legalPagesOn, nightHomeOn } from '@/lib/data'
 import { tickerItems } from '@/lib/ticker'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
@@ -20,6 +21,8 @@ const curtainClip = {
 }
 
 export default async function HomePage() {
+  if (await nightHomeOn()) return <NightHome />
+
   const [settings, events, residents, legal] = await Promise.all([
     getSiteSettings(),
     getHomepageEvents(3),

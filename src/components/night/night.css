@@ -1,0 +1,200 @@
+/* The night homepage. Without WebGL or JavaScript it's an ordinary page over painted skies; once the
+   scene is running (data-scene='on') the same content is laid into it. */
+.night {
+  position: relative;
+  background: linear-gradient(#1b1020, #5c1a24 12%, #d6362a 20%, #240a10 32%, #0d0909 45%, #2a0a0c 62%, #0d0909 80%, #4a2438 92%, #c98a80);
+}
+/* As tall as the night, so what sticks inside it lets go exactly at the end. */
+.night-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.night-canvas {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+}
+.night-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.night[data-scene='on'] .night-canvas canvas {
+  opacity: 1;
+}
+.night section {
+  position: relative;
+}
+.night-name {
+  font-size: min(25vw, 13rem);
+  line-height: 0.9;
+}
+.night[data-scene='on'] .night-name {
+  position: absolute;
+  opacity: 0;
+}
+.night-hud {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: none;
+}
+.night[data-scene='on'] .night-hud {
+  display: block;
+}
+.night-hud :is(a, button) {
+  pointer-events: auto;
+}
+.night-card {
+  background: rgb(13 9 9 / 0.82);
+  box-shadow: 0 0 0 1px rgb(226 214 191 / 0.2);
+}
+@media (width >= 48rem) {
+  .night-card {
+    backdrop-filter: blur(10px);
+  }
+}
+
+/* A phone on its side: smaller cards, so the view still shows. */
+@media (height < 30rem) {
+  .night-card {
+    padding: 0.75rem 1rem;
+  }
+  .night-card h2 {
+    margin-top: 0.25rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* A lightbox poster hanging over the street. */
+.night-sign {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(18.5rem, 78vw);
+  color: var(--color-stub-ink);
+  background: linear-gradient(#f0e3c6, #e2d0a8);
+  border: 7px solid #140b0a;
+  box-shadow: 0 0 0 1px #3a221c, 0 0 70px 6px rgb(255 160 80 / 0.42);
+}
+@media (width >= 48rem) {
+  .night-sign {
+    width: 24rem;
+  }
+}
+/* The two chains it hangs from. */
+.night-sign::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 18%;
+  right: 18%;
+  height: 30rem;
+  border: solid #120a0a;
+  border-width: 0 4px;
+}
+
+.night-drift {
+  will-change: transform;
+}
+
+@media screen {
+  .night[data-scene='on'] .night-street {
+    position: sticky;
+    top: 0;
+    height: 100lvh;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: block;
+  }
+  .night[data-scene='on'] .night-street > li {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .night[data-scene='on'] .night-photos {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: block;
+  }
+  .night[data-scene='on'] .night-photos > li {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+  }
+  .night[data-scene='on'] .night-acts {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    display: block;
+  }
+  .night[data-scene='on'] .night-acts > li {
+    position: absolute;
+    inset: auto 0 0;
+    opacity: 0;
+    transform: translateY(1rem);
+    transition: opacity 0.35s, transform 0.35s;
+    pointer-events: none;
+  }
+  .night[data-scene='on'] .night-acts > li:is([data-now], :focus-within) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+.night[data-scene='on'] [data-chapter='last-light'] {
+  height: 340svh;
+}
+/* The first card scrolls away, and the last two wait, so the view gets a moment to itself. */
+.night[data-scene='on'] [data-chapter='last-light'] .night-hold {
+  position: relative;
+}
+.night[data-scene='on'] [data-chapter='doors'] {
+  padding-top: 45svh;
+}
+.night[data-scene='on'] [data-chapter='first-chair'] {
+  padding-top: 110svh;
+}
+.night[data-scene='on'] [data-chapter='village'] {
+  height: calc(var(--signs) * 95svh + 70svh);
+}
+.night[data-scene='on'] [data-chapter='doors'] {
+  height: 230svh;
+}
+.night[data-scene='on'] [data-chapter='peak'] {
+  height: calc(var(--acts) * 130svh + 60svh);
+}
+.night[data-scene='on'] [data-chapter='walk-home'] {
+  height: 300svh;
+}
+.night[data-scene='on'] [data-chapter='first-chair'] {
+  height: 260svh;
+}
+/* Stays on screen for the part of its chapter it belongs to. */
+.night-hold {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-canvas canvas,
+  .night[data-scene='on'] .night-acts > li {
+    transition: none;
+  }
+}
