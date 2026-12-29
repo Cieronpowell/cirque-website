@@ -6,8 +6,7 @@ the default, so this page is the on/off switch for a design: it needs no feature
 
 **Less motion always means the basic site.** Anyone whose device asks for reduced motion gets it,
 whichever design is live. `src/designs/lessMotion.ts` does this for every design, so a design needs
-no reduced motion version. Their very first visit starts loading the design,
-then reloads once into the basic site. It still has to stop when someone presses "Pause motion"
+no reduced motion version. It still has to stop when someone presses "Pause motion"
 (`<html data-motion="paused">`).
 
 ## Where things go
@@ -19,7 +18,7 @@ then reloads once into the basic site. It still has to stop when someone presses
 | `src/designs/types.ts` | The parts of the site a design can replace |
 | `src/designs/<key>/` | Everything one design is made of: page, styles, 3D, scripts and a short `README.md` |
 | `public/designs/<key>/` | Its picture for the picker (`preview.jpg`, 800 × 500) and any other files it loads |
-| `tests/unit/designs/<key>.test.ts(x)`, `tests/e2e/designs/<key>.e2e.spec.ts` | Its tests |
+| `tests/unit/designs/<key>.test.ts(x)` or a `<key>/` folder of them, `tests/e2e/designs/<key>.e2e.spec.ts` | Its tests |
 
 To keep it tidy, `tests/unit/designs/structure.test.ts` checks that:
 
@@ -42,7 +41,9 @@ the same new thing, put it there.
    ```
 
    `Home` is a server component with no props. It reads what it needs from `@/lib/data`, so events,
-   photos and text stay the same in every design. `Backdrop` is optional and sits behind every page.
+   photos and text stay the same in every design. The rest is
+   optional: `Backdrop` sits behind every page, `Deck` comes after the footer, and `EventHero` replaces
+   the top of an event's page.
 2. Keep its code out of everyone else's download. A server component can't split off the browser code
    it uses, so wrap the design's main browser component with `next/dynamic` in a small `'use client'`
    file, as `last-light/stage.tsx` does, and import the stylesheet from inside that component. Load 3D

@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { picked, Backdrop } = await designForVisitor()
+  const { picked, Backdrop, Deck } = await designForVisitor()
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${rye.variable} ${josefin.variable}`}>
       <head>{picked !== DEFAULT_DESIGN && <script dangerouslySetInnerHTML={{ __html: LESS_MOTION_SCRIPT }} />}</head>
@@ -42,6 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        {Deck && <Deck />}
         <Atmosphere />
       </body>
     </html>

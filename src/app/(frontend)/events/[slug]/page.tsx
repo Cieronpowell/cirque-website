@@ -9,6 +9,7 @@ import { PageHero } from '@/components/PageHero'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
+import { designForVisitor } from '@/designs'
 import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
@@ -41,7 +42,12 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound()
   const img = mediaOf(event.image)
   const payload = await getClient()
-  const [tiers, gallery, legal] = await Promise.all([eventTiers(payload, event), getEventGallery(event.id), legalPagesOn()])
+  const [tiers, gallery, legal, { EventHero }] = await Promise.all([
+    eventTiers(payload, event),
+    getEventGallery(event.id),
+    legalPagesOn(),
+    designForVisitor(),
+  ])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
@@ -57,11 +63,15 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
-      <PageHero
-        title={event.title}
-        kicker={[categoryLabel(event.category), venue?.name || event.city].filter(Boolean).join(' · ')}
-        intro={event.summary ?? undefined}
-      />
+      {EventHero ? (
+        <EventHero event={event} />
+      ) : (
+        <PageHero
+          title={event.title}
+          kicker={[categoryLabel(event.category), venue?.name || event.city].filter(Boolean).join(' · ')}
+          intro={event.summary ?? undefined}
+        />
+      )}
       <article className="relative z-10 bg-ink px-4 pb-16 pt-10 md:px-6 md:pb-24">
         <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1.3fr_1fr] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12 md:gap-y-10">
           <div
