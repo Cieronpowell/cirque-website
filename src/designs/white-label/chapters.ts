@@ -7,7 +7,8 @@ export type Kind =
 export type Chapter = { kind: Kind; words: string[]; night?: Night }
 
 const upper = (s: string) => s.toLocaleUpperCase('en')
-const MOST = 5
+/** The most names that fit on the record at once. */
+export const MOST = 5
 
 /** Splits a name over two even lines: at a space if it has one, or in half when it's short enough to read. */
 export function stack(name: string): string[] {

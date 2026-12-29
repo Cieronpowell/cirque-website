@@ -15,7 +15,7 @@ import {
 } from '@/lib/data'
 import { galleryPhotos } from '@/lib/galleries'
 import { mediaOf } from '@/lib/media'
-import { chaptersFor, type Kind } from './chapters'
+import { chaptersFor, MOST, type Kind } from './chapters'
 import { nights, PRESENTS, type Night } from './night'
 import { RewindButton, Turntable } from './stage'
 
@@ -131,9 +131,11 @@ export async function WhiteLabelHome() {
     names: (night) => (
       <>
         <h3 className="wl-heading wl-pressed">Lineup</h3>
-        <ul className="wl-line wl-pressed">
-          {night.lineup.map((name) => (
-            <li key={name}>{name}</li>
+        <ul className="wl-line">
+          {night.lineup.map((name, i) => (
+            <li key={i} className={i < MOST ? 'wl-pressed' : undefined}>
+              {name}
+            </li>
           ))}
         </ul>
         <p className="wl-when">{night.title}</p>
