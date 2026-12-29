@@ -15,6 +15,7 @@ vi.mock('@/designs/basic', () => ({ default: { Home: 'basic' } }))
 vi.mock('@/designs/last-light', () => ({ default: { Home: 'last-light' } }))
 vi.mock('@/designs/burn-the-bill', () => ({ default: { Home: 'burn-the-bill' } }))
 vi.mock('@/designs/the-ring', () => ({ default: { Home: 'the-ring' } }))
+vi.mock('@/designs/whats-the-damage', () => ({ default: { Home: 'whats-the-damage' } }))
 vi.mock('@/designs/house-lights', () => ({ default: { Home: 'house-lights', Backdrop: 'tent' } }))
 vi.mock('@/designs/white-label', () => ({ default: { Home: 'white-label' } }))
 

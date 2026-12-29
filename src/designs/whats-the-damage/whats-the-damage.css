@@ -1,0 +1,15 @@
+/* The bill at the end: torn receipt paper that feeds out in jerks. */
+.damage-paper {
+  background: linear-gradient(180deg, #d9cdb3, #efe6d2 12%, #efe6d2 88%, #ddd1b8);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 14px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 14px 100%;
+}
+@keyframes damage-feed {
+  from { transform: translateY(101%); }
+}
+.damage-bill {
+  animation: damage-feed 1.6s steps(14) both;
+}
+html[data-motion='paused'] .damage-bill {
+  animation: none;
+}

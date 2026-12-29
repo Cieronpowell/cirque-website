@@ -1685,7 +1685,7 @@ export interface SiteSetting {
  */
 export interface HomepageDesign {
   id: number;
-  design: 'basic' | 'last-light' | 'house-lights' | 'white-label' | 'burn-the-bill' | 'the-ring';
+  design: 'basic' | 'last-light' | 'house-lights' | 'white-label' | 'burn-the-bill' | 'the-ring' | 'whats-the-damage';
   updatedAt?: string | null;
   createdAt?: string | null;
 }

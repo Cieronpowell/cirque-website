@@ -32,6 +32,11 @@ export const DESIGNS = {
     description:
       'A ring of sand that moves to a silent beat and spells out each date. Every night, DJ and email address draws its own shape. It also changes the top of event pages.',
   },
+  'whats-the-damage': {
+    label: "What's the damage?",
+    description:
+      'A game: fans swing a mirror ball to smash the sign, the posters of your next nights and the wall, then get a joke bill to send to a friend. The rest of the basic homepage sits below it.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type DesignKey = keyof typeof DESIGNS

@@ -16,6 +16,7 @@ const LOAD: Record<DesignKey, () => Promise<{ default: Design }>> = {
   'white-label': () => import('./white-label'),
   'burn-the-bill': () => import('./burn-the-bill'),
   'the-ring': () => import('./the-ring'),
+  'whats-the-damage': () => import('./whats-the-damage'),
 }
 
 /**
