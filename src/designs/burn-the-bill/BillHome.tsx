@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'

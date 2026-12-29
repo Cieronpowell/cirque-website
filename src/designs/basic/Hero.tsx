@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import type { getSiteSettings } from '@/lib/data'
 import { mediaOf } from '@/lib/media'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import type { DJPhoto } from '@/lib/djs'
 import { Photo } from './Photo'

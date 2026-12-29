@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import { getSiteSettings, legalPagesOn } from '@/lib/data'
 import { MotionToggle } from './MotionToggle'

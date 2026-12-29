@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import type { Event } from '@/payload-types'
 import { populated } from '@/lib/djs'

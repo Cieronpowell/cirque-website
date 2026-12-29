@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import { EventStub } from '@/components/EventStub'
 import { ArrowIcon, DiscoIcon, StarIcon } from '@/components/Icons'

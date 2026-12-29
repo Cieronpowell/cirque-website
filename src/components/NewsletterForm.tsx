@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 import { useActionState, useEffect, useId, useRef } from 'react'
 
 import { subscribeAction } from '@/lib/actions'

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 import { useEffect, useRef } from 'react'
 
 export type StretchRow = { key: string; href: string; text: string; left: string; right: string }

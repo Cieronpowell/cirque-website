@@ -1,6 +1,6 @@
 import QRCode from 'qrcode'
 import { headers } from 'next/headers'
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 import { notFound } from 'next/navigation'
 
 import { CheckJunk } from '@/components/CheckJunk'

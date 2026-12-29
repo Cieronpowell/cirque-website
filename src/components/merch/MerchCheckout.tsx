@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 import { useActionState, useState } from 'react'
 
 import { submitKeepingFields } from '@/lib/keepForm'
