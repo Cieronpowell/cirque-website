@@ -1685,7 +1685,7 @@ export interface SiteSetting {
  */
 export interface HomepageDesign {
   id: number;
-  design: 'basic';
+  design: 'basic' | 'last-light';
   updatedAt?: string | null;
   createdAt?: string | null;
 }

@@ -7,6 +7,11 @@ export const DESIGNS = {
     label: 'Basic site',
     description: 'The original homepage: the bulb-lit sign, what we put on, upcoming nights and residents.',
   },
+  'last-light': {
+    label: 'Last Light to First Chair',
+    description:
+      'One night in Whistler that moves as fans scroll: sunset, the village, the queue, the floor and first chair, with your next events, residents and photos along the way.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type DesignKey = keyof typeof DESIGNS

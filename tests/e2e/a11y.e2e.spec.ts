@@ -165,7 +165,7 @@ test.describe('Accessibility', () => {
       [`/admin/collections/events/${eventId}/overview`, '.cirque-overview'],
     ]) {
       await page.goto(path)
-      await expectAccessible(page, `${path} ${within}`, within)
+      await expectAccessible(page, `${path} ${within}`, { within })
     }
     await expect(page).toHaveTitle(/The Cirque/)
 

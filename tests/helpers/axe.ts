@@ -6,11 +6,12 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 
 /**
  * Fails with a readable list when the page has accessibility problems axe can find. `within` limits
- * the check to one part, for admin screens where the rest is Payload's own interface.
+ * the check to one part, for admin screens where the rest is Payload's own interface. `asIs` leaves the
+ * device's motion setting alone, for homepage designs: asking for less motion swaps in the basic site.
  */
-export async function expectAccessible(page: Page, where: string, within?: string) {
+export async function expectAccessible(page: Page, where: string, { within, asIs }: { within?: string; asIs?: boolean } = {}) {
   // Bulbs, curtains and fades change colours mid-check, so hold everything still.
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  if (!asIs) await page.emulateMedia({ reducedMotion: 'reduce' })
   let axe = new AxeBuilder({ page }).withTags(TAGS)
   if (within) {
     await page.locator(within).first().waitFor()

@@ -26,6 +26,13 @@ export function formatEventDateTime(iso: string, timeZone = TZ) {
   }).format(new Date(iso))
 }
 
+/** Just the start time in Whistler, e.g. "10 PM" or "9:30 PM". */
+export function formatEventTime(iso: string, timeZone = TZ) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).formatToParts(new Date(iso))
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('hour')}${get('minute') === '00' ? '' : `:${get('minute')}`} ${get('dayPeriod')}`
+}
+
 /** A day on its own, e.g. "December 23, 2026", in Whistler time. */
 export function formatDate(iso: string, timeZone = TZ) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'long' }).format(new Date(iso))

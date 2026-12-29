@@ -11,6 +11,7 @@ import type { Design } from './types'
 /** Loaded only when shown, so a page never runs the code of a design that isn't live. */
 const LOAD: Record<DesignKey, () => Promise<{ default: Design }>> = {
   basic: () => import('./basic'),
+  'last-light': () => import('./last-light'),
 }
 
 /** The design picked in the admin. Never picked, or since removed from the code, is the basic site. */
