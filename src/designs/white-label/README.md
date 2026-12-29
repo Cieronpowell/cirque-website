@@ -12,6 +12,7 @@ turns the vinyl white and the name rises out of it (`drop`).
 | File                            | What it does                                                                           |
 | ------------------------------- | -------------------------------------------------------------------------------------- |
 | `WhiteLabelHome.tsx`            | The page's words and links, one part per kind of chapter                               |
+| `stage.tsx`, `Turntable.tsx`    | Keeps the browser code, styles and font out of other designs' downloads                |
 | `chapters.ts`                   | The page's order. The sections and the camera are both made from this one list         |
 | `night.ts`                      | The next events, and CAMUKG: the event with that in its title, or the built-in details |
 | `Record.tsx`                    | Loads the 3D record; scrolling, dragging, rewinding and "Pause motion"                 |

@@ -1,4 +1,3 @@
-import { Archivo } from 'next/font/google'
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 
@@ -18,15 +17,7 @@ import { galleryPhotos } from '@/lib/galleries'
 import { mediaOf } from '@/lib/media'
 import { chaptersFor, type Kind } from './chapters'
 import { nights, PRESENTS, type Night } from './night'
-import { Record, RewindButton } from './Record'
-import './white-label.css'
-
-const archivo = Archivo({
-  subsets: ['latin'],
-  axes: ['wdth'],
-  variable: '--font-archivo',
-  display: 'swap',
-})
+import { RewindButton, Turntable } from './stage'
 
 /** Screens of scrolling each part gets: the longer, the more the camera rests there. */
 const SCREENS: { [K in Kind]: number } = {
@@ -218,21 +209,19 @@ export async function WhiteLabelHome() {
   }
 
   return (
-    <div className={`wl ${archivo.variable}`}>
-      <Record pressing={{ chapters, photos }}>
-        {chapters.map(({ kind, night }, i) => (
-          <section
-            key={i}
-            data-wl-chapter={kind}
-            className="wl-chapter"
-            style={{ '--screens': SCREENS[kind] } as CSSProperties}
-          >
-            <div className="wl-pin">
-              <div className="wl-words">{parts[kind](night!)}</div>
-            </div>
-          </section>
-        ))}
-      </Record>
-    </div>
+    <Turntable pressing={{ chapters, photos }}>
+      {chapters.map(({ kind, night }, i) => (
+        <section
+          key={i}
+          data-wl-chapter={kind}
+          className="wl-chapter"
+          style={{ '--screens': SCREENS[kind] } as CSSProperties}
+        >
+          <div className="wl-pin">
+            <div className="wl-words">{parts[kind](night!)}</div>
+          </div>
+        </section>
+      ))}
+    </Turntable>
   )
 }
