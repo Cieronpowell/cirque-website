@@ -22,6 +22,11 @@ export const DESIGNS = {
     description:
       'For the CAMUKG night on 18 January. The whole homepage on a red vinyl record, with dates and names pressed into the grooves. The lights drop before CAMUKG comes up. No sound.',
   },
+  'burn-the-bill': {
+    label: 'Burn the Bill',
+    description:
+      'A wall of full-screen posters, one for each of the next nights. Fans scroll, or press and hold, to burn through to the next one.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type DesignKey = keyof typeof DESIGNS

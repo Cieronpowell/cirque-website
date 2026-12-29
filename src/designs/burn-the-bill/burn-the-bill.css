@@ -1,0 +1,19 @@
+/* The desktop menu gets a solid bar, because the posters behind it come in every colour. */
+@media (width >= 48rem) {
+  body:has([data-bill]) > header {
+    position: fixed;
+    /* Not quite solid: Chrome mis-draws the canvas below a fully opaque bar. */
+    background: rgb(13 9 9 / 0.96);
+    padding-bottom: 1.25rem;
+  }
+  body:has([data-bill]) > header nav {
+    padding-top: 1.25rem;
+  }
+  body:has([data-bill]) > header a[aria-hidden='true'] {
+    opacity: 1;
+  }
+}
+/* The posters bring their own light and grain; the full vignette would dull them. */
+body:has([data-bill]) > [data-testid='atmosphere'] {
+  opacity: 0.4;
+}
