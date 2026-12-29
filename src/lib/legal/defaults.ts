@@ -50,7 +50,7 @@ They may store or handle your details outside Canada, including in the United St
 
 ## Cookies
 
-We don't use advertising or visitor-tracking cookies. Your browser remembers what is in your merch cart, and whether you paused the moving parts of the site. Our team's logins use a cookie. Square's payment form and Cloudflare may set their own cookies for security.
+We don't use advertising or visitor-tracking cookies. Your browser remembers what is in your merch cart, whether you paused the moving parts of the site, and whether your device asks for less motion. Our team's logins use a cookie. Square's payment form and Cloudflare may set their own cookies for security.
 
 ## How long we keep it
 
