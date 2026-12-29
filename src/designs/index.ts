@@ -13,6 +13,7 @@ const LOAD: Record<DesignKey, () => Promise<{ default: Design }>> = {
   basic: () => import('./basic'),
   'last-light': () => import('./last-light'),
   'house-lights': () => import('./house-lights'),
+  'white-label': () => import('./white-label'),
 }
 
 /**
