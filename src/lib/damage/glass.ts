@@ -34,7 +34,8 @@ export function shatterPane(pane: Box, hit: { x: number; y: number }, random: ()
       if (inside(p)) seeds.push(p)
     }
   }
-  if (!seeds.length) seeds.push([pane.x, pane.y])
+  // A hit near a corner loses most of its rings off the edge, so crack the rest of the pane too.
+  while (seeds.length < 16) seeds.push([left + random() * pane.width, bottom + random() * pane.height])
   const whole: Point[] = [
     [left, bottom],
     [left + pane.width, bottom],

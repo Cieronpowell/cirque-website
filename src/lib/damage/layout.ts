@@ -54,7 +54,7 @@ export function layoutFor(aspect: number, caseCount: number): Layout {
     const width = height * aspect
     // Short phones have less room, so the sign shrinks to fit between the header and the ball.
     const top = height - 1.6 - 2.2
-    const signBottom = 4.5
+    const signBottom = 5
     const room = top - signBottom
     const row = (room - 1.2 - 0.7) / 2
     const caseGap = 0.45
@@ -69,7 +69,7 @@ export function layoutFor(aspect: number, caseCount: number): Layout {
       ],
       cases: Array.from({ length: count }, (_, i) => ({ x: 0, y: top - caseHeight / 2 - i * (caseHeight + caseGap), width: 7.5, height: caseHeight })),
       bricks: brickWall(width * 1.2, 0, height * 1.12, { width: 1.62, height: 0.74 }),
-      ball: { x: 0, y: 2.2, z: 3.4, radius: 1.3 },
+      ball: { x: 0, y: 2.75, z: 3.4, radius: 1.3 },
     }
   }
   const height = Math.max(12.4, 19.5 / aspect)
