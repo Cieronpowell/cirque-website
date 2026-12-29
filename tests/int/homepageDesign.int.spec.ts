@@ -14,6 +14,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: (k: string) => (ja
 vi.mock('@/designs/basic', () => ({ default: { Home: 'basic' } }))
 vi.mock('@/designs/last-light', () => ({ default: { Home: 'last-light' } }))
 vi.mock('@/designs/house-lights', () => ({ default: { Home: 'house-lights', Backdrop: 'tent' } }))
+vi.mock('@/designs/white-label', () => ({ default: { Home: 'white-label' } }))
 
 let payload: Payload
 const tag = `design-${Date.now()}`

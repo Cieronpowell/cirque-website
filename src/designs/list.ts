@@ -17,6 +17,11 @@ export const DESIGNS = {
     description:
       'The whole site inside a 3D big top: the curtain opens as fans scroll, bulbs spell out the next date, and every page is a place in the tent. Phones that cannot draw it get a flat version.',
   },
+  'white-label': {
+    label: 'White Label (CAMUKG)',
+    description:
+      'For the CAMUKG night on 18 January. The whole homepage on a red vinyl record, with dates and names pressed into the grooves. The lights drop before CAMUKG comes up. No sound.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type DesignKey = keyof typeof DESIGNS

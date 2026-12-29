@@ -1,0 +1,291 @@
+/* White Label: the homepage as a record. Every selector starts with .wl so nothing leaks out. */
+.wl {
+  --wl-block: var(--font-archivo), 'Archivo', Impact, sans-serif;
+}
+.wl-record {
+  position: relative;
+}
+.wl-canvas {
+  position: sticky;
+  top: 0;
+  display: none;
+  width: 100%;
+  /* The tallest the screen gets, so the picture doesn't jump when a phone's address bar hides. */
+  height: 100lvh;
+  margin-bottom: -100lvh;
+}
+.wl-record[data-wl='live'] .wl-canvas {
+  display: block;
+  animation: wl-lights 1.2s ease-out;
+}
+@keyframes wl-lights {
+  from {
+    opacity: 0;
+  }
+}
+.wl-record[data-wl='live'] {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wl-record[data-held] {
+  cursor: grabbing;
+}
+.wl-chapter {
+  position: relative;
+  padding: 2.5rem 1.25rem;
+}
+.wl-record[data-wl='live'] .wl-chapter {
+  height: calc(var(--screens) * 100svh);
+  padding: 0;
+}
+.wl-record[data-wl='live'] .wl-pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100svh;
+  align-items: flex-end;
+  padding: 0 1.25rem 2rem;
+}
+.wl-record[data-wl='live'] .wl-pin::before {
+  content: '';
+  position: absolute;
+  /* Runs on past the bottom of the screen and fades there too, so it has no edge as it scrolls by. */
+  inset: 50% 0 -45svh;
+  background: linear-gradient(
+    transparent,
+    rgb(13 9 9 / 0.75) 25%,
+    rgb(13 9 9 / 0.94) 42% 58%,
+    transparent
+  );
+  pointer-events: none;
+}
+.wl-words {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+}
+.wl-small {
+  font: 700 0.875rem/1.3 var(--wl-block);
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+.wl-heading {
+  font-family: var(--wl-block);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.wl-title {
+  font: 400 clamp(2.75rem, 14.6vw, 5.5rem)/0.95 var(--font-display);
+}
+.wl-name {
+  text-wrap: balance;
+}
+.wl-record .wl-name {
+  font-size: clamp(1.5rem, 6.6vw, 2.75rem);
+}
+.wl-heading {
+  font-size: clamp(1.75rem, 8.4vw, 3.25rem);
+  letter-spacing: -0.035em;
+}
+.wl-line {
+  margin-top: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.wl-hint {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--color-dust);
+}
+.wl-when {
+  font: 900 1.375rem/1.1 var(--wl-block);
+  font-stretch: 112%;
+}
+.wl-when + .wl-line {
+  margin-top: 0.25rem;
+}
+.wl-names {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  color: var(--color-dust);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wl-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1.25rem;
+  margin-top: 0.75rem;
+}
+.wl-kinds a {
+  display: block;
+  height: 100%;
+  border-top: 2px solid var(--color-circus);
+  padding: 0.6rem 0 0.9rem;
+}
+.wl-kinds h3 {
+  font: 800 1rem/1.15 var(--wl-block);
+}
+.wl-kinds p {
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--color-dust);
+}
+.wl-residents {
+  margin-top: 0.75rem;
+}
+.wl-residents a {
+  display: grid;
+  min-height: 3.5rem;
+  grid-template-columns: 2.75rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid rgb(226 214 191 / 0.25);
+  padding: 0.35rem 0;
+}
+.wl-face {
+  position: relative;
+  overflow: hidden;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-oxblood);
+}
+.wl-dj {
+  font: 800 1.125rem/1.1 var(--wl-block);
+}
+.wl-genres {
+  text-align: right;
+  font-size: 0.9375rem;
+  color: var(--color-dust);
+}
+:is(.wl-kinds, .wl-residents) a:hover {
+  border-color: var(--color-ember);
+}
+.wl-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.wl-buttons {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.wl-button {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 2px solid var(--color-cream);
+  padding: 0 1.1rem;
+  font: 800 0.9375rem/1 var(--wl-block);
+  font-stretch: 112%;
+  color: var(--color-cream);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wl-buttons .wl-button {
+  min-width: 0;
+  flex: 1;
+  background: rgb(13 9 9 / 0.6);
+}
+.wl-buttons .wl-button-main {
+  border-color: var(--color-cream);
+  background: var(--color-cream);
+  color: var(--color-stub-ink);
+}
+.wl-button:hover {
+  border-color: var(--color-ember);
+}
+.wl-button:active {
+  transform: translateY(2px);
+}
+/* These words are pressed into the record instead. They stay for screen readers and plain pages. */
+.wl-record[data-wl='live'] .wl-pressed {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wl-record:not([data-wl='live']) .wl-hint {
+  display: none;
+}
+/* Without the 3D record, a flat one sits behind the name. */
+.wl-record:not([data-wl='live']) .wl-chapter:first-of-type {
+  display: grid;
+  min-height: 80svh;
+  align-items: end;
+  background:
+    linear-gradient(to top, #0d0909 25%, rgb(13 9 9 / 0.5) 55%, transparent),
+    radial-gradient(
+      circle at 50% 30%,
+      #0d0909 0 1.2%,
+      #ddd0b8 1.4% 17%,
+      #1c0709 17.4% 20%,
+      transparent 20.4%
+    ),
+    repeating-radial-gradient(circle at 50% 30%, #6e1418 0 2px, #3b0c0f 2px 5px);
+}
+@media (width >= 64rem) {
+  .wl-chapter {
+    padding: 5rem;
+  }
+}
+/* Wider than tall: words on the left, record on the right. The camera makes the same split (scene/path.ts). */
+@media (orientation: landscape) {
+  .wl-record[data-wl='live'] .wl-pin {
+    align-items: center;
+    padding: 0 clamp(1.25rem, 5.5vw, 5rem);
+  }
+  .wl-record[data-wl='live'] .wl-pin::before {
+    inset: -20svh auto -20svh 0;
+    width: 56%;
+    background: radial-gradient(ellipse 100% 60% at 0 50%, rgb(13 9 9 / 0.95) 50%, transparent);
+  }
+  .wl-words {
+    max-width: 38vw;
+  }
+  .wl-title {
+    font-size: 5.6vw;
+  }
+  .wl-heading {
+    font-size: 3.1vw;
+  }
+  .wl-record .wl-name {
+    font-size: 2.6vw;
+  }
+  .wl-buttons .wl-button {
+    flex: none;
+    padding: 0 1.75rem;
+  }
+}
+/* A phone on its side. */
+@media (orientation: landscape) and (height < 30rem) {
+  .wl-line {
+    margin-top: 0.4rem;
+    font-size: 1rem;
+  }
+  .wl-buttons,
+  .wl-hint {
+    margin-top: 0.75rem;
+  }
+  .wl-kinds p,
+  .wl-face {
+    display: none;
+  }
+  .wl-residents a {
+    min-height: 2.25rem;
+    grid-template-columns: 1fr auto;
+  }
+}
