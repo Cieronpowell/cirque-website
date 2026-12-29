@@ -179,6 +179,7 @@ export function createStandInSquare(settings: StandInSettings) {
   function handle(req: { method: string; path: string; authorization?: string; body?: Record<string, unknown> }): { status: number; body: unknown } {
     if (req.authorization !== `Bearer ${settings.accessToken}`) return error(401, 'UNAUTHORIZED', 'This request could not be authorized.')
     const [, collection, id] = req.path.match(/^\/v2\/(orders|payments|refunds)(?:\/([^/]+))?$/) ?? []
+    if (req.method === 'GET' && collection === 'payments' && !id) return { status: 200, body: { payments: [...payments.values()] } }
     if (req.method === 'GET' && id) {
       if (collection === 'orders' && orders.has(id)) return { status: 200, body: { order: orders.get(id) } }
       if (collection === 'payments' && payments.has(id)) return { status: 200, body: { payment: payments.get(id) } }

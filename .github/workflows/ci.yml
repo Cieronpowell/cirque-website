@@ -109,8 +109,14 @@ jobs:
           echo "PAYLOAD_SECRET=$PAYLOAD_SECRET" > .dev.vars.test
           # A throwaway certificate, made here, so tickets offer Apple Wallet in the tests.
           pnpm exec tsx tests/helpers/writeWalletEnv.ts >> .dev.vars.test
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e
+        env:
+          CI: 'true'
+      # Runs even if the tests above failed, so one push shows everything that's broken.
+      - name: Checkout tests against a stand-in Square
+        if: ${{ !cancelled() }}
+        run: pnpm test:e2e:square
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v7
@@ -119,13 +125,16 @@ jobs:
           name: playwright-report
           path: |
             playwright-report/
+            playwright-report-square/
             test-results/
           retention-days: 14
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-e2e
-          path: e2e-results.json
+          path: |
+            e2e-results.json
+            e2e-square-results.json
           retention-days: 7
 
   # Puts the test counts and coverage on the run's page. Reports only: it never fails a run.
@@ -157,4 +166,4 @@ jobs:
           if [ ! -s vitest-results.json ] || [ ! -s coverage/coverage-summary.json ]; then
             echo "::warning::Could not add up the test results or coverage. See this step's log."
           fi
-      - run: node scripts/ci/testSummary.mjs vitest-results.json coverage/coverage-summary.json .results/e2e-results.json >> "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/ci/testSummary.mjs vitest-results.json coverage/coverage-summary.json .results/e2e-results.json .results/e2e-square-results.json >> "$GITHUB_STEP_SUMMARY"

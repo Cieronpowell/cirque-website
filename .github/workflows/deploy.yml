@@ -69,3 +69,43 @@ jobs:
             echo "### Deployed ${GITHUB_SHA::7} to the $SITE site"
             echo "To undo: Actions → Rollback → Run workflow → $SITE. Details in docs/deploy.md."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Opens the main pages of the site that was just deployed. A failure here means visitors may see it too.
+  check:
+    name: Check the site after deploying
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LIVE_URL: ${{ github.ref_name == 'master' && 'https://cirquewhis.com' || 'https://dev.cirquewhis.com' }}
+      # The dev site is behind Cloudflare Access. Production isn't, and must not be sent dev's key.
+      CF_ACCESS_CLIENT_ID: ${{ github.ref_name == 'develop' && secrets.CF_ACCESS_CLIENT_ID_DEV || '' }}
+    steps:
+      - name: Check setup
+        if: github.ref_name == 'develop' && env.CF_ACCESS_CLIENT_ID == ''
+        run: |
+          echo "::warning::Did not check the dev site. Add the CF_ACCESS_CLIENT_ID_DEV and CF_ACCESS_CLIENT_SECRET_DEV secrets first. See docs/live-checks.md."
+          echo "SKIP=1" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        if: env.SKIP != '1'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v7
+        if: env.SKIP != '1'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        if: env.SKIP != '1'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - name: Open the main pages
+        if: env.SKIP != '1'
+        env:
+          CF_ACCESS_CLIENT_SECRET: ${{ github.ref_name == 'develop' && secrets.CF_ACCESS_CLIENT_SECRET_DEV || '' }}
+        run: |
+          pnpm test:live pages || {
+            echo "::error::The site was deployed, but a page doesn't open properly. To undo: Actions → Rollback → Run workflow. See docs/deploy.md."
+            exit 1
+          }
