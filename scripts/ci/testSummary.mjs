@@ -1,6 +1,6 @@
 /**
  * Writes the test counts and coverage of a CI run as Markdown, for the run's page on GitHub.
- * Usage: node scripts/ci/testSummary.mjs <vitest.json> <coverage-summary.json> <playwright.json>
+ * Usage: node scripts/ci/testSummary.mjs <vitest.json> <coverage-summary.json> <playwright.json>...
  * A missing file (that job failed early) shows as "no results".
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -89,6 +89,7 @@ export function summary({ vitest, coverage, playwright }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [vitest, coverage, playwright] = process.argv.slice(2).map(readJson)
+  const [vitest, coverage, ...e2e] = process.argv.slice(2).map(readJson)
+  const playwright = { suites: e2e.flatMap((report) => report?.suites ?? []) }
   console.log(summary({ vitest, coverage, playwright }))
 }

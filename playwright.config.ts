@@ -5,6 +5,8 @@ const PORT = Number(process.env.PORT ?? 3000)
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // These have their own server and settings: playwright.square.config.ts.
+  testIgnore: 'square/**',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // Tests share one database, so run them one at a time.

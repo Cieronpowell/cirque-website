@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 
 import type { FeatureKey } from '../../src/lib/featureFlags'
 import config from '../../src/payload.config.js'
+import type { TicketTier } from '../../src/payload-types'
 
 export const TICKET_EVENT_SLUG = 'e2e-ticketed-night'
 export const TICKET_VENUE_SLUG = 'e2e-ticket-venue'
@@ -31,13 +32,16 @@ export async function switchFeatures(enabled: FeatureKey[]) {
 }
 
 /** Sets the per-person limit on one of the seeded tiers. */
-export async function limitTier(name: string, maxPerBuyer: number | null) {
+export const limitTier = (name: string, maxPerBuyer: number | null) => changeTier(name, { maxPerBuyer })
+
+/** Changes one of the seeded tiers. */
+export async function changeTier(name: string, data: Partial<Pick<TicketTier, 'price' | 'capacity' | 'maxPerBuyer'>>) {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({ collection: 'events', where: { slug: { equals: TICKET_EVENT_SLUG } }, depth: 0 })
   await payload.update({
     collection: 'ticket-tiers',
     where: { and: [{ event: { equals: docs[0].id } }, { name: { equals: name } }] },
-    data: { maxPerBuyer },
+    data,
   })
 }
 

@@ -61,6 +61,7 @@ http://localhost:8787 using the local `test` database.
 | `pnpm test:unit` | Unit tests (Vitest) |
 | `pnpm test:int` | Integration tests against the database (Vitest) |
 | `pnpm test:e2e` | End-to-end tests (Playwright) |
+| `pnpm test:e2e:square` | Checkout tests against a stand-in Square (needs `pnpm build:worker`) |
 | `pnpm migrate` | Apply migrations to the local database |
 | `pnpm generate:types` | Regenerate `src/payload-types.ts` and `cloudflare-env.d.ts` |
 

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { cardFormConfig, paymentMode, siteUrl, squareFromEnv } from '@/lib/ticketing/env'
+import { cardFormConfig, paymentMode, siteUrl, squareFromEnv, standInUrl } from '@/lib/ticketing/env'
 
 describe('paymentMode', () => {
   it('uses real Square only with a token and location', () => {
@@ -24,6 +24,35 @@ describe('paymentMode', () => {
     expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'fake', ALLOW_FAKE_PAYMENTS: '1' })).toBeNull()
     expect(squareFromEnv({ SQUARE_ENVIRONMENT: 'sandbox', SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l', SQUARE_APPLICATION_ID: 'a' })).not.toBeNull()
   })
+})
+
+describe('the stand-in Square', () => {
+  const keys = { SQUARE_ACCESS_TOKEN: 't', SQUARE_LOCATION_ID: 'l', SQUARE_APPLICATION_ID: 'a' }
+  const ok = { ...keys, SQUARE_ENVIRONMENT: 'sandbox', ALLOW_FAKE_PAYMENTS: '1', SITE_URL: 'http://localhost:3100', STAND_IN_URL: 'http://localhost:4010' }
+
+  it('is used in sandbox mode on this computer', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ order: { id: 'o' } }))
+    expect(paymentMode(ok)).toBe('sandbox')
+    await squareFromEnv(ok)!.getOrder('o')
+    expect(fetch.mock.calls[0][0]).toBe('http://localhost:4010/v2/orders/o')
+    await squareFromEnv({ ...ok, STAND_IN_URL: undefined })!.getOrder('o')
+    expect(fetch.mock.calls[1][0]).toBe('https://connect.squareupsandbox.com/v2/orders/o')
+    fetch.mockRestore()
+  })
+
+  it.each([
+    ['on a public site', { SITE_URL: 'https://dev.cirquewhis.com' }],
+    ['without pretend payments allowed', { ALLOW_FAKE_PAYMENTS: undefined }],
+    ['somewhere else on the internet', { STAND_IN_URL: 'https://localhost.evil.com' }],
+    ['with real Square', { SQUARE_ENVIRONMENT: 'production' }],
+    ['with a login hidden in the address', { STAND_IN_URL: 'http://localhost:4010@evil.com' }],
+  ])('is refused %s, and sales switch off', (_, change) => {
+    const env = { ...ok, ...change }
+    expect(standInUrl(env)).toBeNull()
+    expect(paymentMode(env)).toBe('off')
+    expect(squareFromEnv(env)).toBeNull()
+  })
+
 })
 
 describe('cardFormConfig', () => {
