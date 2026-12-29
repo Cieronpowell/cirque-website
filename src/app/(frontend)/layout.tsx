@@ -33,8 +33,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { picked, Backdrop } = await designForVisitor()
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${rye.variable} ${josefin.variable}`}>
+      <head>{picked !== DEFAULT_DESIGN && <script dangerouslySetInnerHTML={{ __html: LESS_MOTION_SCRIPT }} />}</head>
       <body className="min-h-screen antialiased">
-        {picked !== DEFAULT_DESIGN && <script dangerouslySetInnerHTML={{ __html: LESS_MOTION_SCRIPT }} />}
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-cream focus:p-2 focus:text-ink">
           Skip to content
         </a>

@@ -5,9 +5,10 @@ export const LESS_MOTION_COOKIE = 'cirque-less-motion'
  * so this keeps it in a cookie, and loads the page again when the server answered without knowing.
  * Written as text because it goes straight into the page: it can't use anything outside itself.
  *
- * It reloads only once the cookie has really changed, so refused cookies can't make it loop. If the
- * setting changes while someone is on another page, it waits for the next load, to not lose a
- * half-filled form.
+ * It goes in the page's <head>, so nothing of the design shows or runs first. It reloads only once the cookie has really changed, so
+ * refused cookies can't make it loop. If the setting changes while someone is on another page, the
+ * design's Backdrop stays until the next load, to not lose a half-filled form. Pages are never cached;
+ * if that changes, this cookie has to be part of the cache key.
  */
 export const LESS_MOTION_SCRIPT = `(function () {
   try {

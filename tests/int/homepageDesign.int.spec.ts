@@ -69,6 +69,13 @@ describe('homepage design', () => {
     expect(await saved(undefined)).toBe('basic')
   })
 
+  it('shows the basic site, and says so in the log, when the database cannot answer', async () => {
+    const error = vi.fn()
+    const broken = { findGlobal: async () => Promise.reject(new Error('no such table')), logger: { error } } as unknown as Payload
+    expect(await pickedDesign(broken)).toBe('basic')
+    expect(error).toHaveBeenCalledTimes(1)
+  })
+
   it('shows visitors the picked design, whole', async () => {
     await pick('house-lights')
     expect(await designForVisitor()).toEqual({ Home: 'house-lights', Backdrop: 'tent', picked: 'house-lights' })

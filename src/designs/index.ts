@@ -15,10 +15,18 @@ const LOAD: Record<DesignKey, () => Promise<{ default: Design }>> = {
   'house-lights': () => import('./house-lights'),
 }
 
-/** The design picked in the admin. Never picked, or since removed from the code, is the basic site. */
+/**
+ * The design picked in the admin. Never picked, or since removed from the code, is the basic site. So
+ * is a database that can't answer: every page asks this, and none of them should fail over it.
+ */
 export async function pickedDesign(payload: Payload): Promise<DesignKey> {
-  const { design } = await payload.findGlobal({ slug: 'homepage-design', depth: 0 })
-  return isDesignKey(design) ? design : DEFAULT_DESIGN
+  try {
+    const { design } = await payload.findGlobal({ slug: 'homepage-design', depth: 0 })
+    return isDesignKey(design) ? design : DEFAULT_DESIGN
+  } catch (err) {
+    payload.logger.error({ err, msg: 'Could not read the homepage design, so showing the basic site' })
+    return DEFAULT_DESIGN
+  }
 }
 
 /**
