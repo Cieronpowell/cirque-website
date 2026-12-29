@@ -86,9 +86,13 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
         ]),
       ])
       // Don't move the page under someone who is typing.
-      const typing = document.activeElement
-      if (typing instanceof HTMLInputElement && area.contains(typing))
-        await new Promise((done) => typing.addEventListener('blur', done, { once: true }))
+      while (!gone) {
+        const field = document.activeElement
+        if (!field?.closest('form') || !area.contains(field)) break
+        await new Promise((done) => field.addEventListener('blur', done, { once: true }))
+        // Leaving the field may be them pressing the button, so let that land first.
+        await new Promise((done) => setTimeout(done, 1000))
+      }
       if (gone) return
 
       const made = JSON.parse(contents) as Pressing

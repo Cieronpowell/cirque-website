@@ -57,6 +57,33 @@ test.describe('White Label', () => {
     expect(errors).toEqual([])
   })
 
+  test('waits for someone filling in the sign-up before it changes the page', async ({ page }) => {
+    test.slow()
+    await force3D(page)
+    await pauseMotion(page)
+    // Hold the drawing code back until the field is in use, as on a slow connection.
+    let open = () => {}
+    const typing = new Promise<void>((done) => (open = done))
+    await page.route(/\.js(\?|$)/, async (route) => {
+      const response = await route.fetch()
+      const body = await response.text()
+      if (body.includes('WebGLRenderer')) await typing
+      await route.fulfill({ response, body })
+    })
+    await page.setViewportSize({ width: 390, height: 700 })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    test.skip(!(await canDraw(page)), 'This browser has no WebGL')
+    const email = page.locator('main').getByRole('form', { name: 'Newsletter signup' }).getByRole('textbox').first()
+    await email.focus()
+    open()
+    await page.waitForTimeout(3000)
+    await expect(record(page)).not.toHaveAttribute('data-wl', 'live')
+    await email.blur()
+    await expect(record(page)).toHaveAttribute('data-wl', 'live', { timeout: 60_000 })
+    // Still at the sign-up, not moved to another part of the page.
+    await expect(email).toBeInViewport()
+  })
+
   test('in motion it reaches CAMUKG silently, pauses, and gives the words back if the graphics chip drops out', async ({ page }) => {
     test.slow()
     const errors: string[] = []
