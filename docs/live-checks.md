@@ -13,8 +13,11 @@ uses an event called "Nightly test event (please leave)", which it makes itself,
 someone changes it, and clears of orders older than 14 days. Its emails go to Resend's test inbox.
 
 GitHub emails you when one fails. Open the run: the log says which step failed, and the nightly one
-keeps a screenshot. If the check after a deploy fails, open the site, and
-[roll back](deploy.md#rollback) if it's broken.
+keeps a screenshot.
+
+- **After a deploy:** open the site, and [roll back](deploy.md#rollback) if it's broken.
+- **Nightly, at the refund:** check that Square's sandbox webhook still points at dev
+  ([ticketing.md](ticketing.md)).
 
 ## Setting it up (once)
 

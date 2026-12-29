@@ -26,6 +26,9 @@ const square = async (path: string, body?: object) => {
   return json
 }
 
+// Trying again would buy a second ticket and leave the first one unrefunded.
+test.describe.configure({ retries: 0, timeout: 180_000 })
+
 test('a ticket can be bought and refunded on the dev site', async ({ page, baseURL }) => {
   test.skip(baseURL !== DEV_SITE && !LOCAL.test(baseURL ?? ''), 'Only ever buys on the dev site')
   await throughAccess(page, baseURL!)
@@ -56,10 +59,13 @@ test('a ticket can be bought and refunded on the dev site', async ({ page, baseU
   await expect(page.getByRole('heading', { level: 1 })).toContainText("You're in")
   await expect(page.getByTestId('ticket')).toHaveCount(1)
 
-  const { payments = [] } = await square(`/v2/payments?begin_time=${encodeURIComponent(started)}&limit=100`)
-  const mine = payments.filter((p) => p.reference_id === orderNumber)
-  expect(mine).toHaveLength(1)
-  expect(mine[0]).toMatchObject({ status: 'COMPLETED' })
+  // Square can take a few seconds to list a new payment.
+  let mine: NonNullable<Answer['payments']> = []
+  await expect(async () => {
+    const { payments = [] } = await square(`/v2/payments?begin_time=${encodeURIComponent(started)}&limit=100`)
+    mine = payments.filter((p) => p.reference_id === orderNumber)
+    expect(mine).toMatchObject([{ status: 'COMPLETED' }])
+  }).toPass({ timeout: 30_000 })
   await square('/v2/refunds', {
     idempotency_key: `nightly-${orderNumber}`,
     payment_id: mine[0].id,
