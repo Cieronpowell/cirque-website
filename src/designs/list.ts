@@ -1,0 +1,28 @@
+/**
+ * Every homepage design a super admin can pick under Website → Homepage design. Each key is the name
+ * of the design's folder here and in public/designs. How to add or remove one: docs/designs.md.
+ */
+export const DESIGNS = {
+  basic: {
+    label: 'Basic site',
+    description: 'The original homepage: the bulb-lit sign, what we put on, upcoming nights and residents.',
+  },
+  'last-light': {
+    label: 'Last Light to First Chair',
+    description:
+      'One night in Whistler that moves as fans scroll: sunset, the village, the queue, the floor and first chair, with your next events, residents and photos along the way.',
+  },
+  'house-lights': {
+    label: 'House Lights',
+    description:
+      'The whole site inside a 3D big top: the curtain opens as fans scroll, bulbs spell out the next date, and every page is a place in the tent. Phones that cannot draw it get a flat version.',
+  },
+} as const satisfies Record<string, { label: string; description: string }>
+
+export type DesignKey = keyof typeof DESIGNS
+
+export const DEFAULT_DESIGN: DesignKey = 'basic'
+
+export const isDesignKey = (key: unknown): key is DesignKey => typeof key === 'string' && Object.hasOwn(DESIGNS, key)
+
+export const designPreview = (key: DesignKey) => `/designs/${key}/preview.jpg`

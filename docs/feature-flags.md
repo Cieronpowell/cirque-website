@@ -6,6 +6,9 @@ New features ship switched off. A super admin turns them on, or off again, in th
 The dev site and the live site each keep their own switches, so a feature can be on in dev while it
 is still off for fans.
 
+Homepage designs are the exception: they are picked one at a time under **Website → Homepage design**
+instead of having a flag each. See [designs.md](designs.md).
+
 ## Who can do what
 
 | Login | Can do |

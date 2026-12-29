@@ -1,0 +1,106 @@
+/* ---- House Lights, the 3D big top. Applies only while the design is live. ---- */
+.house-lights {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -10;
+  width: 100%;
+  /* The tallest the screen gets, so the picture doesn't jump when a phone's address bar hides. */
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+html[data-world='live'] .house-lights {
+  opacity: 1;
+}
+.chapter {
+  position: relative;
+  height: calc(var(--screens) * 100svh);
+}
+.chapter-pin {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  text-shadow: 0 1px 14px rgb(13 9 9 / 0.9), 0 0 3px rgb(13 9 9 / 0.8);
+}
+/* A shade behind the words, so they read over whatever the room is doing. Soft on every side,
+   because it scrolls past with them. */
+.chapter-pin::before {
+  content: '';
+  position: absolute;
+  inset: 45% calc(50% - 50vw) 0;
+  z-index: -1;
+  background: linear-gradient(to top, transparent, rgb(13 9 9 / 0.8) 22%, rgb(13 9 9 / 0.72) 55%, transparent);
+}
+@media (width >= 48rem) {
+  .chapter-pin:not(.items-center, .chapter-wide)::before {
+    inset: 0 auto 0 calc(50% - 50vw);
+    width: min(62vw, 64rem);
+    background: radial-gradient(ellipse 60% 48% at 38% 50%, rgb(13 9 9 / 0.88) 25%, transparent 100%);
+  }
+}
+/* Until the room is drawn, and on devices that can't draw it, the page stands on its own. */
+html:not([data-world='live']) .big-top {
+  background:
+    linear-gradient(to bottom, rgb(13 9 9 / 0.35), rgb(13 9 9 / 0.75)),
+    repeating-linear-gradient(90deg, #3b0c0f 0 34px, #6e1418 34px 52px, #2a0a0c 52px 86px);
+  background-attachment: fixed;
+}
+html:not([data-world='live']) .big-top .chapter:not(:first-child) {
+  height: auto;
+}
+html:not([data-world='live']) .big-top .chapter:not(:first-child) .chapter-pin {
+  position: relative;
+  min-height: 62svh;
+  justify-content: center;
+}
+/* The light board says the name once it's lit; the heading stays for screen readers. */
+html[data-world='live'] :is(.big-top-name, [data-page-hero][data-spelled] h1) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Inner pages open on their own corner of the room, then the page slides up over it. */
+html[data-world='live'] [data-page-hero] {
+  display: flex;
+  min-height: 74svh;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 0;
+  background: linear-gradient(to top, var(--color-ink), rgb(13 9 9 / 0.5) 22%, transparent 48%);
+}
+/* A page that prints its own title needs room for it under the bulbs. */
+html[data-world='live'] [data-page-hero]:not([data-spelled]) {
+  min-height: 92svh;
+}
+@media (width < 48rem) {
+  html[data-world='live'] [data-page-hero]:not([data-spelled]) h1 {
+    font-size: 2.35rem;
+  }
+}
+html[data-world='live'] [data-page-hero] > [aria-hidden],
+html[data-world='live'] [data-page-hero] svg {
+  display: none;
+}
+html[data-world='live'] [data-page-hero] > .relative {
+  width: 100%;
+}
+html[data-world='live'] [data-page-hero] ~ * {
+  background-color: var(--color-ink);
+}
+@keyframes cue {
+  from { transform: scaleY(0); }
+  60%, to { transform: scaleY(1); }
+}
+.scroll-cue {
+  transform-origin: top;
+  animation: cue 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue { animation: none; }
+}
+html[data-motion='paused'] .scroll-cue {
+  animation: none;
+}

@@ -18,6 +18,7 @@ import * as migration_20261222_040427_merch_shop from './20261222_040427_merch_s
 import * as migration_20261223_003607_problem_alerts from './20261223_003607_problem_alerts';
 import * as migration_20261223_005146_legal_pages from './20261223_005146_legal_pages';
 import * as migration_20261223_012636_newsletter_unsubscribe from './20261223_012636_newsletter_unsubscribe';
+import * as migration_20261229_050728_homepage_design from './20261229_050728_homepage_design';
 
 export const migrations = [
   {
@@ -118,6 +119,11 @@ export const migrations = [
   {
     up: migration_20261223_012636_newsletter_unsubscribe.up,
     down: migration_20261223_012636_newsletter_unsubscribe.down,
-    name: '20261223_012636_newsletter_unsubscribe'
+    name: '20261223_012636_newsletter_unsubscribe',
+  },
+  {
+    up: migration_20261229_050728_homepage_design.up,
+    down: migration_20261229_050728_homepage_design.down,
+    name: '20261229_050728_homepage_design'
   },
 ];

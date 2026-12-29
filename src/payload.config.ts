@@ -13,6 +13,7 @@ import { collections } from './collections'
 import { AlertSettings } from './globals/AlertSettings'
 import { MerchSettings } from './globals/MerchSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
+import { HomepageDesign } from './globals/HomepageDesign'
 import { LegalPages } from './globals/LegalPages'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
@@ -102,7 +103,7 @@ export default buildConfig({
     passwordHashIterations: 100000,
   },
   collections,
-  globals: [SiteSettings, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
+  globals: [SiteSettings, HomepageDesign, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
   endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
