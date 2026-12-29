@@ -27,6 +27,11 @@ export const DESIGNS = {
     description:
       'A wall of full-screen posters, one for each of the next nights. Fans scroll, or press and hold, to burn through to the next one.',
   },
+  'the-ring': {
+    label: 'The Ring',
+    description:
+      'A ring of sand that moves to a silent beat and spells out each date. Every night, DJ and email address draws its own shape. It also changes the top of event pages.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type DesignKey = keyof typeof DESIGNS

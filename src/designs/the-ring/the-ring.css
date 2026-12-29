@@ -1,0 +1,18 @@
+/* Once the sand is up it spells these words itself, so the printed ones step aside. They stay in the
+   page for screen readers, search engines and browsers without WebGL 2. */
+html[data-ring='on'] .ring-spelled {
+  opacity: 0;
+}
+/* The phone menu covers the page, deck included. */
+body:has(header details[open]) [data-ring-deck] {
+  display: none;
+}
+body:has([data-ring-deck]) footer {
+  padding-bottom: 6.5rem;
+}
+/* On phones an event's buy bar has the bottom edge, and says the same thing. */
+@media (width < 48rem) {
+  body:has([data-buy-bar]) [data-ring-deck] {
+    display: none;
+  }
+}
