@@ -5,6 +5,9 @@ import React from 'react'
 import { Atmosphere } from '@/components/Atmosphere'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { designForVisitor } from '@/designs'
+import { LESS_MOTION_SCRIPT } from '@/designs/lessMotion'
+import { DEFAULT_DESIGN } from '@/designs/list'
 import { linkPreviewsOn } from '@/lib/data'
 import { sitePreview } from '@/lib/linkPreview'
 import './globals.css'
@@ -26,13 +29,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return (await linkPreviewsOn()) ? { ...metadata, ...sitePreview() } : metadata
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { picked, Backdrop } = await designForVisitor()
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${rye.variable} ${josefin.variable}`}>
       <body className="min-h-screen antialiased">
+        {picked !== DEFAULT_DESIGN && <script dangerouslySetInnerHTML={{ __html: LESS_MOTION_SCRIPT }} />}
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-cream focus:p-2 focus:text-ink">
           Skip to content
         </a>
+        {Backdrop && <Backdrop />}
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />

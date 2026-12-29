@@ -141,6 +141,7 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'homepage-design': HomepageDesign;
     'legal-pages': LegalPage;
     'ticketing-settings': TicketingSetting;
     'merch-settings': MerchSetting;
@@ -149,6 +150,7 @@ export interface Config {
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'homepage-design': HomepageDesignSelect<false> | HomepageDesignSelect<true>;
     'legal-pages': LegalPagesSelect<false> | LegalPagesSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
     'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
@@ -1676,6 +1678,18 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Pick the homepage fans see. It goes live when you save, and your events, photos and text stay the same in every design. Anyone whose device asks for less motion always gets the basic site. Only super admins see this page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage-design".
+ */
+export interface HomepageDesign {
+  id: number;
+  design: 'basic';
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * The Privacy and Terms pages. Fans see them once a super admin switches on "Privacy and terms pages" under People → Features, so fill in the details below first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1875,6 +1889,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         spotify?: T;
         youtube?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homepage-design_select".
+ */
+export interface HomepageDesignSelect<T extends boolean = true> {
+  design?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
