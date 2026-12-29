@@ -7,7 +7,8 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
 import { Starburst } from '@/components/Starburst'
 import { Ticker } from '@/components/Ticker'
-import { getHomepageEvents, getResidents, getSiteSettings, legalPagesOn } from '@/lib/data'
+import { BigTopHome } from '@/components/world/BigTopHome'
+import { getHomepageEvents, getResidents, getSiteSettings, houseLightsOn, legalPagesOn } from '@/lib/data'
 import { tickerItems } from '@/lib/ticker'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
@@ -20,6 +21,7 @@ const curtainClip = {
 }
 
 export default async function HomePage() {
+  if (await houseLightsOn()) return <BigTopHome />
   const [settings, events, residents, legal] = await Promise.all([
     getSiteSettings(),
     getHomepageEvents(3),
