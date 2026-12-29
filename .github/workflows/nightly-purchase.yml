@@ -4,13 +4,13 @@ name: Nightly test purchase
 # No real money: dev uses Square's sandbox. Never touches production.
 on:
   schedule:
-    # 4:17 or 5:17 AM in Whistler, after the nightly package updates.
-    - cron: '17 12 * * *'
+    # 5:17 or 6:17 AM in Whistler, well after the nightly package updates have deployed.
+    - cron: '17 13 * * *'
   workflow_dispatch:
 
 concurrency:
-  # Shares the dev deploy queue, so it never runs in the middle of a deploy.
-  group: deploy-develop
+  # Not the deploy queue: only one run can wait there, so this could push out a waiting deploy.
+  group: nightly-purchase
   cancel-in-progress: false
 
 permissions:

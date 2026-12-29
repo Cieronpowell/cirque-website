@@ -6,7 +6,7 @@ can't: a bad key, a Cloudflare setting, or Square changing something.
 | Check | When | What it does |
 | --- | --- | --- |
 | **Check the site after deploying** (in the Deploy workflow) | After each deploy to dev or production | Opens the main pages, an event, the admin login and the door. Changes nothing. |
-| **Nightly test purchase** | About 4 or 5 AM in Whistler, and from the Actions tab | Buys a $1 ticket on dev with Square's test card, then refunds it in Square and waits for the order to say so. |
+| **Nightly test purchase** | About 5 or 6 AM in Whistler, and from the Actions tab | Buys a $1 ticket on dev with Square's test card, then refunds it in Square and waits for the order to say so. |
 
 The nightly purchase only ever runs on dev, which uses Square's sandbox, so no real money moves. It
 uses an event called "Nightly test event (please leave)", which it makes itself, puts back on sale if
