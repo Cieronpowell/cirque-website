@@ -1557,6 +1557,85 @@ button.cirque-button {
   }
 }
 
+// Homepage design page (super admins)
+.cirque-designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+  max-width: 1080px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 6px;
+    background: var(--theme-elevation-50);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--theme-elevation-500);
+    }
+
+    &:has(:checked) {
+      border-color: var(--cirque-red);
+      box-shadow: 0 0 0 1px var(--cirque-red);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--theme-text);
+      outline-offset: 3px;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 3px;
+    }
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--cirque-red);
+    }
+  }
+
+  &__live {
+    margin-left: auto;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
 // Contacts book: type filters above the table, links in its cells, and the card on Overview tabs.
 .cirque-kinds {
   display: flex;

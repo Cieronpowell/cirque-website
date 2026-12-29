@@ -49,6 +49,7 @@ import { PhoneCell as PhoneCell_71ea50db028f04f5b1f798f413dbf561 } from '../../.
 import { EmailCell as EmailCell_71ea50db028f04f5b1f798f413dbf561 } from '../../../components/admin/ContactCells'
 import { ContactKinds as ContactKinds_106cf179363160e83b8d30f399dfe040 } from '../../../components/admin/ContactKinds'
 import { NewsletterExport as NewsletterExport_405d0f4d31beb756ec2e97b6825e6d38 } from '../../../components/admin/NewsletterExport'
+import { DesignPicker as DesignPicker_21ab1f4c410851733c4652e3b05e2b1a } from '../../../components/admin/DesignPicker'
 import { FeatureSwitches as FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1 } from '../../../components/admin/FeatureSwitches'
 import { AdminIcon as AdminIcon_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
 import { AdminLogo as AdminLogo_81fda60f3e3709e861f40982a767707d } from '../../../components/admin/Brand'
@@ -117,6 +118,7 @@ export const importMap = {
   "/components/admin/ContactCells#EmailCell": EmailCell_71ea50db028f04f5b1f798f413dbf561,
   "/components/admin/ContactKinds#ContactKinds": ContactKinds_106cf179363160e83b8d30f399dfe040,
   "/components/admin/NewsletterExport#NewsletterExport": NewsletterExport_405d0f4d31beb756ec2e97b6825e6d38,
+  "/components/admin/DesignPicker#DesignPicker": DesignPicker_21ab1f4c410851733c4652e3b05e2b1a,
   "/components/admin/FeatureSwitches#FeatureSwitches": FeatureSwitches_66bbba0fbf2df1ca07f3e2dfe5568dc1,
   "/components/admin/Brand#AdminIcon": AdminIcon_81fda60f3e3709e861f40982a767707d,
   "/components/admin/Brand#AdminLogo": AdminLogo_81fda60f3e3709e861f40982a767707d,
