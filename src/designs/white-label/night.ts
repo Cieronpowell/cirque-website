@@ -1,5 +1,6 @@
 import { lineupNames, sellsTickets } from '@/components/EventStub'
 import type { Event } from '@/payload-types'
+import { hasEnded } from '@/lib/eventQueries'
 import { categoryLabel, eventDateParts } from '@/lib/format'
 import { placeOf } from '@/lib/venues'
 
@@ -98,7 +99,7 @@ export function nights(
         place: placeOf(listed).name || CAMUKG.place,
       },
     })
-  } else if (now.getTime() < Date.parse(CAMUKG.date)) {
+  } else if (!hasEnded(CAMUKG, now)) {
     const { date, ...night } = CAMUKG
     all.push({ date, night, star: true })
   }
