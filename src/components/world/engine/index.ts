@@ -326,6 +326,7 @@ export async function createWorld(canvas: HTMLCanvasElement, data: WorldData, fo
   core.position.set(...ROOM.ball)
   const wire = add(new THREE.CylinderGeometry(0.035, 0.035, 9, 5), black)
   let sheetAsked = false
+  let photosIn = 0
   const loadPhotos = () => {
     if (sheetAsked || !data.photos.length) return
     sheetAsked = true
@@ -581,7 +582,9 @@ export async function createWorld(canvas: HTMLCanvasElement, data: WorldData, fo
     light.uWash.value = state.wash
     light.uStage.value = state.stage * (0.85 + 0.15 * Math.sin(time * 6.4) * (still ? 0 : 1))
     light.uSpin.value = time * 0.12
-    ballUniforms.uBurst.value = data.photos.length ? state.burst : 0
+    // The ball stays whole until its photos have arrived, then opens at its own pace.
+    if (ballUniforms.uAtlas.value) photosIn = still ? 1 : Math.min(1, photosIn + dt / 1.2)
+    ballUniforms.uBurst.value = state.burst * photosIn
     ballUniforms.uFace.value.copy(camera.matrixWorld)
     core.visible = ballUniforms.uBurst.value < 0.02
     crowd.visible = camera.position.z < 12 && camera.position.y < 14 && camera.position.z > -9
@@ -718,6 +721,7 @@ export async function createWorld(canvas: HTMLCanvasElement, data: WorldData, fo
         shift.x = shift.y = NaN
         lastEye.setScalar(NaN)
         filmUniforms.uRush.value = 0
+        if (ballUniforms.uAtlas.value) photosIn = 1
       }
       advance(seconds)
     },
