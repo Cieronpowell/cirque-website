@@ -180,8 +180,8 @@ body:has([data-cart-bar]) footer {
   }
 }
 
-/* The wall of posters (feature flag livingPoster): sheets settle square on the screen, and the
-   desktop menu gets a solid bar because the posters behind it come in every colour. */
+/* The wall of posters (feature flag livingPoster): the desktop menu gets a solid bar, because the
+   posters behind it come in every colour. */
 @media (width >= 48rem) {
   body:has([data-bill]) > header {
     position: fixed;

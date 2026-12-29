@@ -42,9 +42,9 @@ export function drawPoster(canvas: HTMLCanvasElement, poster: Poster, sheet: She
   // The line-up sits at the foot, wrapped by name so no name is split.
   c.textAlign = 'center'
   const names = wrap(poster.small.map((n) => n.toUpperCase()), (t) => c.measureText(t).width, inner)
-  const foot = names.length * print * 1.55
+  const foot = names.length && names.length * print * 1.55 + print
   names.forEach((line, i) => {
-    c.fillText(line, sheet.width / 2, sheet.height - sheet.bottom - foot + print * 1.2 + i * print * 1.55)
+    c.fillText(line, sheet.width / 2, sheet.height - sheet.bottom - foot + print * 2.2 + i * print * 1.55)
   })
   c.letterSpacing = '0px'
 

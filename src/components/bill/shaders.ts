@@ -155,7 +155,7 @@ vec3 melt(sampler2D print, sampler2D drip, vec2 q, float age) {
     float mid = (cell + 0.5 + (fract(h * 5.7) - 0.5) * 0.3) / n + sin(q.y * 9.0 + h * 20.0) * 0.0015;
     float len = run * (0.03 + 0.30 * pow(fract(h * 17.3), 1.8)) * step(0.30, h) * (0.8 + 0.2 * sin(age * 0.5 + h * 9.0));
     /* The date runs less, or it would drip over the line-up. */
-    len *= 1.0 - 0.72 * step(0.5, under.g);
+    len *= 1.0 - 0.85 * step(0.5, under.g);
     float neck = wide * (0.62 + 0.9 * exp(-away * 45.0) + 0.38 * smoothstep(len - wide * 5.0, len - wide, away));
     float x = (q.x - mid) / neck;
     float tip = len - neck * (1.0 - sqrt(max(0.0, 1.0 - x * x)));
@@ -179,7 +179,8 @@ vec3 melt(sampler2D print, sampler2D drip, vec2 q, float age) {
   wet += (vec3(0.9, 0.82, 0.74) * (gloss * 0.75 + shine)) * (0.6 + 0.6 * smoothstep(0.4, 0.7, ripple));
   vec3 c = mix(paper, wet, clamp(m, 0.0, 1.0));
   float line = texture(print, q / size).b;
-  float clear = clamp(textureLod(print, q / size, 5.0).b * 4.0, 0.0, 1.0) * (1.0 - ink.r) * (1.0 - ink.g);
+  vec2 dry = texture(print, q / size).rg;
+  float clear = clamp(textureLod(print, q / size, 5.0).b * 5.0, 0.0, 1.0) * (1.0 - max(dry.r, dry.g));
   c = mix(c, paper, clear);
   return mix(c, vec3(0.10, 0.03, 0.03), line);
 }
@@ -306,7 +307,7 @@ void main() {
   }
   /* The pointer carries a warm light. */
   float near = distance(p, pointer.xy);
-  c *= 1.0 + vec3(0.75, 0.46, 0.26) * pointer.z * exp(-near * near * 14.0);
+  c *= 1.0 + vec3(0.75, 0.46, 0.26) * pointer.z * exp(-near * near * 14.0) * (1.0 - 0.9 * clamp(dot(c, vec3(0.33)), 0.0, 1.0));
   color = vec4(c, 1.0);
 }`
 
