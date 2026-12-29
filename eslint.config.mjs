@@ -31,6 +31,7 @@ const eslintConfig = [
       'cloudflare-env.d.ts',
       'coverage/',
       'playwright-report/',
+      'playwright-report-square/',
       'test-results/',
       'src/migrations/',
       'src/app/(payload)/', 'src/payload-types.ts', 'src/payload-generated-schema.ts'],

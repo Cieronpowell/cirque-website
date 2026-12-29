@@ -8,6 +8,8 @@ export type SquareConfig = {
   accessToken: string
   locationId: string
   environment: 'production' | 'sandbox'
+  /** The e2e tests' stand-in, instead of Square. */
+  url?: string
   fetch?: typeof fetch
 }
 
@@ -168,7 +170,7 @@ export function paymentLinkBody(input: CheckoutInput, locationId: string) {
 
 export function createSquareClient(config: SquareConfig) {
   const doFetch = config.fetch ?? fetch
-  const root = baseUrl(config.environment)
+  const root = config.url ?? baseUrl(config.environment)
 
   async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
     const res = await doFetch(`${root}${path}`, {
