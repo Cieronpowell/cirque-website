@@ -89,7 +89,7 @@ export class Party {
           void main(){
             float along = 1.-vUv.y; float half_ = .02+along*.46; float x = abs(vUv.x-.5)/half_;
             float edge = 1.-smoothstep(.0,1.,x);
-            float smoke = .45+.9*dFbm(vec2(vUv.x*3.+uSeed, along*5.-uTime*.35));
+            float smoke = .45+.9*dNoise(vec2(vUv.x*4.+uSeed, along*7.-uTime*.5));
             gl_FragColor = vec4(uColour*edge*edge*smoke*pow(1.-along,1.25)*(.6+uBeat*.5), 1.);
           }`,
         ),

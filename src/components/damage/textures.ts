@@ -90,7 +90,7 @@ export async function posterTexture(event: DamageEvent, width: number, height: n
   c.fillStyle = cream
   c.textAlign = 'center'
   c.textBaseline = 'alphabetic'
-  const unit = tall ? w / 10 : h / 7.2
+  const unit = tall ? Math.min(w / 10, h / 15) : h / 7.2
   const spaced = (text: string, y: number, size: number, x = w / 2, most = w * 0.86) => {
     c.font = `700 ${size}px ${f.sans}`
     c.letterSpacing = `${size * 0.2}px`
@@ -110,12 +110,12 @@ export async function posterTexture(event: DamageEvent, width: number, height: n
     return start + (set.length - 1) * px * 1.02
   }
   if (tall) {
-    spaced(event.weekday, h * 0.12, unit * 0.75)
+    spaced(event.weekday, h * 0.1, unit * 0.75)
     c.font = `${unit * 4.6}px ${f.display}`
-    c.fillText(event.day, w / 2, h * 0.12 + unit * 4.2)
-    spaced(event.month, h * 0.12 + unit * 5.3, unit * 0.75)
-    const end = title(w / 2, h * 0.12 + unit * 6.4, w * 0.84, unit * 1.45, 3, 'top')
-    spaced(event.place, Math.max(end + unit * 0.95, h * 0.8), unit * 0.48)
+    c.fillText(event.day, w / 2, h * 0.1 + unit * 4.2)
+    spaced(event.month, h * 0.1 + unit * 5.3, unit * 0.75)
+    const end = title(w / 2, h * 0.1 + unit * 6.3, w * 0.84, unit * 1.3, 3, 'top')
+    spaced(event.place, end + unit * 0.95, unit * 0.48)
   } else {
     const left = w * 0.17
     c.fillStyle = 'rgba(13,4,4,0.35)'

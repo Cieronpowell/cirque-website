@@ -290,7 +290,7 @@ export class DamageStage {
 
   private async buildCases() {
     const frame = new THREE.MeshStandardMaterial({ color: 0x2a0d0c, metalness: 0.75, roughness: 0.35, envMapIntensity: 0.9 })
-    const dark = lit(new THREE.MeshStandardMaterial({ color: 0x0c0606, metalness: 0.6, roughness: 0.2, envMapIntensity: 0.9, transparent: true, opacity: 0.8 }), this.room)
+    const dark = lit(new THREE.MeshStandardMaterial({ color: 0x0c0606, metalness: 0.25, roughness: 0.38, envMapIntensity: 1.1, transparent: true, opacity: 0.8 }), this.room)
     this.cases = await Promise.all(
       this.layout.cases.map(async (box, i) => {
         const group = new THREE.Group()
@@ -362,7 +362,7 @@ export class DamageStage {
 
   private hitSign(point: Vec, strength: number) {
     this.sound.hit('sign', strength)
-    const reach = (this.layout.tall ? 1.25 : 1.35) + strength * 1.35
+    const reach = (this.layout.tall ? 1.35 : 1.5) + strength * 1.75
     const nudge = new THREE.Matrix4()
     for (const p of this.pieces) {
       if (!p.attached) continue
@@ -381,7 +381,7 @@ export class DamageStage {
     }
     this.splinters.burst(point, 46, 9)
     this.countLetters(point, strength)
-    if (this.pieces.filter((p) => p.attached).length < this.pieces.length * 0.24) {
+    if (this.pieces.filter((p) => p.attached).length < this.pieces.length * 0.36) {
       this.after(0.35, () => {
         for (const p of this.pieces) if (p.attached) this.loosen(p, { ...point, y: -4 }, 0.15)
         this.countLetters(point, 0)
@@ -389,7 +389,7 @@ export class DamageStage {
         this.sound.hit('sign', 0.8)
         this.emit()
       })
-      this.after(1.7, () => this.go())
+      this.after(1.7, () => this.go('sign'))
     }
   }
 
@@ -399,7 +399,7 @@ export class DamageStage {
     this.layout.sign.forEach((l, i) => {
       const own = this.pieces.filter((p) => p.letter === i)
       const left = own.filter((p) => p.attached)
-      if (left.length && left.length < own.length * 0.45 && strength) {
+      if (left.length && left.length < own.length * 0.55 && strength) {
         this.after(0.25 + Math.random() * 0.3, () => {
           for (const p of left) if (p.attached) this.loosen(p, point, 0.1)
           this.countLetters(point, 0)
@@ -445,7 +445,7 @@ export class DamageStage {
     this.splinters.burst({ x: at.x, y: at.y, z: 1 }, 110, 11, 1)
     const poster = target.group.children.find((c) => c instanceof THREE.Mesh && c.material instanceof THREE.MeshBasicMaterial) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
     poster.material.color.setScalar(1.05)
-    if (this.cases.every((c) => c.smashed)) this.after(1.2, () => this.go())
+    if (this.cases.every((c) => c.smashed)) this.after(1.2, () => this.go('cases'))
   }
 
   private hitWall(point: Vec, strength: number) {
@@ -514,21 +514,28 @@ export class DamageStage {
       b.body.setLinvel({ x: (b.home.x - point.x) * (0.5 + Math.random()), y: -lift * 5 + Math.random() * 3, z }, true)
       b.body.setAngvel({ x: (Math.random() - 0.5) * 7, y: (Math.random() - 0.5) * 7, z: (Math.random() - 0.5) * 7 }, true)
     }
+    // The poster cases drop away with the wall, so nothing big is left standing in front of the party.
+    for (const c of this.cases) {
+      c.body?.collider(0).setSensor(true)
+      c.body?.setLinvel({ x: 0, y: -9, z: -2 }, true)
+    }
     for (let i = 0; i < 6; i++) this.dust.puff({ x: (Math.random() - 0.5) * this.layout.view.width, y: Math.random() * top * 0.8, z: 0 }, 22, 6)
-    this.after(1.1, () => this.go())
+    this.after(1.1, () => this.go('wall'))
     this.emit()
   }
 
-  private go() {
-    const from = this.stage
+  /** Moves on from a stage once. Two quick hits can both finish it, and must not skip the next one. */
+  private go(from: Stage) {
+    if (this.stage !== from) return
     this.stage = nextStage(from, this.cases.length)
-    if (this.stage === from) return
     if (this.stage === 'cases') for (const c of this.cases) c.group.visible = true
     if (this.stage === 'inside') {
       // The wrecking ball goes back to its day job.
       const { view, tall } = this.layout
       this.rest = { x: 0, y: view.height * (tall ? 0.75 : 0.72), z: tall ? -2 : -1.5 }
       this.windUp = this.pull = null
+      // On its way up it shouldn't carry a poster off with it.
+      this.ballBody.setEnabled(false)
     }
     this.emit()
   }
