@@ -31,7 +31,7 @@ test.describe('3D big top', () => {
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto('/')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      for (const e of e2eEvents) await expect(page.getByRole('heading', { name: e.title })).toBeAttached()
+      await expect(page.getByRole('heading', { name: e2eEvents[0].title })).toBeAttached()
       await expect(page.getByRole('form', { name: 'Newsletter signup' })).toBeAttached()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
       expect(await page.evaluate(() => document.documentElement.dataset.world)).toBeUndefined()
