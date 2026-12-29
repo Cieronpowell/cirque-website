@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import { lineupNames, sellsTickets } from '@/components/EventStub'
 import { ArrowIcon } from '@/components/Icons'

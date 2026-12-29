@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 /** The start of the tick-box line at checkout. The link opens a new tab so the order isn't lost. */
 export function AgreeToTerms() {

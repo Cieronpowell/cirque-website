@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { MotionToggle } from '@/components/MotionToggle'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import type { Venue } from '@/payload-types'
 import { mapLinkOf } from '@/lib/venues'

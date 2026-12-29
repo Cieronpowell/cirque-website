@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import { countItems, matchCart, merchTotals, type ShopProduct } from '@/lib/merch/cart'
 import { formatCents } from '@/lib/ticketing/money'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/SiteLink'
 
 import { getGalleries, getHomepageEvents, getResidents, getSiteSettings, legalPagesOn } from '@/lib/data'
 import { eventDateParts, formatEventTime } from '@/lib/format'

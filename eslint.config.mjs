@@ -24,6 +24,14 @@ const eslintConfig = [
     },
   },
   {
+    // Public pages that use next/link make fans download the admin. src/components/SiteLink.tsx says why.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/components/admin/**', 'src/components/SiteLink.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [{ name: 'next/link', message: "Use '@/components/SiteLink' on public pages." }] }],
+    },
+  },
+  {
     ignores: [
       '.next/',
       '.open-next/',
