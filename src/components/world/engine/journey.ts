@@ -103,7 +103,7 @@ export function placeFor(pathname: string, data: WorldData): Keyframe {
   if (path === '/about') return word('WHISTLER', 2.15, {})
   if (path === '/signup') return { at: 0, shot: SHOTS.crown, formation: 'star', state: { ...dark, hoist: 1, wash: 0.6, ball: 0.6 } }
   const event = data.events.find((e) => path === `/events/${e.slug}`)
-  if (event) return { ...word('', 0.15, { ball: 0.2 }), formation: dateFormation(event), shot: { ...SHOTS.next, w: 8, h: 8, layout: 'centre' } }
+  if (event) return { ...word('', 0.15, { ball: 0.2 }), formation: dateFormation(event), shot: { ...SHOTS.next, target: [0, 5.7, -4], w: 9.4, h: 9.4, layout: 'centre' } }
   if (path.startsWith('/djs/')) return { at: 0, shot: { ...SHOTS.booth, layout: 'centre' }, formation: 'rays', state: { ...dark, stage: 1, beams: 1 } }
   // Orders, legal pages and anything else: the quiet room.
   return { at: 0, shot: SHOTS.room, formation: 'tent', state: { ...dark, ball: 0.5, beams: 0.4 } }

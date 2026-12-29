@@ -257,6 +257,11 @@ html[data-world='live'] [data-page-hero] {
 html[data-world='live'] [data-page-hero]:not([data-spelled]) {
   min-height: 92svh;
 }
+@media (width < 48rem) {
+  html[data-world='live'] [data-page-hero]:not([data-spelled]) h1 {
+    font-size: 2.35rem;
+  }
+}
 html[data-world='live'] [data-page-hero] > [aria-hidden],
 html[data-world='live'] [data-page-hero] svg {
   display: none;

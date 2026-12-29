@@ -309,7 +309,8 @@ void main(){
   vec2 e = min(vUv, 1.-vUv); float bevel = smoothstep(.0,.07,min(e.x,e.y));
   vec3 col = roomSeen(reflect(-V, N)) * mix(.25, 1., bevel);
   if (vShow > 0.) {
-    vec2 cell = vec2(mod(vPhoto, uGrid), floor(vPhoto / uGrid));
+    float n = floor(vPhoto + .5); // Interpolation can leave 3.9999.
+    vec2 cell = vec2(mod(n, uGrid), floor(n / uGrid));
     vec2 m = vec2(.035); vec2 q = (vUv - m) / (1. - 2.*m);
     vec3 pic = texture2D(uAtlas, (cell + clamp(q,.01,.99)) / uGrid).rgb;
     float inside = step(m.x, e.x) * step(m.y, e.y);
