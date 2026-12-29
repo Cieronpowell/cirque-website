@@ -19,6 +19,7 @@ const MARKS: Record<Exclude<DesignKey, 'basic'>, string> = {
   'house-lights': 'cirque-world',
   'white-label': 'cirque-white-label',
   'burn-the-bill': 'burn-stage',
+  'the-ring': 'ring-stage',
 }
 
 /** Which designs' code a visit to the homepage downloads. */
@@ -39,7 +40,7 @@ const removeLogins = async () => {
 }
 const expectBasic = async (page: Page) => {
   await expect(page.getByRole('region', { name: 'News from the Cirque' })).toBeVisible()
-  await expect(page.locator('.night, .big-top, .house-lights, .wl, [data-bill]')).toHaveCount(0)
+  await expect(page.locator('.night, .big-top, .house-lights, .wl, [data-bill], [data-testid=ring-stage]')).toHaveCount(0)
 }
 
 test.describe('Homepage design', () => {

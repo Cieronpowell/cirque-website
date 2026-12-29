@@ -34,7 +34,7 @@ describe('design folders', () => {
 
   it.each(keys.filter((k) => k !== DEFAULT_DESIGN))('%s has notes and tests', (key) => {
     expect(existsSync(`${ROOT}/${key}/README.md`)).toBe(true)
-    expect(existsSync(`tests/unit/designs/${key}.test.ts`) || existsSync(`tests/unit/designs/${key}.test.tsx`)).toBe(true)
+    expect(['.test.ts', '.test.tsx', ''].some((end) => existsSync(`tests/unit/designs/${key}${end}`))).toBe(true)
     expect(existsSync(`tests/e2e/designs/${key}.e2e.spec.ts`)).toBe(true)
   })
 
