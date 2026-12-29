@@ -47,4 +47,19 @@ test.describe('What’s the damage?', () => {
     await expect(page.getByText('Club nights · Guest DJs · Summer series')).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('button', { name: 'Swing' })).toHaveCount(0)
   })
+
+  test('shows the usual sign if the game fails to download', async ({ page }) => {
+    let blocked = 0
+    await page.route(/\.js(\?|$)/, async (route) => {
+      const response = await route.fetch()
+      if (!(await response.text()).includes('damage-total')) return route.fulfill({ response })
+      blocked++
+      return route.abort()
+    })
+    await page.goto('/')
+    await expect(page.getByText('Club nights · Guest DJs · Summer series')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: 'Upcoming' })).toBeAttached()
+    expect(blocked).toBeGreaterThan(0)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
 })

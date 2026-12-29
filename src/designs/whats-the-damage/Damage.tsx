@@ -2,13 +2,19 @@
 
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { beatFrom } from './lib/bill'
 import type { DamageEvent } from './lib/events'
 
 // Browser only: the 3D and physics code is big, and the server has no use for it.
-const Game = dynamic(() => import('./Game').then((m) => m.Game), { ssr: false, loading: () => <Waiting /> })
+const Game = dynamic(() => import('./Game').then((m) => m.Game, () => NotLoaded), { ssr: false, loading: () => <Waiting /> })
+
+/** Stands in for the game when its code can't be downloaded, such as on a bad connection. */
+function NotLoaded({ onFail }: { onFail: () => void }) {
+  useEffect(() => onFail(), [onFail])
+  return <Waiting />
+}
 
 function Waiting() {
   return (
@@ -18,7 +24,7 @@ function Waiting() {
   )
 }
 
-/** The breakable top of the homepage. `children` is the usual one, shown instead where 3D can't be drawn. */
+/** The breakable top of the homepage. `children` is the usual one, shown instead where the game can't load or be drawn. */
 export function Damage({ events, children }: { events: DamageEvent[]; children: ReactNode }) {
   // A friend's total to beat, from the link they shared.
   const beat = beatFrom(useSearchParams().get('beat') ?? undefined)
