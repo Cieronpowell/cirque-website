@@ -8,7 +8,7 @@ export const SLOTS = 5
 
 const shared = /* glsl */ `
 #define SLOTS ${SLOTS}
-uniform float uBeat, uNeedle, uTime, uFog, uKick, uSnare, uHaze, uBumps, uLamp, uFront, uBurn;
+uniform float uBeat, uNeedle, uTime, uFog, uKick, uSnare, uHaze, uBumps, uLamp, uFront, uBurn, uFollow;
 uniform sampler2D uCut, uWords;
 /** Per word: distance along the record, half width, half height, how far risen. */
 uniform vec4 uWord[SLOTS];
@@ -123,7 +123,8 @@ void main() {
   vec3 along = vec3(outward.z, 0.0, -outward.x);
   float f = fract(vU + 0.5) - 0.5;
   vec4 c = cutAt(vBeat);
-  float pulse = c.r * 1.5 + c.g * 0.5;
+  // Spun fast, the drums would sweep past as flashes, so the glow evens out.
+  float pulse = mix(0.3, c.r * 1.5 + c.g * 0.5, uFollow);
 
   float px = fwidth(vU);
   float blur = max(smoothstep(0.35, 1.1, px), 1.0 - uBumps);
@@ -161,7 +162,7 @@ void main() {
   float m = wordsAt(length(vWorld.xz) - uNeedle, vAlong);
   if (m > 0.001) {
     float ridge = mix(1.0 - 0.8 * wall * (0.35 + 0.65 * clamp(depth, 0.0, 1.0)), 0.55, blur * 0.7);
-    float glint = 0.72 + 0.5 * c.r + 0.35 * pow(0.5 + 0.5 * sin(vAlong * 0.06 - uTime * 1.3 + vU * 0.05), 4.0);
+    float glint = 0.72 + 0.5 * mix(0.2, c.r, uFollow) + 0.35 * pow(0.5 + 0.5 * sin(vAlong * 0.06 - uTime * 1.3 + vU * 0.05), 4.0);
     vec3 ink = mix(vec3(1.0, 0.88, 0.7) * 0.95, vec3(0.5, 0.012, 0.016) * 0.95, white);
     col = mix(col, ink * ridge * glint * uLamp, smoothstep(0.12, 0.6, m) * uPrint);
   }

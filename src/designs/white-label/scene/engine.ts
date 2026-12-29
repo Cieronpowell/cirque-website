@@ -28,7 +28,7 @@ import {
 const TINT = { A: new THREE.Color(1.0, 0.055, 0.05), B: new THREE.Color(0.95, 0.42, 0.12) }
 
 /** What the picture needs to know about the deck each frame. */
-export type Turn = { beat: number; label: number; speed: number; pulse: number }
+export type Turn = { beat: number; label: number; speed: number; pulse: number; steady: number }
 
 /** One strip of points per groove wall. Where each lands on the record is worked out in the shader. */
 function vinylShape(points: number) {
@@ -136,6 +136,7 @@ export function createStage(
     uLamp: { value: 1 },
     uFront: { value: 0 },
     uBurn: { value: 0 },
+    uFollow: { value: 1 },
     uCut: { value: sides.A.cut },
     uWords: { value: sheet },
     uWord: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4(0, 1, 1, 0)) },
@@ -449,6 +450,7 @@ export function createStage(
       shared.uTime.value = still ? 0 : time
       shared.uBeat.value = turn.beat
       shared.uKick.value = level.kick * live
+      shared.uFollow.value = still ? 1 : turn.steady
       shared.uSnare.value = level.snare * live
       shared.uNeedle.value = shown.needle
       // Always see about the same share of the way ahead, whatever the scale.

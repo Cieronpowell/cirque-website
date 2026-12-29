@@ -112,13 +112,23 @@ describe('the deck', () => {
     run(deck, 4)
     expect(deck.pulse).toBeCloseTo(IDLE, 1)
     // Rubbing back and forth, five times a second.
+    expect(deck.steady).toBe(1)
     let most = 0
+    let follow = 0
     for (let i = 0; i < 20; i++) {
       deck.hold(i % 2 ? 6 : -6)
       run(deck, 0.1)
-      if (i > 1) most = Math.max(most, deck.pulse)
+      if (i > 1) {
+        most = Math.max(most, deck.pulse)
+        follow = Math.max(follow, deck.steady)
+      }
     }
     expect(most).toBeLessThan(0.1)
+    expect(follow).toBeLessThan(0.1)
+    // Held still, the groove gets its light back.
+    deck.hold(0)
+    run(deck, 3)
+    expect(deck.steady).toBe(1)
   })
   it('turns the label upright to be read', () => {
     const deck = createDeck()
