@@ -2,6 +2,8 @@ import { BPM, LOOP } from './tune'
 
 /** How fast it turns when left alone, where 1 is the pattern at full tempo. */
 export const IDLE = 0.7
+/** Past this speed the lights stop following the drums, so scratching can't make the page flash. */
+const CALM = 1.1
 /** Radians of record per beat while the label is in view. A lazy turn: the real 33 would blur it. */
 const LABEL_TURN = 0.62
 
@@ -12,6 +14,7 @@ const LABEL_TURN = 0.62
 export function createDeck() {
   let speed = 0
   let beat = 0
+  let pulse = 0
   let label = 0
   let held: number | null = null
   let spinback = 0
@@ -27,6 +30,10 @@ export function createDeck() {
     },
     get label() {
       return label
+    },
+    /** How strongly the lights follow the drums, 0 to 1. Goes at once with speed, and comes back slowly. */
+    get pulse() {
+      return pulse
     },
     get rewinding() {
       return spinback > 0
@@ -62,6 +69,9 @@ export function createDeck() {
         }
       } else if (held !== null) speed += (held - speed) * (1 - Math.exp(-dt * 30))
       else speed += (pace - speed) * (1 - Math.exp(-dt * 4))
+      const fast = Math.abs(speed)
+      const want = Math.min(1, fast) * Math.max(0, Math.min(1, 1 - (fast - CALM) / 0.4))
+      pulse = Math.min(want, pulse + dt * 0.8)
       const moved = (speed * dt * BPM) / 60
       beat = (((beat + moved) % LOOP) + LOOP) % LOOP
       if (settled && held === null && spinback === 0) {
