@@ -59,6 +59,9 @@ Changing a `PAYLOAD_SECRET_*` logs everyone out of the admin on that site and br
 another secret, add it to `WORKER_SECRETS` in `scripts/cloudflare/config.mjs` and create
 `<NAME>_DEV` and `<NAME>_PRODUCTION` repository secrets.
 
+After each deploy, a browser opens the main pages. If one is broken, the run fails and says how to
+roll back. See [live-checks.md](live-checks.md).
+
 ### Domains
 
 `cirquewhis.com` is already on Cloudflare, so there's nothing to switch over. The deploy attaches
