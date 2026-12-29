@@ -14,7 +14,11 @@ const admin = { email: 'e2e-designs-admin@example.com', password }
 const PAGE = '/admin/globals/homepage-design'
 
 /** Text found only in each design's browser code, to tell when it has been downloaded. */
-const MARKS: Record<Exclude<DesignKey, 'basic'>, string> = { 'last-light': 'night-clock', 'house-lights': 'cirque-world' }
+const MARKS: Record<Exclude<DesignKey, 'basic'>, string> = {
+  'last-light': 'night-clock',
+  'house-lights': 'cirque-world',
+  'white-label': 'cirque-white-label',
+}
 
 /** Which designs' code a visit to the homepage downloads. */
 async function downloadedOn(page: Page) {
@@ -34,7 +38,7 @@ const removeLogins = async () => {
 }
 const expectBasic = async (page: Page) => {
   await expect(page.getByRole('region', { name: 'News from the Cirque' })).toBeVisible()
-  await expect(page.locator('.night, .big-top, .house-lights')).toHaveCount(0)
+  await expect(page.locator('.night, .big-top, .house-lights, .wl')).toHaveCount(0)
 }
 
 test.describe('Homepage design', () => {
