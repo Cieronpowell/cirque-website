@@ -73,6 +73,11 @@ export const FEATURES = {
     label: 'Page list for Google',
     description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
   },
+  livingPoster: {
+    label: 'Burning poster homepage',
+    description:
+      'Turns the homepage into a wall of full-screen posters, one for each of the next nights. Fans scroll, or press and hold, to burn through to the next one.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES

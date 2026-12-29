@@ -14,6 +14,9 @@ export const getClient = cache(async () => getPayload({ config }))
 /** Whether shared links show a picture. Asked by the layout and the page, so looked up once per request. */
 export const linkPreviewsOn = cache(async () => isFeatureOn(await getClient(), 'linkPreviews'))
 
+/** Whether the homepage is the wall of burning posters. */
+export const livingPosterOn = async () => isFeatureOn(await getClient(), 'livingPoster')
+
 export const sitemapOn = async () => isFeatureOn(await getClient(), 'sitemap')
 
 // Reads pass `joins` to skip the admin's join fields (an event's gallery, money and guest list, a DJ's events), which
