@@ -13,6 +13,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: (k: string) => (ja
 // Loading the real designs would pull in the whole site; which one was asked for is what matters here.
 vi.mock('@/designs/basic', () => ({ default: { Home: 'basic' } }))
 vi.mock('@/designs/last-light', () => ({ default: { Home: 'last-light' } }))
+vi.mock('@/designs/burn-the-bill', () => ({ default: { Home: 'burn-the-bill' } }))
 vi.mock('@/designs/house-lights', () => ({ default: { Home: 'house-lights', Backdrop: 'tent' } }))
 vi.mock('@/designs/white-label', () => ({ default: { Home: 'white-label' } }))
 
