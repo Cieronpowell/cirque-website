@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { BillHome } from '@/components/bill/BillHome'
 import { EventStub } from '@/components/EventStub'
 import { ArrowIcon, DiscoIcon, StarIcon } from '@/components/Icons'
 import { MarqueeSign } from '@/components/MarqueeSign'
@@ -7,7 +8,7 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { Socials } from '@/components/Socials'
 import { Starburst } from '@/components/Starburst'
 import { Ticker } from '@/components/Ticker'
-import { getHomepageEvents, getResidents, getSiteSettings, legalPagesOn } from '@/lib/data'
+import { getHomepageEvents, getResidents, getSiteSettings, legalPagesOn, livingPosterOn } from '@/lib/data'
 import { tickerItems } from '@/lib/ticker'
 import { mediaOf } from '@/lib/media'
 import { Photo } from '@/components/Photo'
@@ -20,6 +21,8 @@ const curtainClip = {
 }
 
 export default async function HomePage() {
+  if (await livingPosterOn()) return <BillHome />
+
   const [settings, events, residents, legal] = await Promise.all([
     getSiteSettings(),
     getHomepageEvents(3),
