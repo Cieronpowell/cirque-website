@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { conductor } from './conductor'
+import { hasScenes, watchScenes } from './scenes'
 import { useNight } from './useNight'
 
 /** The bar's sixteen steps as a row of bulbs, lit in time. Decoration, so it is drawn outside React. */
@@ -33,9 +34,13 @@ function Steps() {
   )
 }
 
-/** Pinned to the bottom once the visitor scrolls: the night on show and a way to its tickets. */
+/**
+ * Pinned to the bottom once the visitor scrolls: the night on show and a way to its tickets. Only on
+ * pages with a ring, so it never covers the merch cart or a checkout.
+ */
 export function RingDeck() {
   const night = useNight()
+  const ring = useSyncExternalStore(watchScenes, hasScenes, () => false)
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const look = () => setScrolled(window.scrollY > window.innerHeight * 0.5)
@@ -43,7 +48,7 @@ export function RingDeck() {
     window.addEventListener('scroll', look, { passive: true })
     return () => window.removeEventListener('scroll', look)
   }, [])
-  if (!night?.href || !scrolled) return null
+  if (!night?.href || !scrolled || !ring) return null
   return (
     <aside
       aria-label="This night"

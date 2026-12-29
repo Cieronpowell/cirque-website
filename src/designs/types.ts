@@ -9,6 +9,6 @@ export type Design = {
   Backdrop?: ComponentType
   /** Comes after the footer on every page. */
   Deck?: ComponentType
-  /** Replaces the top of an event's page. */
-  EventHero?: ComponentType<{ event: Event }>
+  /** Replaces the top of an event's page. `onSale` is true while that page sells tickets or links to them. */
+  EventHero?: ComponentType<{ event: Event; onSale: boolean }>
 }

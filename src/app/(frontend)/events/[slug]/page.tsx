@@ -64,7 +64,7 @@ export default async function EventPage({ params }: Props) {
   return (
     <>
       {EventHero ? (
-        <EventHero event={event} />
+        <EventHero event={event} onSale={showBar} />
       ) : (
         <PageHero
           title={event.title}

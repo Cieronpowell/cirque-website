@@ -47,6 +47,39 @@ test.describe('The Ring', () => {
     await expect(page.locator('audio, video')).toHaveCount(0)
   })
 
+  test('the tickets bar leaves with the ring, so it never covers the merch cart', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 400 })
+    const toBottom = () => page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+    await page.goto(`/events/${TICKET_EVENT_SLUG}`)
+    await sandIsUp(page)
+    await toBottom()
+    const bar = page.getByTestId('ring-deck')
+    await expect(bar).toBeVisible()
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Merch' }).click()
+    await expect(page).toHaveURL(/\/merch$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/merch/i)
+    await toBottom()
+    // Far enough down that the bar would show if this page had a ring.
+    expect(await page.evaluate(() => window.scrollY > window.innerHeight * 0.5)).toBe(true)
+    // Give it time to come up, as a bar that isn't there yet would pass too.
+    await page.waitForTimeout(500)
+    await expect(bar).toHaveCount(0)
+  })
+
+  test('the top of an event page leads to its tickets', async ({ page }) => {
+    await page.goto(`/events/${TICKET_EVENT_SLUG}`)
+    const hero = page.getByTestId('ring-scene').first()
+    await hero.getByRole('link', { name: 'Tickets' }).click()
+    await expect(page.locator('#tickets')).toBeInViewport()
+
+    // At the very bottom, the last line of the footer still clears the bar.
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+    const bar = page.getByTestId('ring-deck')
+    await expect(bar).toBeVisible()
+    const last = await page.getByRole('contentinfo').getByRole('button', { name: /motion/i }).boundingBox()
+    expect(last!.y + last!.height).toBeLessThanOrEqual((await bar.boundingBox())!.y)
+  })
+
   test('tapping a DJ shows their shape, and tapping again puts it away', async ({ page }) => {
     await page.goto('/')
     await sandIsUp(page)

@@ -16,13 +16,24 @@ export type SceneSpec = {
 
 type Entry = { el: HTMLElement; spec: SceneSpec }
 const entries = new Set<Entry>()
+const listeners = new Set<() => void>()
+/** Whether this page has any scenes at all, for `useSyncExternalStore`. */
+export const hasScenes = () => entries.size > 0
+export const watchScenes = (fn: () => void) => {
+  listeners.add(fn)
+  return () => void listeners.delete(fn)
+}
 type Borrowed = { figure: Figure; light?: Light }
 let borrowed: Borrowed | null = null
 
 export function addScene(el: HTMLElement, spec: SceneSpec) {
   const entry = { el, spec }
   entries.add(entry)
-  return () => void entries.delete(entry)
+  listeners.forEach((fn) => fn())
+  return () => {
+    entries.delete(entry)
+    listeners.forEach((fn) => fn())
+  }
 }
 
 /** Shows another figure for a while: a DJ being shown, or an email being typed. */

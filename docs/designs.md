@@ -6,7 +6,8 @@ the default, so this page is the on/off switch for a design: it needs no feature
 
 **Less motion always means the basic site.** Anyone whose device asks for reduced motion gets it,
 whichever design is live. `src/designs/lessMotion.ts` does this for every design, so a design needs
-no reduced motion version. It still has to stop when someone presses "Pause motion"
+no reduced motion version. Their very first visit starts loading the design,
+then reloads once into the basic site. It still has to stop when someone presses "Pause motion"
 (`<html data-motion="paused">`).
 
 ## Where things go
@@ -43,7 +44,7 @@ the same new thing, put it there.
    `Home` is a server component with no props. It reads what it needs from `@/lib/data`, so events,
    photos and text stay the same in every design. The rest is
    optional: `Backdrop` sits behind every page, `Deck` comes after the footer, and `EventHero` replaces
-   the top of an event's page.
+   the top of an event's page (`onSale` says whether that page sells tickets).
 2. Keep its code out of everyone else's download. A server component can't split off the browser code
    it uses, so wrap the design's main browser component with `next/dynamic` in a small `'use client'`
    file, as `last-light/stage.tsx` does, and import the stylesheet from inside that component. Load 3D
