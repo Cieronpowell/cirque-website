@@ -179,3 +179,29 @@ body:has([data-cart-bar]) footer {
     padding-bottom: 6rem;
   }
 }
+
+/* The Ring: once the sand is up it spells these words itself, so the printed ones step aside.
+   They stay in the page for screen readers, search engines and browsers without WebGL 2. */
+html[data-ring='on'] .ring-spelled {
+  opacity: 0;
+}
+/* The phone menu covers the page, deck included. */
+body:has(header details[open]) [data-ring-deck] {
+  display: none;
+}
+/* The deck is pinned to the bottom at every width; on phones it sits above an event's buy bar. */
+body:has([data-ring-deck]) footer {
+  padding-bottom: 6.5rem;
+}
+/* On phones an event's buy bar has the bottom edge, so the deck shrinks to its sound button above it. */
+@media (width < 48rem) {
+  body:has([data-buy-bar]) [data-ring-deck] {
+    inset: auto 0.75rem 4.75rem auto;
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  body:has([data-buy-bar]) [data-deck-extra] {
+    display: none;
+  }
+}

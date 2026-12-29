@@ -1840,6 +1840,7 @@ export interface FeatureFlag {
         | 'backups'
         | 'linkPreviews'
         | 'sitemap'
+        | 'soundSite'
       )[]
     | null;
   updatedAt?: string | null;

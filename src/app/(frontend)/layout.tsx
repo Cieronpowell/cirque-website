@@ -5,7 +5,9 @@ import React from 'react'
 import { Atmosphere } from '@/components/Atmosphere'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import { linkPreviewsOn } from '@/lib/data'
+import { RingDeck } from '@/components/ring/RingDeck'
+import { RingStage } from '@/components/ring/RingStage'
+import { linkPreviewsOn, soundSiteOn } from '@/lib/data'
 import { sitePreview } from '@/lib/linkPreview'
 import './globals.css'
 
@@ -26,16 +28,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return (await linkPreviewsOn()) ? { ...metadata, ...sitePreview() } : metadata
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const ring = await soundSiteOn()
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${rye.variable} ${josefin.variable}`}>
       <body className="min-h-screen antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-cream focus:p-2 focus:text-ink">
           Skip to content
         </a>
+        {ring && <RingStage />}
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        {ring && <RingDeck />}
         <Atmosphere />
       </body>
     </html>

@@ -73,6 +73,11 @@ export const FEATURES = {
     label: 'Page list for Google',
     description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
   },
+  soundSite: {
+    label: 'The Ring (sound homepage)',
+    description:
+      'Swaps the homepage and the top of event pages for a ring of sand that moves to music. Each night gets its own shape and its own sound, written from the genres on its bill. Sound only starts when a visitor asks for it.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
