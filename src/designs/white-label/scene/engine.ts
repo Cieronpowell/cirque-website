@@ -1,13 +1,28 @@
 import * as THREE from 'three'
 
+import type { Chapter } from '../chapters'
 import type { Night } from '../night'
 import { cut, CUT, LOOP, type Side } from '../tune'
 import { GROOVES, INNER, shotAt, shots, type Shot } from './path'
-import { labelPrint, wordSheet, words, type Fonts } from './print'
+import { labelPrint, sleevePrint, wordSheet, words, type Fonts } from './print'
 import type { Quality } from './quality'
 import {
-  blurFragment, finishFragment, labelFragment, labelVertex, metalFragment, metalVertex, platterFragment, screenVertex,
-  skyFragment, skyVertex, SLOTS, sparkFragment, sparkVertex, vinylFragment, vinylVertex,
+  blurFragment,
+  finishFragment,
+  labelFragment,
+  labelVertex,
+  metalFragment,
+  metalVertex,
+  platterFragment,
+  screenVertex,
+  skyFragment,
+  skyVertex,
+  sleeveFragment,
+  SLOTS,
+  sparkFragment,
+  sparkVertex,
+  vinylFragment,
+  vinylVertex,
 } from './shaders'
 
 const TINT = { A: new THREE.Color(1.0, 0.055, 0.05), B: new THREE.Color(0.95, 0.42, 0.12) }
@@ -46,11 +61,32 @@ function vinylShape(points: number) {
   return shape
 }
 
-export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Fonts, quality: Quality) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+/** What the record is made from: the page's chapters, and photos of past nights. */
+export type Pressing = { chapters: Chapter[]; photos: string[] }
+
+/** Seconds of dark between reaching the big night and it landing. */
+export const HOLD = 0.4
+
+export function createStage(
+  canvas: HTMLCanvasElement,
+  { chapters, photos }: Pressing,
+  fonts: Fonts,
+  quality: Quality,
+) {
+  const kinds = chapters.map((c) => c.kind)
+  const listed: Night[] = chapters.flatMap((c) =>
+    c.night && (c.kind === 'event' || c.kind === 'drop') ? [c.night] : [],
+  )
+  const [hush, drop, gallery] = (['hush', 'drop', 'photos'] as const).map((k) => kinds.indexOf(k))
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: 'high-performance',
+  })
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.autoClear = false
   let ratio = quality.pixelRatio
+  let closed = false
   const bin: { dispose(): void }[] = [renderer]
   const keep = <T extends { dispose(): void }>(thing: T) => {
     bin.push(thing)
@@ -72,25 +108,40 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
   }
   const labelSize = Math.min(2048, renderer.capabilities.maxTextureSize)
   const sides = {
-    A: { cut: cutTexture('A'), label: print(labelPrint(night, 'A', fonts, labelSize)) },
-    B: { cut: cutTexture('B'), label: print(labelPrint(night, 'B', fonts, labelSize)) },
+    A: { cut: cutTexture('A'), label: print(labelPrint(listed, 'A', fonts, labelSize)) },
+    B: { cut: cutTexture('B'), label: print(labelPrint(listed, 'B', fonts, labelSize)) },
   }
-  const pressed = words(night)
+  const pressed = words(chapters)
   const sheet = print(wordSheet(pressed, fonts))
   // Smaller copies would bleed the words into each other.
   sheet.generateMipmaps = false
   sheet.minFilter = THREE.LinearFilter
 
   const shared = {
-    uBeat: { value: 0 }, uNeedle: { value: 200 }, uTime: { value: 0 }, uFog: { value: 0.01 }, uKick: { value: 0 }, uSnare: { value: 0 }, uHaze: { value: 1 }, uBumps: { value: 1 },
-    uCut: { value: sides.A.cut }, uWords: { value: sheet },
+    uBeat: { value: 0 },
+    uNeedle: { value: 200 },
+    uTime: { value: 0 },
+    uFog: { value: 0.01 },
+    uKick: { value: 0 },
+    uSnare: { value: 0 },
+    uHaze: { value: 1 },
+    uBumps: { value: 1 },
+    uLamp: { value: 1 },
+    uFront: { value: 0 },
+    uBurn: { value: 0 },
+    uCut: { value: sides.A.cut },
+    uWords: { value: sheet },
     uWord: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4(0, 1, 1, 0)) },
     uRow: { value: Array.from({ length: SLOTS }, () => new THREE.Vector2(0, 1)) },
-    uTint: { value: TINT.A.clone() }, uTip: { value: new THREE.Vector3() }, uTipGlow: { value: 0 }, uPrint: { value: 1 },
+    uTint: { value: TINT.A.clone() },
+    uTip: { value: new THREE.Vector3() },
+    uTipGlow: { value: 0 },
+    uPrint: { value: 1 },
   }
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000)
-  const material = (o: THREE.ShaderMaterialParameters) => keep(new THREE.ShaderMaterial({ ...o, uniforms: { ...shared, ...o.uniforms } }))
+  const material = (o: THREE.ShaderMaterialParameters) =>
+    keep(new THREE.ShaderMaterial({ ...o, uniforms: { ...shared, ...o.uniforms } }))
   const add = (shape: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D = scene) => {
     const mesh = new THREE.Mesh(keep(shape), m)
     mesh.frustumCulled = false
@@ -98,16 +149,44 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
     return mesh
   }
 
-  const sky = add(new THREE.SphereGeometry(1, 32, 16), material({ vertexShader: skyVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false, depthTest: false }))
+  const sky = add(
+    new THREE.SphereGeometry(1, 32, 16),
+    material({
+      vertexShader: skyVertex,
+      fragmentShader: skyFragment,
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: false,
+    }),
+  )
   sky.renderOrder = -1
-  const bend = { uBack: { value: 1 }, uSpan: { value: 1 }, uBunch: { value: 1 }, uDetail: { value: 1 } }
-  add(vinylShape(quality.points), material({ vertexShader: vinylVertex, fragmentShader: vinylFragment, uniforms: bend, side: THREE.DoubleSide }))
+  const bend = {
+    uBack: { value: 1 },
+    uSpan: { value: 1 },
+    uBunch: { value: 1 },
+    uDetail: { value: 1 },
+  }
+  add(
+    vinylShape(quality.points),
+    material({
+      vertexShader: vinylVertex,
+      fragmentShader: vinylFragment,
+      uniforms: bend,
+      side: THREE.DoubleSide,
+    }),
+  )
   const spin = { uSpin: { value: 0 } }
-  const platter = add(new THREE.RingGeometry(270, 900, 128, 1), material({ vertexShader: labelVertex, fragmentShader: platterFragment, uniforms: spin }))
+  const platter = add(
+    new THREE.RingGeometry(270, 900, 128, 1),
+    material({ vertexShader: labelVertex, fragmentShader: platterFragment, uniforms: spin }),
+  )
   platter.rotation.x = -Math.PI / 2
   platter.position.y = -5
   const labelMap = { uMap: { value: sides.A.label } }
-  const label = add(new THREE.CircleGeometry(INNER + 0.3, 128), material({ vertexShader: labelVertex, fragmentShader: labelFragment, uniforms: labelMap }))
+  const label = add(
+    new THREE.CircleGeometry(INNER + 0.3, 128),
+    material({ vertexShader: labelVertex, fragmentShader: labelFragment, uniforms: labelMap }),
+  )
   label.rotation.order = 'YXZ'
   label.rotation.x = -Math.PI / 2
   label.position.y = -0.05
@@ -116,11 +195,20 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
   const arm = new THREE.Group()
   scene.add(arm)
   const metal = (color: string, glass = 0) =>
-    material({ vertexShader: metalVertex, fragmentShader: metalFragment, uniforms: { uColor: { value: new THREE.Color(color) }, uGlass: { value: glass } }, side: THREE.DoubleSide })
+    material({
+      vertexShader: metalVertex,
+      fragmentShader: metalFragment,
+      uniforms: { uColor: { value: new THREE.Color(color) }, uGlass: { value: glass } },
+      side: THREE.DoubleSide,
+    })
   const dark = metal('#171113')
   const steel = metal('#5c5150')
   const bone = metal('#8d7f69')
-  const diamond = add(new THREE.CylinderGeometry(0.21, 0.03, 0.8, 6, 1).toNonIndexed(), metal('#a86a50', 1), arm)
+  const diamond = add(
+    new THREE.CylinderGeometry(0.21, 0.03, 0.8, 6, 1).toNonIndexed(),
+    metal('#a86a50', 1),
+    arm,
+  )
   diamond.geometry.computeVertexNormals()
   diamond.position.y = 0.4
   const rod = (from: THREE.Vector3, to: THREE.Vector3, a: number, b: number, m: THREE.Material) => {
@@ -141,33 +229,116 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
   rod(at(0, 13.5, -46), at(34, 24, -150), 3.2, 3.6, steel)
   rod(at(34, 24, -150), at(150, 34, -420), 3.6, 4.2, steel)
 
+  // Photos of past nights, scattered over the record: a few round the middle, the rest further out.
+  const pile = new THREE.Group()
+  scene.add(pile)
+  const sleeves = photos.slice(0, 14).map((url, i) => {
+    const inner = i < 5
+    const angle = inner ? (i / 5) * Math.PI * 2 : ((i - 4.6) / 9) * Math.PI * 2
+    const r = inner ? 72 : 176
+    const size = inner ? 82 : 96
+    const map: { value: THREE.Texture | null } = { value: null }
+    const sleeve = new THREE.Mesh(
+      keep(new THREE.PlaneGeometry(size, size)),
+      material({
+        vertexShader: labelVertex,
+        fragmentShader: sleeveFragment,
+        uniforms: { uMap: map },
+      }),
+    )
+    sleeve.position.set(Math.cos(angle) * r, 5 + i * 1.6, Math.sin(angle) * r)
+    sleeve.rotation.set(-Math.PI / 2, 0, Math.sin(i * 12.9) * 0.45 - angle * 0.12)
+    sleeve.visible = false
+    pile.add(sleeve)
+    const photo = new Image()
+    photo.src = url
+    photo.decode().then(
+      () => {
+        if (closed) return
+        map.value = print(sleevePrint(photo))
+        sleeve.userData.ready = true
+      },
+      // A photo that won't load leaves a gap in the pile.
+      () => {},
+    )
+    return sleeve
+  })
+
   const flecks = 160
   const fleck = new THREE.BufferGeometry()
-  fleck.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: flecks * 3 }, (_, i) => Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1), 3))
+  fleck.setAttribute(
+    'position',
+    new THREE.BufferAttribute(
+      Float32Array.from(
+        { length: flecks * 3 },
+        (_, i) => Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1,
+      ),
+      3,
+    ),
+  )
   const sparkle = { uSize: { value: 30 }, uRate: { value: 1 }, uLit: { value: 0 } }
-  const sparks = new THREE.Points(keep(fleck), material({ vertexShader: sparkVertex, fragmentShader: sparkFragment, uniforms: sparkle, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
+  const sparks = new THREE.Points(
+    keep(fleck),
+    material({
+      vertexShader: sparkVertex,
+      fragmentShader: sparkFragment,
+      uniforms: sparkle,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  )
   sparks.frustumCulled = false
   scene.add(sparks)
 
   // The picture is drawn off screen, then its bright parts are blurred and laid back over it.
-  const target = (samples = 0, depth = false) => keep(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthBuffer: depth }))
+  const target = (samples = 0, depth = false) =>
+    keep(
+      new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthBuffer: depth }),
+    )
   const full = target(quality.samples, true)
   const small = [target(), target()]
   const tiny = [target(), target()]
   const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const pane = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)))
   pane.frustumCulled = false
-  const blur = keep(new THREE.ShaderMaterial({ vertexShader: screenVertex, fragmentShader: blurFragment, uniforms: { uFrom: { value: null }, uStep: { value: new THREE.Vector2() }, uCutoff: { value: 0 } }, depthTest: false }))
-  const finish = keep(new THREE.ShaderMaterial({
-    vertexShader: screenVertex, fragmentShader: finishFragment, depthTest: false,
-    uniforms: { uFrom: { value: full.texture }, uGlow: { value: small[1].texture }, uGlowWide: { value: tiny[1].texture }, uRush: { value: 0 }, uFlash: { value: 0 }, uTime: shared.uTime },
-  }))
+  const blur = keep(
+    new THREE.ShaderMaterial({
+      vertexShader: screenVertex,
+      fragmentShader: blurFragment,
+      uniforms: {
+        uFrom: { value: null },
+        uStep: { value: new THREE.Vector2() },
+        uCutoff: { value: 0 },
+      },
+      depthTest: false,
+    }),
+  )
+  const finish = keep(
+    new THREE.ShaderMaterial({
+      vertexShader: screenVertex,
+      fragmentShader: finishFragment,
+      depthTest: false,
+      uniforms: {
+        uFrom: { value: full.texture },
+        uGlow: { value: small[1].texture },
+        uGlowWide: { value: tiny[1].texture },
+        uRush: { value: 0 },
+        uFlash: { value: 0 },
+        uTime: shared.uTime,
+      },
+    }),
+  )
   const draw = (m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) => {
     pane.material = m
     renderer.setRenderTarget(to)
     renderer.render(pane, flat)
   }
-  const soften = (from: THREE.WebGLRenderTarget, [a, b]: THREE.WebGLRenderTarget[], cutoff: number) => {
+  const soften = (
+    from: THREE.WebGLRenderTarget,
+    [a, b]: THREE.WebGLRenderTarget[],
+    cutoff: number,
+  ) => {
     const u = blur.uniforms
     u.uFrom.value = from.texture
     u.uStep.value.set(1.2 / a.width, 0)
@@ -179,14 +350,15 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
     draw(blur, b)
   }
 
-  let path: Shot[] = shots(1)
-  // Phones have height to spare, so their words are pressed taller.
-  let tall = 1
+  let path: Shot[] = shots(kinds, 1)
+  let upright = false
   let progress = 0
   let shown: Shot = path[0]
   let rush = 0
   let flash = 0
   let lift = 0
+  /** Seconds since the big night came on screen, or null when it isn't. */
+  let landed: number | null = null
   const pointer = new THREE.Vector2()
   const sway = new THREE.Vector2()
   const D = Math.PI / 180
@@ -256,8 +428,8 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
       for (const t of small) t.setSize(Math.ceil(W / 4), Math.ceil(H / 4))
       for (const t of tiny) t.setSize(Math.ceil(W / 16), Math.ceil(H / 16))
       camera.aspect = w / h
-      path = shots(w / h)
-      tall = w < h ? 1.42 : 1
+      path = shots(kinds, w / h)
+      upright = w < h
       sparkle.uSize.value = H * 0.075
     },
     draw(turn: Turn, time: number, dt: number, still = false) {
@@ -280,9 +452,53 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
       shared.uBumps.value = 1 - THREE.MathUtils.smoothstep(shown.far, 250, 500)
       bend.uDetail.value = shown.far < 40 ? 1 : 0
 
+      // The big night: a held breath in the dark, then it lands and the record turns white from the needle out.
+      const here = drop >= 0 && progress > drop - 0.45 && progress < drop + 1.55
+      if (!here) landed = null
+      else if (landed === null) landed = 0
+      else {
+        const before = landed
+        landed += dt
+        if (before < HOLD && landed >= HOLD && !still) flash = 0.7
+      }
+      const since = still && here ? 9 : (landed ?? 0) - HOLD
+      const surge = since < 0 ? 0 : 1 - Math.exp(-4 * since) * Math.cos(9 * since)
+      const wave = here
+        ? Math.min(900, Math.max(0, since) * 330)
+        : shared.uFront.value * Math.exp(-dt * 7)
+      shared.uFront.value = still ? (here ? 900 : 0) : wave
+      shared.uBurn.value = here && !still && since > 0 ? 1 : 0
+      const dark = here
+        ? since < 0
+          ? 1
+          : 0
+        : hush < 0
+          ? 0
+          : 1 - THREE.MathUtils.smoothstep(Math.abs(progress - hush), 0.3, 0.8)
+      const lamp = 1 - 0.93 * dark
+      shared.uLamp.value =
+        still || lamp > shared.uLamp.value + 0.5
+          ? lamp
+          : THREE.MathUtils.lerp(shared.uLamp.value, lamp, 1 - Math.exp(-dt * 9))
+      if (here && since > 0) shared.uKick.value *= 1.5
+
+      sleeves.forEach((s, i) => {
+        const out =
+          1 -
+          THREE.MathUtils.smoothstep(
+            Math.abs(progress - gallery),
+            0.35 + (i % 5) * 0.05,
+            0.75 + (i % 5) * 0.05,
+          )
+        s.visible = out > 0.01 && s.userData.ready
+        s.scale.setScalar(Math.max(0.01, out))
+      })
+      pile.rotation.y = -turn.label * 0.4
+
       // The nearest few words, rising out of the record as they come up.
       const near = pressed
-        .map((w, i) => ({ w, i, away: w.track + w.offset * tall - shown.track }))
+        .map((w, i) => ({ w, i, tall: upright ? w.tall : 1 }))
+        .map((n) => ({ ...n, away: n.w.track + n.w.offset * n.tall - shown.track }))
         .sort((a, b) => Math.abs(a.away) - Math.abs(b.away))
       for (let i = 0; i < SLOTS; i++) {
         const slot = shared.uWord.value[i]
@@ -292,16 +508,32 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
           continue
         }
         const risen = 1 - THREE.MathUtils.smoothstep(Math.abs(n.away), 55, 115)
-        slot.set(n.away, n.w.width / 2, (n.w.height * tall) / 2, risen)
+        slot.set(
+          n.away,
+          n.w.width / 2,
+          (n.w.height * n.tall) / 2,
+          n.w.chapter === drop ? risen * surge * (1 + 0.3 * shared.uKick.value) : risen,
+        )
         shared.uRow.value[i].set(n.i, 1 / pressed.length)
       }
 
       // The needle rides the groove, thrown about by whatever is cut there.
-      const kick = still ? 0 : level.bass * 0.05 * Math.sin(turn.beat * Math.PI * 4) + level.snare * 0.06 * Math.sin(turn.beat * Math.PI * 16)
+      const kick = still
+        ? 0
+        : level.bass * 0.05 * Math.sin(turn.beat * Math.PI * 4) +
+          level.snare * 0.06 * Math.sin(turn.beat * Math.PI * 16)
       lift += ((turn.speed < -2 ? 1 : 0) - lift) * (1 - Math.exp(-dt * 6))
       const up = 1 - shown.arm + lift * 0.12
       arms.set(shown.needle, -0.72 - level.kick * 0.1, 0)
-      arm.position.copy(arms).add(focus.set(Math.floor(shown.needle) + 0.5 - shown.needle + kick + up * 260, up * 420, up * -160))
+      arm.position
+        .copy(arms)
+        .add(
+          focus.set(
+            Math.floor(shown.needle) + 0.5 - shown.needle + kick + up * 260,
+            up * 420,
+            up * -160,
+          ),
+        )
       arm.rotation.z = kick * 1.4
       shared.uTip.value.copy(arm.position)
       const contact = Math.max(0, 1 - up * 30)
@@ -312,7 +544,9 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
       label.rotation.y = -turn.label
       spin.uSpin.value = turn.label
       const dive = dt > 0 ? Math.abs(Math.log(shown.far / before)) / dt : 0
-      const hurry = still ? 0 : Math.min(1, dive * 0.16 + Math.max(0, Math.abs(turn.speed) - 1.6) * 0.14)
+      const hurry = still
+        ? 0
+        : Math.min(1, dive * 0.16 + Math.max(0, Math.abs(turn.speed) - 1.6) * 0.14)
       rush += (hurry - rush) * (1 - Math.exp(-dt * 7))
       flash *= Math.exp(-dt * 6)
       finish.uniforms.uRush.value = rush
@@ -327,6 +561,7 @@ export function createStage(canvas: HTMLCanvasElement, night: Night, fonts: Font
       draw(finish, null)
     },
     close() {
+      closed = true
       for (const thing of bin.reverse()) thing.dispose()
     },
   }

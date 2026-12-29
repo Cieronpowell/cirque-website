@@ -8,7 +8,7 @@ export const SLOTS = 5
 
 const shared = /* glsl */ `
 #define SLOTS ${SLOTS}
-uniform float uBeat, uNeedle, uTime, uFog, uKick, uSnare, uHaze, uBumps;
+uniform float uBeat, uNeedle, uTime, uFog, uKick, uSnare, uHaze, uBumps, uLamp, uFront, uBurn;
 uniform sampler2D uCut, uWords;
 /** Per word: distance along the record, half width, half height, how far risen. */
 uniform vec4 uWord[SLOTS];
@@ -32,7 +32,7 @@ float wordsAt(float across, float along) {
 vec3 haze(vec3 dir) {
   float low = exp(-abs(dir.y) * 5.0);
   vec3 c = mix(vec3(0.012, 0.006, 0.008), vec3(0.085, 0.008, 0.011) * (0.7 + 0.8 * uKick), low);
-  return c * uHaze;
+  return c * uHaze * uLamp;
 }
 `
 
@@ -86,22 +86,31 @@ uniform vec3 uTint, uTip;
 uniform float uTipGlow, uPrint;
 
 vec3 room(vec3 r) {
-  vec3 c = haze(r);
+  vec3 c = vec3(0.0);
   // A ring of bulbs round the room, smeared by the vinyl.
   float a = atan(r.z, r.x);
   float bulbs = pow(0.5 + 0.5 * cos(a * 24.0), 6.0);
   c += vec3(1.0, 0.62, 0.3) * bulbs * exp(-pow((r.y - 0.2) * 9.0, 2.0)) * (0.25 + 0.85 * uBumps);
   c += vec3(1.0, 0.16, 0.12) * pow(max(0.0, dot(r, normalize(vec3(-0.7, 0.45, -0.6)))), 10.0) * 1.5;
   c += vec3(1.0, 0.7, 0.46) * pow(max(0.0, dot(r, normalize(vec3(0.35, 0.7, -0.62)))), 40.0) * (2.4 + 3.0 * uSnare);
-  return c;
+  return c * uLamp + haze(r);
 }
 
-vec3 lit(vec3 n, vec3 v, float thin, float pulse) {
+/** How white the record has turned here: it spreads out from the needle when the big night lands. */
+float whiteAt() {
+  float d = length(vec2(length(vWorld.xz) - uNeedle, vAlong));
+  return uFront < 1.0 ? 0.0 : 1.0 - smoothstep(uFront * 0.92 - 4.0, uFront, d);
+}
+
+vec3 lit(vec3 n, vec3 v, float thin, float pulse, float white) {
   float facing = max(0.0, dot(n, v));
   float gloss = 0.09 + 0.91 * pow(1.0 - facing, 5.0);
   vec3 c = room(reflect(-v, n)) * gloss * 2.8;
   // Red vinyl, lit from below: brightest where it's thinnest.
-  c += uTint * thin * thin * (0.13 + 0.62 * pulse) * (0.4 + 0.6 * facing);
+  c += uTint * thin * thin * (0.13 + 0.62 * pulse) * (0.4 + 0.6 * facing) * uLamp * (1.0 - white);
+  // White vinyl doesn't let light through. It just catches it.
+  float day = 0.25 + 0.75 * max(0.0, dot(n, normalize(vec3(0.45, 0.6, -0.5))));
+  c += white * uLamp * vec3(0.86, 0.72, 0.55) * day * (0.5 + 0.4 * pulse) * (0.4 + 0.6 * thin);
   vec3 toTip = uTip - vWorld;
   float d2 = dot(toTip, toTip);
   c += uTipGlow * vec3(1.0, 0.27, 0.1) * max(0.0, dot(n, normalize(toTip)) * 0.7 + 0.3) / (1.0 + d2 * 3.4);
@@ -135,16 +144,17 @@ void main() {
   inWall = normalize(inWall + up * tool);
   outWall = normalize(outWall + up * tool);
 
-  vec3 land = lit(up, v, 0.1, pulse * 0.4);
+  float white = whiteAt();
+  vec3 land = lit(up, v, mix(0.1, 1.0, white), pulse * 0.4, white);
   vec3 col;
   if (blur < 0.999) {
-    vec3 side = lit(f < 0.0 ? inWall : outWall, v, 0.25 + 0.95 * clamp(depth, 0.0, 1.0), pulse);
+    vec3 side = lit(f < 0.0 ? inWall : outWall, v, 0.25 + 0.95 * clamp(depth, 0.0, 1.0) * (1.0 - 1.2 * white) + 0.6 * white, pulse, white);
     // A bright line along the lip, where the light catches.
     float lip = smoothstep(0.06, 0.0, abs(abs(f) - 0.37)) * (1.0 - blur);
-    col = mix(land, side, wall) + lip * vec3(0.75, 0.2, 0.14) * (0.22 + pulse * 0.7);
+    col = mix(land, side, wall) + lip * vec3(0.75, 0.2, 0.14) * (0.22 + pulse * 0.7) * uLamp * (1.0 - white);
   }
   // Too far away to see each groove: use the average of its walls, which gives a record its shine.
-  vec3 all = (lit(inWall, v, 0.6, pulse) + lit(outWall, v, 0.6, pulse)) * 0.36 + land * 0.28;
+  vec3 all = (lit(inWall, v, 0.6, pulse, white) + lit(outWall, v, 0.6, pulse, white)) * 0.36 + land * 0.28;
   all = mix(all * (0.5 + 1.0 * ring), land * 1.6 + uTint * 0.03, gap);
   col = mix(col, all, blur);
 
@@ -152,8 +162,13 @@ void main() {
   if (m > 0.001) {
     float ridge = mix(1.0 - 0.8 * wall * (0.35 + 0.65 * clamp(depth, 0.0, 1.0)), 0.55, blur * 0.7);
     float glint = 0.72 + 0.5 * c.r + 0.35 * pow(0.5 + 0.5 * sin(vAlong * 0.06 - uTime * 1.3 + vU * 0.05), 4.0);
-    col = mix(col, vec3(1.0, 0.88, 0.7) * ridge * glint * 0.95, smoothstep(0.12, 0.6, m) * uPrint);
+    vec3 ink = mix(vec3(1.0, 0.88, 0.7) * 0.95, vec3(0.5, 0.012, 0.016) * 0.95, white);
+    col = mix(col, ink * ridge * glint * uLamp, smoothstep(0.12, 0.6, m) * uPrint);
   }
+
+  // The front of it burns as it goes.
+  float rim = (length(vec2(length(vWorld.xz) - uNeedle, vAlong)) - uFront) / (3.0 + uFront * 0.04);
+  col += vec3(1.0, 0.32, 0.12) * 2.4 * exp(-rim * rim) * uBurn * (1.0 - smoothstep(120.0, 420.0, uFront));
 
   float d = length(cameraPosition - vWorld) * uFog;
   col = mix(haze(-v), col, exp(-d * d));
@@ -213,7 +228,7 @@ void main() {
   col += pow(max(0.0, dot(reflect(-v, vec3(0.0, 1.0, 0.0)), normalize(vec3(0.35, 0.7, -0.62)))), 14.0) * vec3(0.4, 0.2, 0.15);
   float d = length(cameraPosition - vWorld) * uFog;
   col = mix(haze(-v), col, exp(-d * d));
-  col = mix(col, haze(-v), smoothstep(420.0, 900.0, r));
+  col = mix(col, haze(-v), smoothstep(420.0, 900.0, r)) * mix(0.15, 1.0, uLamp);
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -245,7 +260,7 @@ void main() {
     float ring = smoothstep(size * 0.55, size * 0.9, length(p));
     float on = 0.35 + 0.65 * fract(sin(id * 12.9 + fr * 78.2) * 4375.5);
     vec3 tone = mix(vec3(0.75, 0.08, 0.06), vec3(1.0, 0.55, 0.25), step(0.45, fract(id * 0.37 + fr * 0.2)));
-    c += tone * disc * (0.5 + 0.5 * ring) * on * (0.2 + 0.28 * uKick);
+    c += tone * disc * (0.5 + 0.5 * ring) * on * (0.2 + 0.28 * uKick) * uLamp;
   }
   gl_FragColor = vec4(c, 1.0);
 }
@@ -295,9 +310,9 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 r = reflect(-v, n);
   float rim = pow(1.0 - max(0.0, dot(n, v)), 3.0);
-  vec3 c = uColor * (0.25 + 0.5 * max(0.0, dot(n, normalize(vec3(0.35, 0.7, -0.2)))));
-  c += vec3(1.0, 0.8, 0.6) * pow(max(0.0, dot(r, normalize(vec3(0.35, 0.7, -0.62)))), 24.0) * 1.4;
-  c += vec3(1.0, 0.12, 0.08) * (rim * 0.4 + pow(max(0.0, dot(r, normalize(vec3(-0.8, 0.1, 0.3)))), 8.0) * 0.6);
+  vec3 c = uColor * (0.1 + 0.9 * uLamp) * (0.25 + 0.5 * max(0.0, dot(n, normalize(vec3(0.35, 0.7, -0.2)))));
+  c += vec3(1.0, 0.8, 0.6) * pow(max(0.0, dot(r, normalize(vec3(0.35, 0.7, -0.62)))), 24.0) * 1.4 * uLamp;
+  c += vec3(1.0, 0.12, 0.08) * (rim * 0.4 + pow(max(0.0, dot(r, normalize(vec3(-0.8, 0.1, 0.3)))), 8.0) * 0.6) * uLamp;
   vec3 toTip = uTip - vWorld;
   c += uTipGlow * vec3(1.0, 0.3, 0.14) * 0.45 * (0.3 + max(0.0, dot(n, normalize(toTip)))) / (1.0 + dot(toTip, toTip) * 0.5);
   // The diamond bends the light inside it into facets.
@@ -352,5 +367,21 @@ void main() {
   c *= 0.82;
   c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
   gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 1.85)), 1.0);
+}
+`
+
+/** Photos lying on the record as sleeves. */
+export const sleeveFragment = /* glsl */ `
+${shared}
+varying vec2 vUv;
+varying vec3 vWorld;
+uniform sampler2D uMap;
+void main() {
+  vec3 v = normalize(cameraPosition - vWorld);
+  vec3 col = pow(texture2D(uMap, vUv).rgb, vec3(1.6)) * vec3(1.0, 0.88, 0.76) * (0.62 + 0.3 * uKick);
+  // The plastic over it catches the lamp as it comes round.
+  col += vec3(1.0, 0.8, 0.6) * 0.14 * pow(0.5 + 0.5 * sin((vWorld.x * 0.8 + vWorld.z) * 0.022 + 1.0), 12.0);
+  float d = length(cameraPosition - vWorld) * uFog;
+  gl_FragColor = vec4(mix(haze(-v), col, exp(-d * d)), 1.0);
 }
 `

@@ -2,8 +2,9 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { createDeck } from './deck'
-import type { Night } from './night'
+import type { Kind } from './chapters'
+import { createDeck, IDLE } from './deck'
+import type { Pressing } from './scene/engine'
 import { progressAt, type Stop } from './scene/path'
 import { isSoftware, pacer, qualityFor } from './scene/quality'
 import type { Side } from './tune'
@@ -27,13 +28,13 @@ function forced() {
  * The turntable behind the page. Scrolling moves the needle and dragging sideways moves the record.
  * If the device can't draw it, `data-wl` never becomes "live" and the page stays plain text and links.
  */
-export function Record({ night, children }: { night: Night; children: ReactNode }) {
+export function Record({ pressing, children }: { pressing: Pressing; children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const actions = useRef({ rewind() {} })
   const [ready, setReady] = useState(false)
   const [side, setSide] = useState<Side>('A')
-  const contents = JSON.stringify(night)
+  const contents = JSON.stringify(pressing)
 
   useEffect(() => {
     const el = canvas.current!
@@ -50,12 +51,27 @@ export function Record({ night, children }: { night: Night; children: ReactNode 
       const chip = info ? String(probe.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
       probe.getExtension('WEBGL_lose_context')?.loseContext()
       if (isSoftware(chip) && !forced()) return
-      const block = getComputedStyle(area).getPropertyValue('--font-archivo').trim() || 'sans-serif'
-      const [{ createStage }] = await Promise.all([import('./scene/engine'), Promise.allSettled([document.fonts.load(`900 100px ${block}`)])])
+      const css = getComputedStyle(area)
+      const block = css.getPropertyValue('--font-archivo').trim() || 'sans-serif'
+      const brand = css.getPropertyValue('--font-rye').trim() || 'serif'
+      const [{ createStage }] = await Promise.all([
+        import('./scene/engine'),
+        Promise.allSettled([
+          document.fonts.load(`900 100px ${block}`),
+          document.fonts.load(`100px ${brand}`),
+        ]),
+      ])
       if (gone) return
 
-      const quality = qualityFor({ width: window.innerWidth, pixelRatio: window.devicePixelRatio, cores: nav.hardwareConcurrency, memory: nav.deviceMemory })
-      const stage = createStage(el, JSON.parse(contents) as Night, { block }, quality)
+      const made = JSON.parse(contents) as Pressing
+      const kinds: Kind[] = made.chapters.map((c) => c.kind)
+      const quality = qualityFor({
+        width: window.innerWidth,
+        pixelRatio: window.devicePixelRatio,
+        cores: nav.hardwareConcurrency,
+        memory: nav.deviceMemory,
+      })
+      const stage = createStage(el, made, { block, brand }, quality)
       const deck = createDeck()
       const slow = pacer()
       let face: Side = 'A'
@@ -70,6 +86,9 @@ export function Record({ night, children }: { night: Night; children: ReactNode 
         const p = progressAt(window.scrollY, stops)
         stage.go(p)
         deck.settle(p > stops.length - 1.4)
+        // The record all but stops before the big night, and runs harder once it has landed.
+        const at = kinds[Math.round(p)]
+        deck.pace(at === 'hush' ? 0.05 : at === 'drop' || at === 'names' ? 1 : IDLE)
         if (still) wake()
       }
       const measure = () => {
@@ -116,7 +135,11 @@ export function Record({ night, children }: { night: Night; children: ReactNode 
         hand = { id: e.pointerId, x: e.clientX, t: e.timeStamp }
       }
       const move = (e: PointerEvent) => {
-        if (e.pointerType === 'mouse') stage.point((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2)
+        if (e.pointerType === 'mouse')
+          stage.point(
+            (e.clientX / window.innerWidth) * 2 - 1,
+            1 - (e.clientY / window.innerHeight) * 2,
+          )
         if (!hand || e.pointerId !== hand.id) return
         const gap = Math.max(1, e.timeStamp - hand.t)
         deck.hold(((hand.x - e.clientX) / gap) * 3)

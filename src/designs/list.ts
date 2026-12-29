@@ -20,7 +20,7 @@ export const DESIGNS = {
   'white-label': {
     label: 'White Label (CAMUKG)',
     description:
-      'For the CAMUKG night on 18 January. The homepage is a red vinyl record: fans drop into the groove, read the night pressed into the vinyl, and rewind it to side B. No sound.',
+      'For the CAMUKG night on 18 January. The whole homepage on a red vinyl record, with dates and names pressed into the grooves. The lights drop before CAMUKG comes up. No sound.',
   },
 } as const satisfies Record<string, { label: string; description: string }>
 

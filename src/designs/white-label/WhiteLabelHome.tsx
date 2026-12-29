@@ -1,130 +1,238 @@
 import { Archivo } from 'next/font/google'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
-import { EventStub } from '@/components/EventStub'
 import { ArrowIcon } from '@/components/Icons'
 import { NewsletterForm } from '@/components/NewsletterForm'
+import { Photo } from '@/components/Photo'
 import { Socials } from '@/components/Socials'
-import { getHomepageEvents, getSiteSettings, getUpcomingEvents, legalPagesOn } from '@/lib/data'
-import { nightFrom } from './night'
+import {
+  getGalleries,
+  getHomepageEvents,
+  getResidents,
+  getSiteSettings,
+  getUpcomingEvents,
+  legalPagesOn,
+} from '@/lib/data'
+import { galleryPhotos } from '@/lib/galleries'
+import { mediaOf } from '@/lib/media'
+import { chaptersFor, type Kind } from './chapters'
+import { nights, PRESENTS, type Night } from './night'
 import { Record, RewindButton } from './Record'
 import './white-label.css'
 
-const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' })
+const archivo = Archivo({
+  subsets: ['latin'],
+  axes: ['wdth'],
+  variable: '--font-archivo',
+  display: 'swap',
+})
 
-/** One stop on the way through the record, pinned while the camera rests there. `quiet` ones leave the picture to do the talking. */
-function Chapter({ screens, quiet = false, children }: { screens: number; quiet?: boolean; children: ReactNode }) {
+/** Screens of scrolling each part gets: the longer, the more the camera rests there. */
+const SCREENS: { [K in Kind]: number } = {
+  label: 1.35,
+  groove: 1.9,
+  event: 1.6,
+  hush: 1.5,
+  drop: 2,
+  names: 1.7,
+  residents: 1.7,
+  photos: 1.7,
+  close: 1.2,
+}
+const PHOTOS = 14
+
+function NightLink({ night, main = false }: { night: Night; main?: boolean }) {
   return (
-    <section data-wl-chapter className={`wl-chapter ${quiet ? 'wl-quiet' : ''}`} style={{ '--screens': screens } as React.CSSProperties}>
-      <div className="wl-pin">
-        <div className="wl-words">{children}</div>
-      </div>
-    </section>
+    <Link
+      href={night.href}
+      className={`wl-button ${main ? 'wl-button-main' : ''}`}
+      aria-label={night.action === 'All events' ? undefined : `${night.action}: ${night.title}`}
+    >
+      {night.action} <ArrowIcon className="h-4 w-4" />
+    </Link>
   )
 }
 
-/** The homepage as a record: down through the label, along the groove, and a rewind at the end. */
+/** The homepage as a record: down through the label and along the groove, with a rewind at the end. */
 export async function WhiteLabelHome() {
-  const [upcoming, others, settings, legal] = await Promise.all([
-    getUpcomingEvents({ limit: 50 }),
-    getHomepageEvents(4),
+  const [settings, featured, upcoming, residents, galleries, legal] = await Promise.all([
     getSiteSettings(),
+    getHomepageEvents(3),
+    getUpcomingEvents(),
+    getResidents(3),
+    getGalleries(),
     legalPagesOn(),
   ])
-  const night = nightFrom(upcoming)
-  const more = others.filter((e) => `/events/${e.slug}` !== night.href).slice(0, 3)
-  const tickets = (
-    <Link href={night.href} className="wl-button wl-button-main">
-      Tickets <ArrowIcon className="h-4 w-4" />
-    </Link>
+  const list = nights(featured, upcoming)
+  const chapters = chaptersFor(
+    list,
+    residents.map((dj) => dj.name),
   )
+  // A few from each night, so it isn't one party fourteen times.
+  const albums = galleries.map((g) =>
+    galleryPhotos(g.photos).flatMap((p) => {
+      const m = mediaOf(p.image)
+      return m ? [m.srcSet?.split(', ')[0]?.split(' ')[0] || m.url] : []
+    }),
+  )
+  const photos = Array.from({ length: PHOTOS }, (_, n) => albums.flatMap((a) => a[n] ?? []))
+    .flat()
+    .slice(0, PHOTOS)
+  const next = list[0]?.night
+
+  const parts: { [K in Kind]: (night: Night) => ReactNode } = {
+    label: () => (
+      <>
+        <h1 className="wl-title">The Cirque</h1>
+        <p className="wl-line">Music and events in Whistler, BC</p>
+        <div className="wl-buttons">
+          {next && (
+            <Link href={next.href} className="wl-button wl-button-main">
+              Next event
+            </Link>
+          )}
+          <Link href="/events" className="wl-button shrink-0 grow-0">
+            All events
+          </Link>
+        </div>
+        <p className="wl-hint">Scroll to drop the needle. Drag sideways to scratch.</p>
+      </>
+    ),
+    groove: () => (
+      <>
+        <h2 className="wl-heading">Underground</h2>
+        <ul className="wl-kinds">
+          {settings.categories.map((c) => (
+            <li key={c.id ?? c.title}>
+              <Link href={c.link || '/events'}>
+                <h3>{c.title}</h3>
+                {c.subtitle && <p>{c.subtitle}</p>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
+    event: (night) => (
+      <>
+        <h2 className="wl-heading wl-name">{night.title}</h2>
+        <p className="wl-line">
+          {night.when}, {night.place}
+        </p>
+        {night.lineup.length > 0 && <p className="wl-names">{night.lineup.join(', ')}</p>}
+        <div className="wl-buttons">
+          <NightLink night={night} main />
+        </div>
+      </>
+    ),
+    hush: () => <p className="wl-heading">{PRESENTS}</p>,
+    drop: (night) => (
+      <>
+        <h2 className="wl-heading wl-pressed">{night.title}</h2>
+        <p className="wl-when">{night.when}</p>
+        <p className="wl-line">{night.place}</p>
+        <div className="wl-buttons">
+          <NightLink night={night} main />
+        </div>
+      </>
+    ),
+    names: (night) => (
+      <>
+        <h3 className="wl-heading wl-pressed">Lineup</h3>
+        <ul className="wl-line wl-pressed">
+          {night.lineup.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+        <p className="wl-when">{night.title}</p>
+        <p className="wl-line">
+          {night.when}, {night.place}
+        </p>
+      </>
+    ),
+    residents: () => (
+      <>
+        <h2 className="wl-heading">Residents</h2>
+        <ul className="wl-residents">
+          {residents.map((dj) => {
+            const img = mediaOf(dj.photo)
+            return (
+              <li key={dj.id}>
+                <Link href={`/djs/${dj.slug}`}>
+                  <span className="wl-face">
+                    {img && (
+                      <Photo
+                        src={img.url}
+                        srcSet={img.srcSet}
+                        alt=""
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    )}
+                  </span>
+                  <span className="wl-dj">{dj.name}</span>
+                  {dj.genres && dj.genres.length > 0 && (
+                    <span className="wl-genres">{dj.genres.slice(0, 2).join(', ')}</span>
+                  )}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="wl-buttons">
+          <Link href="/djs" className="wl-button">
+            All DJs
+          </Link>
+        </div>
+      </>
+    ),
+    photos: () => (
+      <>
+        <h2 className="wl-heading">Past nights</h2>
+        <div className="wl-buttons">
+          <Link href="/gallery" className="wl-button wl-button-main">
+            {galleries.length ? 'See the photos' : 'Gallery'} <ArrowIcon className="h-4 w-4" />
+          </Link>
+        </div>
+      </>
+    ),
+    close: () => (
+      <>
+        {settings.newsletter.heading && (
+          <h2 className="wl-heading">{settings.newsletter.heading}</h2>
+        )}
+        {settings.newsletter.subheading && (
+          <p className="wl-line">{settings.newsletter.subheading}</p>
+        )}
+        <div className="paper mt-4 px-4 pb-1 pt-4">
+          <NewsletterForm privacyLink={legal} />
+        </div>
+        <div className="wl-end">
+          <Socials links={settings.socials} className="[&_a]:text-cream" />
+          <RewindButton />
+        </div>
+      </>
+    ),
+  }
 
   return (
     <div className={`wl ${archivo.variable}`}>
-      <Record night={night}>
-        <Chapter screens={1.35}>
-          <p className="wl-small">{night.presents}</p>
-          <h1 className="wl-title">{night.name}</h1>
-          <p className="wl-line">
-            {night.when}
-            <br />
-            {night.venue}, {night.city}
-          </p>
-          <div className="wl-buttons">{tickets}</div>
-          <p className="wl-hint">Scroll to drop the needle. Drag sideways to scratch.</p>
-        </Chapter>
-        <Chapter screens={2}>
-          <h2 className="wl-heading">Underground</h2>
-          <p className="wl-line">You’re inside the groove. The walls are cut with a garage beat, and the needle rides every bump.</p>
-        </Chapter>
-        <Chapter screens={1.7} quiet>
-          <h2 className="wl-heading wl-pressed">{night.name}</h2>
-          <p className="wl-line">UK garage at {night.venue}</p>
-        </Chapter>
-        <Chapter screens={1.7} quiet>
-          <h2 className="wl-heading wl-pressed">{night.when}</h2>
-          <p className="wl-line wl-live">{night.when}</p>
-        </Chapter>
-        <Chapter screens={1.7} quiet>
-          <h2 className="wl-heading wl-pressed">{night.venue}</h2>
-          <p className="wl-line">{night.city}</p>
-        </Chapter>
-        <Chapter screens={1.8}>
-          <h2 className="wl-heading">Deeper</h2>
-          <p className="wl-line">The lineup is pressed in further down.</p>
-        </Chapter>
-        <Chapter screens={1.8} quiet>
-          <h2 className="wl-pressed wl-heading">Lineup</h2>
-          <ul className="wl-line wl-lineup">
-            {night.lineup.map((name) => (
-              <li key={name}>{name}</li>
-            ))}
-          </ul>
-        </Chapter>
-        <Chapter screens={1.35}>
-          <h2 className="wl-heading">
-            {night.day} {night.month}
-          </h2>
-          <p className="wl-line">
-            {night.name} at {night.venue}
-          </p>
-          <div className="wl-buttons">
-            {tickets}
-            <RewindButton />
-          </div>
-        </Chapter>
+      <Record pressing={{ chapters, photos }}>
+        {chapters.map(({ kind, night }, i) => (
+          <section
+            key={i}
+            data-wl-chapter={kind}
+            className="wl-chapter"
+            style={{ '--screens': SCREENS[kind] } as CSSProperties}
+          >
+            <div className="wl-pin">
+              <div className="wl-words">{parts[kind](night!)}</div>
+            </div>
+          </section>
+        ))}
       </Record>
-
-      <section className="wl-after">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_300px]">
-          <div className="min-w-0">
-            <div className="mb-6 flex items-center justify-between gap-4">
-              <h2 className="wl-heading">Also coming up</h2>
-              <Link href="/events" className="wl-button shrink-0">
-                All events
-              </Link>
-            </div>
-            {more.length ? (
-              <div className="grid gap-3 md:gap-4">
-                {more.map((e) => (
-                  <EventStub key={e.id} event={e} />
-                ))}
-              </div>
-            ) : (
-              <p>New dates are coming soon.</p>
-            )}
-          </div>
-          <aside>
-            {settings.newsletter.heading && <h2 className="wl-heading">{settings.newsletter.heading}</h2>}
-            {settings.newsletter.subheading && <p className="mt-2">{settings.newsletter.subheading}</p>}
-            <div className="mt-6">
-              <NewsletterForm privacyLink={legal} />
-            </div>
-            <Socials links={settings.socials} className="mt-4" />
-          </aside>
-        </div>
-      </section>
     </div>
   )
 }

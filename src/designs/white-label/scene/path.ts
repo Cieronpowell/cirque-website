@@ -1,3 +1,5 @@
+import type { Kind } from '../chapters'
+
 /** Sizes of the record, in grooves: one unit is one turn of the groove. */
 export const GROOVES = 160
 export const INNER = 116
@@ -31,42 +33,120 @@ export type Shot = {
   track: number
 }
 
-/** The words pressed into the record, and where each one sits along it. */
-export const TRACK = { name: 0, date: 230, venue: 460, deep: 640, lineup: 860, end: 1100 }
+/** How far apart chapters are along the pressed-in words. Far enough that only one set shows. */
+export const GAP = 230
 
 const D = Math.PI / 180
-export const CHAPTERS = ['label', 'groove', 'name', 'date', 'venue', 'deep', 'lineup', 'rewind'] as const
 
 /** The camera's stops, one per chapter of the page. `aspect` is the screen's width over its height. */
-export function shots(aspect: number): Shot[] {
+export function shots(kinds: Kind[], aspect: number): Shot[] {
   const wide = aspect > 1
   // Far enough back that `width` by `height` of record fits the part of the screen it has.
   const fit = (width: number, height: number, fov: number) => {
     const t = Math.tan((fov * D) / 2)
-    return Math.max(width / 2 / (t * aspect * (wide ? 0.46 : 0.94)), height / 2 / (t * (wide ? 0.86 : 0.56)))
+    return Math.max(
+      width / 2 / (t * aspect * (wide ? 0.46 : 0.94)),
+      height / 2 / (t * (wide ? 0.86 : 0.56)),
+    )
   }
   const read: Shot = {
-    needle: 214, at: 1, up: 0, ahead: 0, far: fit(wide ? 66 : 73, 74, 46), pitch: 56, yaw: 0, roll: 0, fov: 46,
-    shift: wide ? [0.42, 0] : [0, 0.14], arm: 0, back: 0.5, span: 1.7, bunch: 1.15, track: 0,
+    needle: 214,
+    at: 1,
+    up: 0,
+    ahead: 0,
+    far: fit(wide ? 72 : 78, 78, 46),
+    pitch: 55,
+    yaw: 0,
+    roll: 0,
+    fov: 46,
+    shift: wide ? [0.42, 0] : [0, 0.24],
+    arm: 0,
+    back: 0.5,
+    span: 1.7,
+    bunch: 1.15,
+    track: 0,
   }
   const label: Shot = {
-    needle: OUTER - 5, at: 0, up: 0, ahead: 0, far: fit(250, 250, 34), pitch: 52, yaw: 38, roll: -6, fov: 34,
-    shift: wide ? [0.4, 0.02] : [0, 0.3], arm: 1, back: Math.PI, span: Math.PI * 2, bunch: 1, track: -200,
+    needle: OUTER - 5,
+    at: 0,
+    up: 0,
+    ahead: 0,
+    far: fit(250, 250, 34),
+    pitch: 52,
+    yaw: 38,
+    roll: -6,
+    fov: 34,
+    shift: wide ? [0.4, 0.02] : [0, 0.3],
+    arm: 1,
+    back: Math.PI,
+    span: Math.PI * 2,
+    bunch: 1,
+    track: 0,
   }
   const groove: Shot = {
-    needle: OUTER - 13.5, at: 1, up: -0.1, ahead: 1.4, far: 4.6, pitch: 17, yaw: -5, roll: 4, fov: wide ? 52 : 66,
-    shift: wide ? [0.3, 0] : [0, 0.22], arm: 1, back: 0.03, span: 2, bunch: 2.7, track: -115,
+    needle: OUTER - 13.5,
+    at: 1,
+    up: -0.1,
+    ahead: 1.4,
+    far: 4.6,
+    pitch: 17,
+    yaw: -5,
+    roll: 4,
+    fov: wide ? 52 : 66,
+    shift: wide ? [0.3, 0] : [0, 0.26],
+    arm: 1,
+    back: 0.03,
+    span: 2,
+    bunch: 2.7,
+    track: 0,
   }
-  return [
+  const looks: Record<Kind, Shot> = {
     label,
     groove,
-    { ...read, needle: 226, track: TRACK.name, yaw: -4, roll: 2 },
-    { ...read, needle: 212, track: TRACK.date, yaw: 5, roll: -3, pitch: 50 },
-    { ...read, needle: 200, track: TRACK.venue, yaw: -5, roll: 2, far: fit(wide ? 72 : 78, 74, 46) },
-    { ...groove, needle: 186.5, up: -0.12, ahead: 0.5, far: 2.6, pitch: 7, yaw: 1.5, roll: -7, fov: wide ? 60 : 78, track: TRACK.deep },
-    { ...read, needle: wide ? 198 : 176, track: TRACK.lineup, pitch: 54, far: fit(wide ? 72 : 84, 86, 46) },
-    { ...label, needle: INNER + 3, far: fit(218, 218, 30), pitch: 76, yaw: 0, roll: 0, fov: 30, track: TRACK.end },
-  ]
+    event: read,
+    hush: {
+      ...groove,
+      up: -0.12,
+      ahead: 0.5,
+      far: 2.6,
+      pitch: 7,
+      yaw: 1.5,
+      roll: -7,
+      fov: wide ? 60 : 78,
+      shift: wide ? [0.3, 0] : [0, 0.2],
+    },
+    drop: {
+      ...read,
+      far: fit(wide ? 66 : 72, 80, 46),
+      shift: wide ? [0.42, 0] : [0, 0.2],
+      pitch: 58,
+    },
+    names: { ...read, far: fit(wide ? 72 : 82, 88, 46) },
+    residents: { ...read, far: fit(wide ? 72 : 82, 84, 46), shift: wide ? [0.42, 0] : [0, 0.38] },
+    photos: { ...label, needle: 190, far: fit(300, 330, 34), pitch: 60, yaw: -24, roll: 5, arm: 0 },
+    close: {
+      ...label,
+      needle: INNER + 3,
+      far: fit(wide ? 218 : 250, 218, 30),
+      pitch: 74,
+      yaw: 0,
+      roll: 0,
+      fov: 30,
+      shift: wide ? [0.4, 0.02] : [0, 0.46],
+    },
+  }
+  // The needle works its way in as the page goes on, and the camera leans one way then the other.
+  const last = kinds.length - 1
+  return kinds.map((kind, i) => {
+    const look = looks[kind]
+    const shot = { ...look, track: i * GAP }
+    if (look.at === 0) return shot
+    const lean = i % 2 ? 1 : -1
+    const needle = Math.round(OUTER - 14 - (i / last) * (wide ? 56 : 70)) + 0.5
+    return look.far < 20
+      ? { ...shot, needle }
+      : { ...shot, needle: Math.min(needle, 230.5), yaw: lean * 5, roll: lean * -2.5 }
+  })
 }
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -81,8 +161,18 @@ export function between(a: Shot, b: Shot, amount: number): Shot {
   const m = (k: 'needle' | 'pitch' | 'yaw' | 'roll' | 'fov' | 'arm' | 'track') => mix(a[k], b[k], t)
   const n = (k: 'at' | 'up' | 'ahead' | 'back' | 'span') => mix(a[k], b[k], near)
   return {
-    needle: m('needle'), pitch: m('pitch'), yaw: m('yaw'), roll: m('roll'), fov: m('fov'), arm: m('arm'), track: m('track'),
-    at: n('at'), up: n('up'), ahead: n('ahead'), back: n('back'), span: n('span'),
+    needle: m('needle'),
+    pitch: m('pitch'),
+    yaw: m('yaw'),
+    roll: m('roll'),
+    fov: m('fov'),
+    arm: m('arm'),
+    track: m('track'),
+    at: n('at'),
+    up: n('up'),
+    ahead: n('ahead'),
+    back: n('back'),
+    span: n('span'),
     bunch: mix(a.bunch, b.bunch, near),
     shift: [mix(a.shift[0], b.shift[0], t), mix(a.shift[1], b.shift[1], t)],
     far,

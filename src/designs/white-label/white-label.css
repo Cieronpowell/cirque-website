@@ -53,13 +53,13 @@
   position: absolute;
   /* Runs on past the bottom of the screen and fades there too, so it has no edge as it scrolls by. */
   inset: 50% 0 -45svh;
-  background: linear-gradient(transparent, rgb(13 9 9 / 0.75) 25%, rgb(13 9 9 / 0.94) 42% 58%, transparent);
+  background: linear-gradient(
+    transparent,
+    rgb(13 9 9 / 0.75) 25%,
+    rgb(13 9 9 / 0.94) 42% 58%,
+    transparent
+  );
   pointer-events: none;
-}
-@media (orientation: portrait) {
-  .wl-record[data-wl='live'] .wl-quiet .wl-pin::before {
-    top: 72%;
-  }
 }
 .wl-words {
   position: relative;
@@ -71,7 +71,6 @@
   font-stretch: 125%;
   text-transform: uppercase;
 }
-.wl-title,
 .wl-heading {
   font-family: var(--wl-block);
   font-weight: 900;
@@ -80,9 +79,13 @@
   text-transform: uppercase;
 }
 .wl-title {
-  margin-left: -0.04em;
-  font-size: clamp(3.4rem, 15.4vw, 7rem);
-  letter-spacing: -0.05em;
+  font: 400 clamp(2.75rem, 14.6vw, 5.5rem)/0.95 var(--font-display);
+}
+.wl-name {
+  text-wrap: balance;
+}
+.wl-record .wl-name {
+  font-size: clamp(1.5rem, 6.6vw, 2.75rem);
 }
 .wl-heading {
   font-size: clamp(1.75rem, 8.4vw, 3.25rem);
@@ -98,10 +101,79 @@
   font-size: 0.9375rem;
   color: var(--color-dust);
 }
-.wl-lineup {
-  display: flex;
-  flex-wrap: wrap;
+.wl-when {
+  font: 900 1.375rem/1.1 var(--wl-block);
+  font-stretch: 112%;
+}
+.wl-when + .wl-line {
+  margin-top: 0.25rem;
+}
+.wl-names {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  color: var(--color-dust);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wl-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0 1.25rem;
+  margin-top: 0.75rem;
+}
+.wl-kinds a {
+  display: block;
+  height: 100%;
+  border-top: 2px solid var(--color-circus);
+  padding: 0.6rem 0 0.9rem;
+}
+.wl-kinds h3 {
+  font: 800 1rem/1.15 var(--wl-block);
+}
+.wl-kinds p {
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--color-dust);
+}
+.wl-residents {
+  margin-top: 0.75rem;
+}
+.wl-residents a {
+  display: grid;
+  min-height: 3.5rem;
+  grid-template-columns: 2.75rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid rgb(226 214 191 / 0.25);
+  padding: 0.35rem 0;
+}
+.wl-face {
+  position: relative;
+  overflow: hidden;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-oxblood);
+}
+.wl-dj {
+  font: 800 1.125rem/1.1 var(--wl-block);
+}
+.wl-genres {
+  text-align: right;
+  font-size: 0.9375rem;
+  color: var(--color-dust);
+}
+:is(.wl-kinds, .wl-residents) a:hover {
+  border-color: var(--color-ember);
+}
+.wl-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 .wl-buttons {
   display: flex;
@@ -123,6 +195,7 @@
   cursor: pointer;
 }
 .wl-buttons .wl-button {
+  min-width: 0;
   flex: 1;
   background: rgb(13 9 9 / 0.6);
 }
@@ -145,7 +218,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.wl-record:not([data-wl='live']) :is(.wl-live, .wl-hint) {
+.wl-record:not([data-wl='live']) .wl-hint {
   display: none;
 }
 /* Without the 3D record, a flat one sits behind the name. */
@@ -155,17 +228,17 @@
   align-items: end;
   background:
     linear-gradient(to top, #0d0909 25%, rgb(13 9 9 / 0.5) 55%, transparent),
-    radial-gradient(circle at 50% 30%, #0d0909 0 1.2%, #ddd0b8 1.4% 17%, #1c0709 17.4% 20%, transparent 20.4%),
+    radial-gradient(
+      circle at 50% 30%,
+      #0d0909 0 1.2%,
+      #ddd0b8 1.4% 17%,
+      #1c0709 17.4% 20%,
+      transparent 20.4%
+    ),
     repeating-radial-gradient(circle at 50% 30%, #6e1418 0 2px, #3b0c0f 2px 5px);
 }
-.wl-after {
-  position: relative;
-  padding: 4rem 1.25rem;
-  background: var(--color-ink);
-}
 @media (width >= 64rem) {
-  .wl-chapter,
-  .wl-after {
+  .wl-chapter {
     padding: 5rem;
   }
 }
@@ -184,13 +257,13 @@
     max-width: 38vw;
   }
   .wl-title {
-    font-size: 6.4vw;
+    font-size: 5.6vw;
   }
   .wl-heading {
     font-size: 3.1vw;
   }
-  .wl-after .wl-heading {
-    font-size: 2rem;
+  .wl-record .wl-name {
+    font-size: 2.6vw;
   }
   .wl-buttons .wl-button {
     flex: none;
@@ -206,5 +279,13 @@
   .wl-buttons,
   .wl-hint {
     margin-top: 0.75rem;
+  }
+  .wl-kinds p,
+  .wl-face {
+    display: none;
+  }
+  .wl-residents a {
+    min-height: 2.25rem;
+    grid-template-columns: 1fr auto;
   }
 }

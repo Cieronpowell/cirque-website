@@ -1,41 +1,37 @@
+import type { Chapter } from '../chapters'
 import type { Night } from '../night'
 import type { Side } from '../tune'
-import { TRACK } from './path'
+import { GAP } from './path'
 
-export type Fonts = { block: string }
-/** `offset` is how far along from the middle of its group. */
-export type Word = { text: string; track: number; offset: number; width: number; height: number }
-
-const upper = (s: string) => s.toLocaleUpperCase('en')
-
-/** Splits a name over two lines: at a space if it has one, or in half when it's short enough to read. */
-export function stack(name: string): string[] {
-  const words = upper(name).trim().split(/\s+/)
-  if (words.length > 1) {
-    // The split that leaves the two lines closest in length.
-    let best = [words[0], words.slice(1).join(' ')]
-    for (let i = 2; i < words.length; i++) {
-      const next = [words.slice(0, i).join(' '), words.slice(i).join(' ')]
-      if (Math.max(...next.map((l) => l.length)) < Math.max(...best.map((l) => l.length))) best = next
-    }
-    return best
-  }
-  const [word] = words
-  return word.length <= 6 && word.length > 3 ? [word.slice(0, Math.ceil(word.length / 2)), word.slice(Math.ceil(word.length / 2))] : [word]
+export type Fonts = { block: string; brand: string }
+/** One line pressed into the record. `offset` is how far along from the middle of its group. */
+export type Word = {
+  text: string
+  chapter: number
+  track: number
+  offset: number
+  width: number
+  height: number
+  tall: number
 }
 
 /** Everything pressed into the vinyl, spread along it. */
-export function words(night: Night): Word[] {
-  const block = (lines: string[], track: number, width: number, total: number): Word[] => {
-    const height = total / lines.length
-    return lines.map((text, i) => ({ text, track, offset: (lines.length - 1 - 2 * i) * (height / 2), width, height: height * 0.88 }))
-  }
-  return [
-    ...block(stack(night.name), TRACK.name, 62, 76),
-    ...block([night.day, upper(night.month)], TRACK.date, 60, 78),
-    ...block(stack(night.venue), TRACK.venue, 70, 66),
-    ...block(night.lineup.slice(0, 5).map(upper), TRACK.lineup, 70, 88),
-  ]
+export function words(chapters: Chapter[]): Word[] {
+  return chapters.flatMap(({ kind, words }, chapter) => {
+    const total = kind === 'names' || kind === 'residents' ? 88 : 78
+    const height = total / Math.max(1, words.length)
+    // Phones have height to spare, so there the big ones are pressed taller.
+    const tall = kind === 'drop' ? 1.42 : kind === 'residents' ? 1 : 1.18
+    return words.map((text, i) => ({
+      text,
+      chapter,
+      tall,
+      track: chapter * GAP,
+      offset: (words.length - 1 - 2 * i) * (height / 2),
+      width: kind === 'drop' ? 62 : 68,
+      height: height * 0.88,
+    }))
+  })
 }
 
 function canvas(width: number, height: number) {
@@ -46,9 +42,18 @@ function canvas(width: number, height: number) {
 }
 
 /** Draws text stretched to fill a box exactly. */
-function fill(c: CanvasRenderingContext2D, text: string, font: string, x: number, y: number, w: number, h: number) {
+function fill(
+  c: CanvasRenderingContext2D,
+  text: string,
+  font: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  weight = 900,
+) {
   c.save()
-  c.font = `900 200px ${font}`
+  c.font = `${weight} 200px ${font}`
   c.textBaseline = 'alphabetic'
   c.textAlign = 'left'
   const m = c.measureText(text)
@@ -72,7 +77,7 @@ export function wordSheet(list: Word[], fonts: Fonts) {
 }
 
 /** The label and the smooth ring round it, where the cutter scratches a message by hand. */
-export function labelPrint(night: Night, side: Side, fonts: Fonts, size: number) {
+export function labelPrint(nights: Night[], side: Side, fonts: Fonts, size: number) {
   const [el, c] = canvas(size, size)
   const u = size / 232
   c.scale(u, u)
@@ -88,11 +93,11 @@ export function labelPrint(night: Night, side: Side, fonts: Fonts, size: number)
   c.fillRect(-116, -116, 232, 232)
 
   // The scratched message, in the run-out.
-  const message = `${upper(night.presents)}  ·  ${upper(night.name)}  ·  ${night.day} ${upper(night.month)}  ·  ${upper(night.venue)}  ·  `
+  const message = `${['The Cirque', ...nights.map((n) => `${n.day} ${n.month} ${n.title}`)].join('  ·  ').toLocaleUpperCase('en')}  ·  `
   c.fillStyle = 'rgb(226 214 191 / 0.55)'
   c.font = `600 6.4px ${fonts.block}`
   c.textAlign = 'center'
-  const text = message.repeat(Math.max(1, Math.round(118 / message.length)))
+  const text = message.repeat(Math.max(1, Math.round(124 / message.length)))
   ;[...text].forEach((ch, i) => {
     c.save()
     c.rotate((i / text.length) * Math.PI * 2)
@@ -135,29 +140,58 @@ export function labelPrint(night: Night, side: Side, fonts: Fonts, size: number)
   c.rotate(-0.035)
   c.fillStyle = stamp
   c.globalAlpha = 0.22
-  fill(c, upper(night.name), fonts.block, -74.5, -61, 150, 39)
+  fill(c, 'The Cirque', fonts.brand, -75, -57, 152, 34, 400)
   c.globalAlpha = 0.95
-  fill(c, upper(night.name), fonts.block, -75.5, -62, 150, 39)
+  fill(c, 'The Cirque', fonts.brand, -76, -58, 152, 34, 400)
   c.restore()
 
   c.fillStyle = ink
   c.textAlign = 'center'
   c.font = `700 7px ${fonts.block}`
-  c.fillText(upper(night.presents), 0, -70)
+  c.fillText('WHISTLER, BC', 0, -70)
   c.textAlign = 'left'
-  c.font = `900 15px ${fonts.block}`
-  c.fillText(`${night.day} ${upper(night.month)}`, -80, 5)
+  c.font = `900 13px ${fonts.block}`
+  c.fillText('33⅓ RPM', -84, 5)
   c.textAlign = 'right'
-  c.fillText(`SIDE ${side}`, 80, 5)
+  c.fillText(`SIDE ${side}`, 84, 5)
   c.textAlign = 'center'
-  c.font = `900 12px ${fonts.block}`
-  c.fillText(upper(night.venue), 0, 38, 150)
+  c.font = `900 14px ${fonts.block}`
+  c.fillText('UNDERGROUND', 0, 38, 150)
   c.font = `700 7px ${fonts.block}`
-  night.lineup.slice(0, 5).forEach((name, i) => c.fillText(upper(name), 0, 52 + i * 9.5, 120 - i * 8))
+  nights
+    .slice(0, 4)
+    .forEach((n, i) =>
+      c.fillText(
+        `${n.day} ${n.month}  ${n.title}`.toLocaleUpperCase('en'),
+        0,
+        53 + i * 10,
+        128 - i * 14,
+      ),
+    )
 
   // Spindle hole.
   c.fillStyle = '#050303'
   ring(4.4)
   c.fill()
+  return el
+}
+
+/** A photo as a record sleeve: cropped square, on card. */
+export function sleevePrint(photo: HTMLImageElement) {
+  const [el, c] = canvas(512, 512)
+  c.fillStyle = '#ddd0b8'
+  c.fillRect(0, 0, 512, 512)
+  const cut = Math.min(photo.naturalWidth, photo.naturalHeight)
+  c.drawImage(
+    photo,
+    (photo.naturalWidth - cut) / 2,
+    (photo.naturalHeight - cut) / 2,
+    cut,
+    cut,
+    18,
+    18,
+    476,
+    476,
+  )
   return el
 }

@@ -19,19 +19,21 @@ test.describe('White Label', () => {
     await cleanupContent()
   })
 
-  test('without 3D it is an ordinary page with the whole night on it', async ({ page }) => {
+  test('without 3D it is an ordinary homepage with everything on it', async ({ page }) => {
     await pauseMotion(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'CAMUKG' })).toBeVisible()
-    for (const name of ['Ruffneck', 'Suski']) await expect(page.getByRole('listitem').filter({ hasText: name }).first()).toBeVisible()
-    await expect(page.getByRole('form', { name: 'Newsletter signup' })).toBeVisible()
+    const main = page.locator('main')
+    await expect(page.getByRole('heading', { level: 1, name: 'The Cirque' })).toBeVisible()
+    for (const name of ['CAMUKG', 'Residents', 'Past nights']) await expect(main.getByRole('heading', { level: 2, name })).toBeVisible()
+    for (const name of ['Ruffneck', 'Suski']) await expect(main.getByRole('listitem').filter({ hasText: name }).first()).toBeVisible()
+    await expect(main.getByRole('form', { name: 'Newsletter signup' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Rewind' })).toHaveCount(0)
     await expectAccessible(page, 'White Label, plain', undefined, { asIs: true })
     await page.setViewportSize({ width: 320, height: 640 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-    await page.locator('main').getByRole('link', { name: 'Tickets' }).first().click()
-    await expect(page).toHaveURL(/\/events/)
+    await main.getByRole('link', { name: 'All events' }).first().click()
+    await expect(page).toHaveURL(/\/events$/)
   })
 
   test('draws the record, and Rewind goes back to the top and turns it over', async ({ page }) => {

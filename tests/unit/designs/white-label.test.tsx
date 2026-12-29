@@ -2,10 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDeck, IDLE } from '@/designs/white-label/deck'
-import { CAMUKG, nightFrom } from '@/designs/white-label/night'
+import { chaptersFor, stack, type Kind } from '@/designs/white-label/chapters'
+import { CAMUKG, nights } from '@/designs/white-label/night'
 import { Record, RewindButton } from '@/designs/white-label/Record'
-import { between, CHAPTERS, INNER, OUTER, progressAt, shotAt, shots, TRACK } from '@/designs/white-label/scene/path'
-import { stack, words } from '@/designs/white-label/scene/print'
+import { between, INNER, OUTER, progressAt, shotAt, shots } from '@/designs/white-label/scene/path'
+import { words } from '@/designs/white-label/scene/print'
 import { isSoftware, pacer, qualityFor } from '@/designs/white-label/scene/quality'
 import { cut, CUT, hits, LOOP } from '@/designs/white-label/tune'
 
@@ -13,28 +14,54 @@ const run = (deck: ReturnType<typeof createDeck>, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) deck.tick(1 / 60)
 }
 
-describe('the night', () => {
-  const event = {
-    title: 'WHIS PRESENTS: CAMUKG',
-    slug: 'camukg',
-    // 10pm in Whistler is already the 19th in UTC.
-    date: '2027-01-19T05:00:00.000Z',
-    city: 'Whistler',
-    venue: null,
-    djs: [],
-    lineup: [{ name: 'Suski' }, { name: 'Somebody New' }],
-  }
-  it('uses the built-in details until the event is in the admin', () => {
-    expect(nightFrom([])).toEqual(CAMUKG)
-    expect(nightFrom([{ ...event, title: 'Another night' }]).href).toBe('/events')
+const event = (title: string, date: string, more = {}) => ({
+  title, slug: title.toLowerCase().replace(/\W+/g, '-'), date, category: 'club-nights' as const, city: 'Whistler', venue: null, djs: [], lineup: [], ticketUrl: null, ticketTiers: { docs: [] }, ...more,
+})
+// 10pm in Whistler on the 18th is already the 19th in UTC.
+const camukg = (more = {}) => event('WHIS PRESENTS: CAMUKG', '2027-01-19T06:00:00.000Z', more)
+const nye = event('New Year', '2027-01-01T05:00:00.000Z', { ticketUrl: 'https://example.com' })
+const later = event('Later', '2027-02-13T05:00:00.000Z')
+const before = new Date('2026-12-29T00:00:00Z')
+const after = new Date('2027-01-20T00:00:00Z')
+
+describe('the nights', () => {
+  it('puts CAMUKG among the next events, in date order, before it is in the admin', () => {
+    const list = nights([later, nye], [later, nye], before)
+    expect(list.map((n) => [n.night.title, n.star])).toEqual([['New Year', false], ['CAMUKG', true], ['Later', false]])
+    expect(list[1].night).toMatchObject({ when: 'Monday 18 January', place: 'Après Après', href: '/events', action: 'All events' })
   })
-  it('follows the event once it is there, on Whistler time', () => {
-    expect(nightFrom([{ ...event, title: 'Another night' }, event])).toMatchObject({
-      when: 'Monday 18 January', day: '18', month: 'JAN', city: 'Whistler', lineup: ['Suski', 'Somebody New'], href: '/events/camukg',
-    })
+  it('follows the event once it is there, on Whistler time, and never shows it twice', () => {
+    const listed = camukg({ lineup: [{ name: 'Suski' }, { name: 'Somebody New' }], ticketUrl: 'https://example.com' })
+    const list = nights([nye, listed], [nye, listed], before)
+    expect(list).toHaveLength(2)
+    expect(list[1]).toMatchObject({ star: true, night: { title: 'CAMUKG', when: 'Monday 18 January', day: '18', month: 'JAN', lineup: ['Suski', 'Somebody New'], href: '/events/whis-presents-camukg', action: 'Tickets' } })
   })
-  it('keeps the built-in venue and lineup when the event leaves them blank', () => {
-    expect(nightFrom([{ ...event, city: null, lineup: null }])).toMatchObject({ venue: 'Après Après', city: 'Whistler, BC', lineup: CAMUKG.lineup })
+  it('shows it even when nearer events fill the homepage', () => {
+    const list = nights([nye, nye, nye], [nye, nye, nye, camukg()], before)
+    expect(list.map((n) => n.star)).toEqual([false, false, true])
+  })
+  it('keeps the built-in venue and lineup while the event leaves them blank, and offers no tickets it lacks', () => {
+    expect(nights([], [camukg()], before)[0].night).toMatchObject({ place: 'Après Après', lineup: CAMUKG.lineup, action: 'Details' })
+  })
+  it('drops the night once it is over', () => {
+    expect(nights([later], [later], after).map((n) => n.night.title)).toEqual(['Later'])
+    expect(nights([], [], after)).toEqual([])
+  })
+})
+
+describe('the page', () => {
+  const page = chaptersFor(nights([nye], [nye], before), ['4Shore', 'Eeda'])
+  it('has every part of the homepage, with the hush right before CAMUKG', () => {
+    expect(page.map((c) => c.kind)).toEqual(['label', 'groove', 'event', 'hush', 'drop', 'names', 'residents', 'photos', 'close'])
+  })
+  it('leaves out what there is nothing to say about', () => {
+    expect(chaptersFor([], []).map((c) => c.kind)).toEqual(['label', 'groove', 'photos', 'close'])
+  })
+  it('presses in dates, the name, the lineup and the residents, first line furthest away', () => {
+    const list = words(page)
+    expect(list.map((w) => w.text)).toEqual(['31', 'DEC', 'CAM', 'UKG', 'RUFFNECK', 'SUSKI', 'CAMUKG', '4SHORE', 'EEDA'])
+    expect(list[0].offset).toBeGreaterThan(list[1].offset)
+    expect(new Set(list.map((w) => w.track)).size).toBe(4)
   })
 })
 
@@ -67,6 +94,15 @@ describe('the deck', () => {
     expect(deck.beat).toBe(0)
     expect(deck.speed).toBe(0)
   })
+  it('all but stops for the hush, then picks up', () => {
+    const deck = createDeck()
+    deck.pace(0.05)
+    run(deck, 4)
+    expect(deck.speed).toBeCloseTo(0.05, 2)
+    deck.pace(1)
+    run(deck, 4)
+    expect(deck.speed).toBeCloseTo(1, 2)
+  })
   it('turns the label upright to be read', () => {
     const deck = createDeck()
     run(deck, 5)
@@ -95,9 +131,10 @@ describe('the pattern in the groove', () => {
 })
 
 describe('the camera', () => {
+  const KINDS = ['label', 'groove', 'event', 'event', 'hush', 'drop', 'names', 'residents', 'photos', 'close'] as const satisfies Kind[]
   it.each([['phone', 390 / 844], ['desktop', 16 / 9]])('has a stop per chapter on a %s, with the needle always on the record', (_, aspect) => {
-    const all = shots(aspect)
-    expect(all).toHaveLength(CHAPTERS.length)
+    const all = shots(KINDS, aspect)
+    expect(all).toHaveLength(KINDS.length)
     for (const s of all) {
       expect(s.needle).toBeGreaterThanOrEqual(INNER)
       expect(s.needle).toBeLessThanOrEqual(OUTER)
@@ -108,12 +145,12 @@ describe('the camera', () => {
     expect(tracks).toEqual([...tracks].sort((a, b) => a - b))
   })
   it('goes from one stop to the next without jumping', () => {
-    const [a, b] = shots(0.46)
+    const [a, b] = shots(KINDS, 0.46)
     expect(between(a, b, 0)).toEqual(a)
     expect(between(a, b, 1).far).toBeCloseTo(b.far)
     expect(between(a, b, 1).at).toBeCloseTo(b.at)
-    expect(shotAt(shots(0.46), 99).needle).toBe(shots(0.46).at(-1)!.needle)
-    expect(shotAt(shots(0.46), -1)).toEqual(a)
+    expect(shotAt(shots(KINDS, 0.46), 99).needle).toBe(shots(KINDS, 0.46).at(-1)!.needle)
+    expect(shotAt(shots(KINDS, 0.46), -1)).toEqual(a)
   })
   it('rests while a chapter is pinned and moves between them', () => {
     const stops = [{ start: 0, end: 100 }, { start: 300, end: 400 }, { start: 600, end: 700 }]
@@ -133,12 +170,6 @@ describe('the words in the vinyl', () => {
     expect(stack('The Old Mill')).toEqual(['THE OLD', 'MILL'])
     expect(stack('Garfinkels')).toEqual(['GARFINKELS'])
     expect(stack('GLC')).toEqual(['GLC'])
-  })
-  it('presses in the name, date, venue and lineup, first line furthest away', () => {
-    const list = words(CAMUKG)
-    expect(list.map((w) => w.text)).toEqual(['CAM', 'UKG', '18', 'JAN', 'APRÈS', 'APRÈS', 'RUFFNECK', 'SUSKI', 'CAMUKG'])
-    expect(list[0].offset).toBeGreaterThan(list[1].offset)
-    expect(list.filter((w) => w.track === TRACK.lineup)).toHaveLength(3)
   })
 })
 
@@ -163,7 +194,7 @@ describe('without 3D', () => {
   it('shows the words, and no Rewind button that would do nothing', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     const { container } = render(
-      <Record night={CAMUKG}>
+      <Record pressing={{ chapters: chaptersFor([], []), photos: [] }}>
         <h1>CAMUKG</h1>
         <RewindButton />
       </Record>,

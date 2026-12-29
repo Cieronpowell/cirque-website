@@ -16,6 +16,7 @@ export function createDeck() {
   let held: number | null = null
   let spinback = 0
   let settled = false
+  let pace = IDLE
   return {
     get speed() {
       return speed
@@ -41,6 +42,10 @@ export function createDeck() {
     rewind(seconds: number) {
       spinback = seconds
     },
+    /** How fast it turns when nobody is touching it. */
+    pace(to: number) {
+      pace = to
+    },
     /** Brings the label round the right way up, for reading. */
     settle(on: boolean) {
       settled = on
@@ -56,7 +61,7 @@ export function createDeck() {
           beat = 0
         }
       } else if (held !== null) speed += (held - speed) * (1 - Math.exp(-dt * 30))
-      else speed += (IDLE - speed) * (1 - Math.exp(-dt * 4))
+      else speed += (pace - speed) * (1 - Math.exp(-dt * 4))
       const moved = (speed * dt * BPM) / 60
       beat = (((beat + moved) % LOOP) + LOOP) % LOOP
       if (settled && held === null && spinback === 0) {
