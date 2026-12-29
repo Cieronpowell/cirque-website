@@ -12,8 +12,7 @@ import { ArrowIcon } from '@/components/Icons'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { Photo } from '@/components/Photo'
 import { Socials } from '@/components/Socials'
-import './night.css'
-import { NightStage } from './NightStage'
+import { NightStage } from './stage'
 
 const where = (e: Event) => {
   const { name, city } = placeOf(e)

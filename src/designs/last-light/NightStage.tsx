@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { MotionToggle } from '@/components/MotionToggle'
 import { photoDrift, signMatrix, signOpacity } from './project'
 import { CHAPTERS, chapterAt, clockAt, PEAK, progressAt, smooth, stillAt, strollStops, type Span } from './timeline'
+import './night.css'
 import type { Night } from './scene/engine'
 
 type Act = { name: string; photo: string | null }

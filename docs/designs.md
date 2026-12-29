@@ -42,14 +42,18 @@ the same new thing, put it there.
 
    `Home` is a server component with no props. It reads what it needs from `@/lib/data`, so events,
    photos and text stay the same in every design. `Backdrop` is optional and sits behind every page.
-2. Load 3D libraries and other big code with `import()` from the browser, after the page shows.
-   Without WebGL the page must still work as plain text and links.
-3. Import its stylesheet from its own components, and start every selector with a class or attribute
-   only that design uses, so nothing leaks into the rest of the site.
+2. Keep its code out of everyone else's download. A server component can't split off the browser code
+   it uses, so wrap the design's main browser component with `next/dynamic` in a small `'use client'`
+   file, as `last-light/stage.tsx` does, and import the stylesheet from inside that component. Load 3D
+   libraries with `import()` after the page shows. Without WebGL the page must still work as plain
+   text and links.
+3. Start every selector with a class or attribute only that design uses, so nothing leaks into the
+   rest of the site. No music or sound.
 4. Add it to `DESIGNS` in `list.ts` and to `LOAD` in `index.ts`, then run `pnpm generate:types`. No
    migration is needed.
 5. Add `preview.jpg`, a `README.md` and the tests. In browser tests use `pickDesign` and `pauseMotion`
-   from `tests/helpers/designs.ts`, and put `basic` back afterwards.
+   from `tests/helpers/designs.ts`, and put `basic` back afterwards. Add a piece of text from its
+   browser code to `MARKS` in `tests/e2e/designs/picker.e2e.spec.ts`, which checks step 2.
 
 ## Removing a design
 

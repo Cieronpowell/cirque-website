@@ -1,7 +1,7 @@
 import type { Design } from '../types'
 import { BigTopHome } from './BigTopHome'
 import { getWorldData } from './data'
-import { HouseLights } from './HouseLights'
+import { HouseLights } from './lights'
 
 const Backdrop = async () => <HouseLights data={await getWorldData()} />
 

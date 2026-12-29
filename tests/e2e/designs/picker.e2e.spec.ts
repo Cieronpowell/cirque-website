@@ -13,6 +13,21 @@ const boss = { email: 'e2e-designs-super@example.com', password }
 const admin = { email: 'e2e-designs-admin@example.com', password }
 const PAGE = '/admin/globals/homepage-design'
 
+/** Text found only in each design's browser code, to tell when it has been downloaded. */
+const MARKS: Record<Exclude<DesignKey, 'basic'>, string> = { 'last-light': 'night-clock', 'house-lights': 'cirque-world' }
+
+/** Which designs' code a visit to the homepage downloads. */
+async function downloadedOn(page: Page) {
+  const files: Promise<string>[] = []
+  page.on('response', (r) => {
+    if (/\.js(\?|$)/.test(r.url())) files.push(r.text().catch(() => ''))
+  })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const code = (await Promise.all(files)).join('')
+  expect(code.length).toBeGreaterThan(0)
+  return Object.entries(MARKS).flatMap(([key, mark]) => (code.includes(mark) ? [key] : []))
+}
+
 const removeLogins = async () => {
   const payload = await getPayload({ config })
   await payload.delete({ collection: 'users', where: { email: { in: [boss.email, admin.email] } } })
@@ -69,6 +84,15 @@ test.describe('Homepage design', () => {
     await expect(page.locator(`a[href="${PAGE}"]`)).toHaveCount(0)
     await page.goto(PAGE)
     await expect(page.getByRole('radio')).toHaveCount(0)
+  })
+
+  test("visitors download only the live design's code", async ({ browser }) => {
+    for (const design of Object.keys(DESIGNS) as DesignKey[]) {
+      await pickDesign(design)
+      const context = await browser.newContext()
+      expect(await downloadedOn(await context.newPage())).toEqual(design === DEFAULT_DESIGN ? [] : [design])
+      await context.close()
+    }
   })
 
   for (const design of (Object.keys(DESIGNS) as DesignKey[]).filter((k) => k !== DEFAULT_DESIGN)) {
