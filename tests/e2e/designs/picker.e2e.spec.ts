@@ -20,6 +20,7 @@ const MARKS: Record<Exclude<DesignKey, 'basic'>, string> = {
   'white-label': 'cirque-white-label',
   'burn-the-bill': 'burn-stage',
   'the-ring': 'ring-stage',
+  'whats-the-damage': 'damage-total',
 }
 
 /** Which designs' code a visit to the homepage downloads. */
@@ -38,9 +39,11 @@ const removeLogins = async () => {
   const payload = await getPayload({ config })
   await payload.delete({ collection: 'users', where: { email: { in: [boss.email, admin.email] } } })
 }
+/** The line on the bulb-lit sign, which only the basic site shows. */
+const basicSign = (page: Page) => page.getByText('Club nights · Guest DJs · Summer series')
 const expectBasic = async (page: Page) => {
-  await expect(page.getByRole('region', { name: 'News from the Cirque' })).toBeVisible()
-  await expect(page.locator('.night, .big-top, .house-lights, .wl, [data-bill], [data-testid=ring-stage]')).toHaveCount(0)
+  await expect(basicSign(page)).toBeVisible()
+  await expect(page.locator('.night, .big-top, .house-lights, .wl, [data-bill], [data-testid=ring-stage], [aria-label="Break into the party"]')).toHaveCount(0)
 }
 
 test.describe('Homepage design', () => {
@@ -110,7 +113,7 @@ test.describe('Homepage design', () => {
 
       // Switching the setting off brings the design in, and on again takes it away.
       await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await expect(page.getByRole('region', { name: 'News from the Cirque' })).toHaveCount(0)
+      await expect(basicSign(page)).toHaveCount(0)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await expectBasic(page)
     })

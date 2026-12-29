@@ -34,6 +34,7 @@
     "preview:test": "opennextjs-cloudflare preview --env=test"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@opennextjs/cloudflare": "1.21.2",
     "@payloadcms/db-d1-sqlite": "3.97.0",
     "@payloadcms/email-resend": "3.97.0",
