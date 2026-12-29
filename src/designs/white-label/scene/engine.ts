@@ -28,7 +28,7 @@ import {
 const TINT = { A: new THREE.Color(1.0, 0.055, 0.05), B: new THREE.Color(0.95, 0.42, 0.12) }
 
 /** What the picture needs to know about the deck each frame. */
-export type Turn = { beat: number; label: number; speed: number }
+export type Turn = { beat: number; label: number; speed: number; pulse: number }
 
 /** One strip of points per groove wall. Where each lands on the record is worked out in the shader. */
 function vinylShape(points: number) {
@@ -72,6 +72,8 @@ export function createStage(
   { chapters, photos }: Pressing,
   fonts: Fonts,
   quality: Quality,
+  /** Called when a photo arrives, so a paused picture can be drawn again. */
+  changed = () => {},
 ) {
   const kinds = chapters.map((c) => c.kind)
   const listed: Night[] = chapters.flatMap((c) =>
@@ -85,6 +87,11 @@ export function createStage(
   })
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.autoClear = false
+  // three.js only logs a shader the graphics chip refuses. Without this the page would hide its words for nothing.
+  let refused = false
+  renderer.debug.onShaderError = () => {
+    refused = true
+  }
   let ratio = quality.pixelRatio
   let closed = false
   const bin: { dispose(): void }[] = [renderer]
@@ -257,6 +264,7 @@ export function createStage(
         if (closed) return
         map.value = print(sleevePrint(photo))
         sleeve.userData.ready = true
+        changed()
       },
       // A photo that won't load leaves a gap in the pile.
       () => {},
@@ -437,7 +445,7 @@ export function createStage(
       shown = shotAt(path, progress)
       sway.lerp(pointer, 1 - Math.exp(-dt * 3))
       const level = levels(turn.beat)
-      const live = still ? 0 : Math.min(1, Math.abs(turn.speed))
+      const live = still ? 0 : turn.pulse
       shared.uTime.value = still ? 0 : time
       shared.uBeat.value = turn.beat
       shared.uKick.value = level.kick * live
@@ -559,6 +567,7 @@ export function createStage(
       soften(full, small, 0.62)
       soften(small[1], tiny, 0)
       draw(finish, null)
+      if (refused) throw new Error("This device can't draw the record")
     },
     close() {
       closed = true

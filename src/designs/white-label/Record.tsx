@@ -1,6 +1,14 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import type { Kind } from './chapters'
 import { createDeck, IDLE } from './deck'
@@ -34,6 +42,7 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
   const actions = useRef({ rewind() {} })
   const [ready, setReady] = useState(false)
   const [side, setSide] = useState<Side>('A')
+  const place = useRef<{ chapter: HTMLElement; past: number } | null>(null)
   const contents = JSON.stringify(pressing)
 
   useEffect(() => {
@@ -42,6 +51,21 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
     const root = document.documentElement
     let gone = false
     let clean = () => {}
+    /** Turning the record on or off changes how tall the page is, so note what's being read first. */
+    const show = (live: boolean) => {
+      const chapters = [...area.querySelectorAll<HTMLElement>('[data-wl-chapter]')]
+      const middle = window.innerHeight / 2
+      const chapter = chapters.filter((c) => c.getBoundingClientRect().top <= middle).at(-1)
+      place.current =
+        window.scrollY > 0 && chapter
+          ? { chapter, past: area.getBoundingClientRect().bottom - middle }
+          : null
+      setReady(live)
+    }
+    const fail = () => {
+      clean()
+      show(false)
+    }
 
     void (async () => {
       const nav = navigator as Navigator & { deviceMemory?: number }
@@ -61,6 +85,10 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
           document.fonts.load(`100px ${brand}`),
         ]),
       ])
+      // Don't move the page under someone who is typing.
+      const typing = document.activeElement
+      if (typing instanceof HTMLInputElement && area.contains(typing))
+        await new Promise((done) => typing.addEventListener('blur', done, { once: true }))
       if (gone) return
 
       const made = JSON.parse(contents) as Pressing
@@ -71,7 +99,7 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
         cores: nav.hardwareConcurrency,
         memory: nav.deviceMemory,
       })
-      const stage = createStage(el, made, { block, brand }, quality)
+      const stage = createStage(el, made, { block, brand }, quality, () => still && wake())
       const deck = createDeck()
       const slow = pacer()
       let face: Side = 'A'
@@ -108,7 +136,12 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
           deck.tick(dt)
           if (slow(ms)) stage.ease()
         }
-        stage.draw(deck, clock, dt, still)
+        try {
+          stage.draw(deck, clock, dt, still)
+        } catch {
+          fail()
+          return
+        }
         if (!still) wake()
       }
       function wake() {
@@ -131,7 +164,8 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
       // Dragging sideways is a hand on the record. Up and down is left to the page.
       let hand: { id: number; x: number; t: number } | null = null
       const down = (e: PointerEvent) => {
-        if (still || (e.target as Element).closest('a, button, input') || e.button) return
+        if (still || !e.isPrimary || (e.target as Element).closest('a, button, input') || e.button)
+          return
         hand = { id: e.pointerId, x: e.clientX, t: e.timeStamp }
       }
       const move = (e: PointerEvent) => {
@@ -167,26 +201,40 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
             setSide(face)
             if (still) wake()
           }
+          // The button that was pressed is far below, so put the keyboard back at the top too.
+          const home = () =>
+            area.querySelector<HTMLElement>('[data-wl-chapter] a')?.focus({ preventScroll: true })
           if (still) {
             window.scrollTo({ top: 0, behavior: 'instant' })
             flip()
+            home()
             return
           }
           if (deck.rewinding) return
           deck.rewind(REWIND)
           const from = window.scrollY
           const began = performance.now()
+          // Scrolling or pausing on the way takes the page back from it.
+          const stop = new AbortController()
+          const once = { signal: stop.signal, passive: true }
+          for (const kind of ['wheel', 'touchstart', 'keydown'] as const)
+            window.addEventListener(kind, () => stop.abort(), once)
           const back = (now: number) => {
-            if (gone) return
+            if (gone) return stop.abort()
+            if (stop.signal.aborted || still) {
+              stop.abort()
+              flip()
+              return
+            }
             const t = Math.min(1, (now - began) / (REWIND * 1000))
             // Slow to give, then all at once.
             const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
             window.scrollTo({ top: from * (1 - eased), behavior: 'instant' })
             if (t < 1) requestAnimationFrame(back)
             else {
+              stop.abort()
               flip()
-              // The button that was pressed is far below now, so put the keyboard back at the top too.
-              area.querySelector<HTMLElement>('.wl-button-main')?.focus({ preventScroll: true })
+              home()
             }
           }
           requestAnimationFrame(back)
@@ -208,8 +256,7 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
       layout.observe(el)
       const lost = (e: Event) => {
         e.preventDefault()
-        clean()
-        setReady(false)
+        fail()
       }
       const listen = new AbortController()
       const on = { signal: listen.signal, passive: true }
@@ -232,19 +279,30 @@ export function Record({ pressing, children }: { pressing: Pressing; children: R
       }
       resized()
       stage.draw(deck, 0, 0, still)
-      setReady(true)
+      show(true)
       wake()
-    })().catch(() => {
-      // Something in the drawing failed. The page underneath already says everything.
-      clean()
-      setReady(false)
-    })
+    })().catch(fail) // The page underneath already says everything.
 
     return () => {
       if (!gone) clean()
       gone = true
     }
   }, [contents])
+
+  useLayoutEffect(() => {
+    const was = place.current
+    place.current = null
+    if (!was) return
+    const box = was.chapter.getBoundingClientRect()
+    const room = box.height - window.innerHeight
+    // The middle of its stay when it's pinned, or just under the header when it isn't.
+    const past = wrap.current!.getBoundingClientRect().bottom
+    const beyond = was.past < 0 ? past - was.past - window.innerHeight / 2 : null
+    window.scrollBy({
+      top: beyond ?? (ready ? box.top + room / 2 : box.top - 80),
+      behavior: 'instant',
+    })
+  }, [ready])
 
   return (
     <Deck value={{ ready, rewind: () => actions.current.rewind() }}>
