@@ -87,7 +87,7 @@
   }
 }
 /* The two chains it hangs from. */
-.night-sign::before {
+.night[data-scene='on'] .night-sign::before {
   content: '';
   position: absolute;
   bottom: 100%;
