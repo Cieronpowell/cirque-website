@@ -57,8 +57,38 @@ test.describe('White Label', () => {
     expect(errors).toEqual([])
   })
 
-  test('makes no sound', async ({ page }) => {
+  test('in motion it reaches CAMUKG silently, pauses, and gives the words back if the graphics chip drops out', async ({ page }) => {
+    test.slow()
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await force3D(page)
+    await page.addInitScript(() => {
+      const w = window as unknown as { sounds: number }
+      w.sounds = 0
+      window.AudioContext = class extends window.AudioContext {
+        constructor() {
+          super()
+          w.sounds++
+        }
+      }
+    })
+    // Small, because this one draws every frame without a graphics chip.
+    await page.setViewportSize({ width: 320, height: 480 })
     await page.goto('/')
+    test.skip(!(await canDraw(page)), 'This browser has no WebGL')
+    await expect(record(page)).toHaveAttribute('data-wl', 'live', { timeout: 60_000 })
+    const drop = page.locator('[data-wl-chapter=drop]')
+    await drop.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + 100, behavior: 'instant' }))
+    await expect(drop.getByRole('link')).toBeInViewport()
+    await page.evaluate(() => document.documentElement.setAttribute('data-motion', 'paused'))
+    await expect(record(page)).toHaveAttribute('data-wl', 'live')
+    expect(await page.evaluate(() => (window as unknown as { sounds: number }).sounds)).toBe(0)
     await expect(page.locator('audio, video')).toHaveCount(0)
+
+    await page.getByTestId('white-label').evaluate((el: HTMLCanvasElement) => el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
+    await expect(record(page)).not.toHaveAttribute('data-wl', 'live')
+    // Still at the same part of the page, now as plain words.
+    await expect(drop.getByRole('heading', { name: 'CAMUKG' })).toBeInViewport()
+    expect(errors).toEqual([])
   })
 })

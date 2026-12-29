@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDeck, IDLE } from '@/designs/white-label/deck'
@@ -42,6 +42,10 @@ describe('the nights', () => {
   })
   it('keeps the built-in venue and lineup while the event leaves them blank, and offers no tickets it lacks', () => {
     expect(nights([], [camukg()], before)[0].night).toMatchObject({ place: 'Après Après', lineup: CAMUKG.lineup, action: 'Details' })
+  })
+  it('keeps the built-in night up while it is on, not just until doors', () => {
+    expect(nights([], [], new Date('2027-01-19T06:00:00Z'))).toHaveLength(1) // 10pm on the 18th
+    expect(nights([], [], new Date('2027-01-19T12:00:00Z'))).toHaveLength(0) // 4am on the 19th
   })
   it('drops the night once it is over', () => {
     expect(nights([later], [later], after).map((n) => n.night.title)).toEqual(['Later'])
@@ -102,6 +106,19 @@ describe('the deck', () => {
     deck.pace(1)
     run(deck, 4)
     expect(deck.speed).toBeCloseTo(1, 2)
+  })
+  it('stops the lights following the drums when it is spun fast, so nothing flashes', () => {
+    const deck = createDeck()
+    run(deck, 4)
+    expect(deck.pulse).toBeCloseTo(IDLE, 1)
+    // Rubbing back and forth, five times a second.
+    let most = 0
+    for (let i = 0; i < 20; i++) {
+      deck.hold(i % 2 ? 6 : -6)
+      run(deck, 0.1)
+      if (i > 1) most = Math.max(most, deck.pulse)
+    }
+    expect(most).toBeLessThan(0.1)
   })
   it('turns the label upright to be read', () => {
     const deck = createDeck()
@@ -202,7 +219,6 @@ describe('without 3D', () => {
     expect(screen.getByRole('heading', { name: 'CAMUKG' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Rewind' })).toBeNull()
     expect(container.querySelector('[data-wl]')).toBeNull()
-    fireEvent.pointerDown(container.firstElementChild!)
     vi.restoreAllMocks()
   })
 })
