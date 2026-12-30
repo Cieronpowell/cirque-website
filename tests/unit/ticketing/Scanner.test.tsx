@@ -127,6 +127,19 @@ describe('Scanner', () => {
     expect(screen.queryByTestId('scan-result')).toBeNull()
   })
 
+  it('keeps a reward on screen until someone taps, so it is not missed', async () => {
+    answer(200, { result: 'ok', message: 'Welcome!', reward: 'Sam Fan has filled a stamp card. They get free coat check.' })
+    render(<Scanner events={events} />)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const box = await checkCode('ABC')
+    expect(box.dataset.result).toBe('ok')
+    expect(screen.getByTestId('scan-reward').textContent).toContain('free coat check')
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(screen.queryByTestId('scan-result')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.queryByTestId('scan-result')).toBeNull()
+  })
+
   it('scans one ticket after another, and never the same one twice while it is held up', async () => {
     // Drive the camera loop by hand: `frame()` is one look through the camera.
     let now = 1_000_000

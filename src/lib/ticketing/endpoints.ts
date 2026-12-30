@@ -9,6 +9,7 @@ import { isFeatureOn } from '@/lib/featureFlags'
 import { createRateLimiter } from '@/lib/rateLimit'
 import { cleanQuery, searchDoorTickets } from './doorSearch'
 import { addGuests, checkInGuest, searchDoorGuests } from './guests'
+import { rewardAtDoor } from '../stamps/service'
 import { checkInTicket, handleSquareWebhook, refundOrder, sendTicketsEmail } from './service'
 
 /** Anyone can send a badly signed message, so don't write to the database for each one. Best effort: each Worker instance counts its own. */
@@ -94,7 +95,8 @@ export const ticketingEndpoints: Endpoint[] = [
       const eventId = idFrom(data.eventId)
       if (!eventId) return json({ result: 'invalid', message: 'Pick the event first.' })
       const res = await checkInTicket(req.payload, { ...(ticketId ? { ticketId } : { code }), eventId, user: req.user })
-      return json({ result: res.result, message: res.message })
+      const reward = res.result === 'ok' ? await rewardAtDoor(req.payload, res.ticket) : null
+      return json({ result: res.result, message: res.message, ...(reward && { reward }) })
     },
   },
   {

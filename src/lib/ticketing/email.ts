@@ -15,6 +15,8 @@ export type TicketEmailInput = {
   gstNumber?: string | null
   /** Adds an Apple Wallet link under each QR code. */
   appleWallet?: boolean
+  /** The buyer's stamp card. This email is the only place its link may go (src/lib/stamps/service.ts). */
+  stampCardUrl?: string | null
 }
 
 const esc = (s: string) =>
@@ -55,7 +57,12 @@ export function ticketEmail(input: TicketEmailInput) {
       <p style="margin:0 0 4px"><strong>${esc(when)}</strong>${where ? ` · ${esc(where)}` : ''}</p>
       <p style="margin:0 0 16px">Total paid: ${formatCents(input.totalCents)}${input.gstNumber ? ` (GST no. ${esc(input.gstNumber)})` : ''}</p>
       <p style="margin:0 0 16px">Show these QR codes at the door, on your phone or printed. Each code lets one person in once.
-      You can also <a href="${link}" style="color:#b3261e">open your tickets online</a>.</p>
+      You can also <a href="${link}" style="color:#b3261e">open your tickets online</a>.</p>${
+        input.stampCardUrl
+          ? `
+      <p style="margin:0 0 16px">Every night you come to adds a stamp to <a href="${input.stampCardUrl}" style="color:#b3261e">your stamp card</a>.</p>`
+          : ''
+      }
     </td></tr>
     ${ticketsHtml}
     <tr><td style="font-size:12px;color:#6b4f3a">
@@ -73,6 +80,7 @@ export function ticketEmail(input: TicketEmailInput) {
     `Your tickets: ${link}`,
     ...input.tickets.map((t, i) => `Ticket ${i + 1} (${t.tierName}): ${t.code}`),
     input.appleWallet ? 'On an iPhone? Open your tickets link to add them to Apple Wallet.' : undefined,
+    input.stampCardUrl ? `Your stamp card: ${input.stampCardUrl}` : undefined,
     '',
     input.refundPolicy,
     input.supportEmail ? `Questions? ${input.supportEmail}` : '',
