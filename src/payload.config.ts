@@ -29,6 +29,7 @@ import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
 import { shrinkPhotos } from './lib/images/plugin'
+import { SHOTS_FOLDER } from './lib/camera/folder'
 import { testOutbox } from './lib/testOutbox'
 import { standInUrl } from './lib/ticketing/env'
 
@@ -138,7 +139,8 @@ export default buildConfig({
     shrinkPhotos({ collection: 'media', images: cloudflare.env.IMAGES, enabled: (req) => isFeatureOn(req.payload, 'shrinkPhotos') }),
     r2Storage({
       bucket: cloudflare.env.R2,
-      collections: { media: true },
+      // Guest photos get their own folder, which the nightly backup leaves out.
+      collections: { media: true, shots: { prefix: SHOTS_FOLDER } },
     }),
   ],
 })

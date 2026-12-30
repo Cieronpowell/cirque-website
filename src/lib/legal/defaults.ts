@@ -18,6 +18,7 @@ This page explains what the Cirque Whistler knows about you, why, and what you c
 
 - When you buy tickets: your name, your email address, what you bought and what you paid.
 - When you start or join a crew: the crew's name, and the name you choose to show in it. Anyone with the crew's link sees both.
+- When you use the night camera: the photos you take, and which ticket they were taken on. Only our team sees them, and you once they develop, unless we pick one for the site.
 - When you buy merch: the same, plus your address if you ask for delivery.
 - When you join the mailing list: your email address, and your name if you give it.
 - When you are on a guest list: your name, how many people you can bring, any note about your entry, and when you arrived.

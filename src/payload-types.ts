@@ -71,6 +71,7 @@ export interface Config {
     djs: Dj;
     venues: Venue;
     galleries: Gallery;
+    shots: Shot;
     'ticket-tiers': TicketTier;
     'promo-codes': PromoCode;
     orders: Order;
@@ -119,6 +120,7 @@ export interface Config {
     djs: DjsSelect<false> | DjsSelect<true>;
     venues: VenuesSelect<false> | VenuesSelect<true>;
     galleries: GalleriesSelect<false> | GalleriesSelect<true>;
+    shots: ShotsSelect<false> | ShotsSelect<true>;
     'ticket-tiers': TicketTiersSelect<false> | TicketTiersSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
@@ -700,35 +702,50 @@ export interface LedgerEntry {
   createdAt: string;
 }
 /**
- * Discount codes fans type at checkout. Leave events and tiers blank to allow every one.
+ * Photos fans took with the night camera. Tick the good ones, press Edit, and set them to On the site: they show on the event’s page once they have developed.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "promo-codes".
+ * via the `definition` "shots".
  */
-export interface PromoCode {
+export interface Shot {
   id: number;
-  /**
-   * Letters, numbers, - and _. Not case sensitive.
-   */
+  status: 'new' | 'shared' | 'hidden';
+  event: number | Event;
+  ticket: number | Ticket;
+  developsAt: string;
+  sendKey: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * One row per ticket (and QR code). Use Door scanner to check people in.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tickets".
+ */
+export interface Ticket {
+  id: number;
   code: string;
-  discountType: 'percent' | 'fixed';
+  event: number | Event;
+  tier: number | TicketTier;
+  order: number | Order;
+  holderName?: string | null;
   /**
-   * Percent (e.g. 10) or dollars (e.g. 5)
+   * Set to Void to stop a ticket working at the door.
    */
-  amount: number;
-  /**
-   * How many orders can use it. Blank or 0 = unlimited.
-   */
-  maxUses?: number | null;
-  validFrom?: string | null;
-  validUntil?: string | null;
-  events?: (number | Event)[] | null;
-  tiers?: (number | TicketTier)[] | null;
-  /**
-   * Who it is for, e.g. "DJ guest list"
-   */
-  notes?: string | null;
-  active?: boolean | null;
+  status: 'held' | 'valid' | 'checked-in' | 'void';
+  expiresAt?: string | null;
+  checkedInAt?: string | null;
+  checkedInBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -788,6 +805,39 @@ export interface Order {
   createdAt: string;
 }
 /**
+ * Discount codes fans type at checkout. Leave events and tiers blank to allow every one.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes".
+ */
+export interface PromoCode {
+  id: number;
+  /**
+   * Letters, numbers, - and _. Not case sensitive.
+   */
+  code: string;
+  discountType: 'percent' | 'fixed';
+  /**
+   * Percent (e.g. 10) or dollars (e.g. 5)
+   */
+  amount: number;
+  /**
+   * How many orders can use it. Blank or 0 = unlimited.
+   */
+  maxUses?: number | null;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  events?: (number | Event)[] | null;
+  tiers?: (number | TicketTier)[] | null;
+  /**
+   * Who it is for, e.g. "DJ guest list"
+   */
+  notes?: string | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Friends who bought together through one link. Fans start these themselves. You can change a name you don’t like.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -804,29 +854,6 @@ export interface Crew {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * One row per ticket (and QR code). Use Door scanner to check people in.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tickets".
- */
-export interface Ticket {
-  id: number;
-  code: string;
-  event: number | Event;
-  tier: number | TicketTier;
-  order: number | Order;
-  holderName?: string | null;
-  /**
-   * Set to Void to stop a ticket working at the door.
-   */
-  status: 'held' | 'valid' | 'checked-in' | 'void';
-  expiresAt?: string | null;
-  checkedInAt?: string | null;
-  checkedInBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1037,6 +1064,10 @@ export interface PayloadLockedDocument {
         value: number | Gallery;
       } | null)
     | ({
+        relationTo: 'shots';
+        value: number | Shot;
+      } | null)
+    | ({
         relationTo: 'ticket-tiers';
         value: number | TicketTier;
       } | null)
@@ -1245,6 +1276,28 @@ export interface GalleriesSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shots_select".
+ */
+export interface ShotsSelect<T extends boolean = true> {
+  status?: T;
+  event?: T;
+  ticket?: T;
+  developsAt?: T;
+  sendKey?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1902,6 +1955,7 @@ export interface FeatureFlag {
         | 'bulkPhotoUpload'
         | 'guestList'
         | 'crews'
+        | 'nightCamera'
         | 'doorLookup'
         | 'contacts'
         | 'newsletterExport'

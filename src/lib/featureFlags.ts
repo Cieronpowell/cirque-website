@@ -34,6 +34,11 @@ export const FEATURES = {
     description:
       'After buying, a fan can start a crew and send friends a link. Everyone who buys through it joins a human pyramid, one acrobat per ticket. Set a reward for big crews under Ticketing settings.',
   },
+  nightCamera: {
+    label: 'Night camera',
+    description:
+      'Every ticket comes with a 12-shot disposable camera on the fan’s phone. It works during the event, and the photos develop at noon the next day. You pick which go on the event page, under Guest photos.',
+  },
   doorLookup: {
     label: 'Find tickets by name at the door',
     description:

@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 
 import type { FeatureKey } from '../../src/lib/featureFlags'
+import { developsAt } from '../../src/lib/camera/rules'
 import config from '../../src/payload.config.js'
 import type { TicketTier } from '../../src/payload-types'
 
@@ -45,10 +46,28 @@ export async function changeTier(name: string, data: Partial<Pick<TicketTier, 'p
   })
 }
 
+/** Moves the seeded night to `days` from now, along with when its guest photos develop. */
+export async function moveNight(days: number) {
+  const payload = await getPayload({ config })
+  const event = { slug: { equals: TICKET_EVENT_SLUG } }
+  const date = new Date(Date.now() + days * 86_400_000).toISOString()
+  const { docs } = await payload.update({ collection: 'events', where: event, data: { date } })
+  await payload.update({ collection: 'shots', where: { event: { equals: docs[0].id } }, data: { developsAt: developsAt(docs[0]).toISOString() } })
+  return docs[0].id
+}
+
+/** Puts the first `count` guest photos of the seeded night on the site. */
+export async function shareShots(count: number) {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.find({ collection: 'shots', where: { 'event.slug': { equals: TICKET_EVENT_SLUG } }, sort: 'id', limit: count, depth: 0 })
+  for (const { id } of docs) await payload.update({ collection: 'shots', id, data: { status: 'shared' } })
+}
+
 export async function cleanupTickets() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({ collection: 'events', where: { slug: { equals: TICKET_EVENT_SLUG } }, depth: 0 })
   for (const e of docs) {
+    await payload.delete({ collection: 'shots', where: { event: { equals: e.id } } })
     await payload.delete({ collection: 'tickets', where: { event: { equals: e.id } }, overrideAccess: true })
     await payload.update({ collection: 'orders', where: { event: { equals: e.id } }, data: { crew: null }, overrideAccess: true })
     await payload.delete({ collection: 'crews', where: { event: { equals: e.id } } })

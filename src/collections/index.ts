@@ -19,6 +19,7 @@ import { LedgerEntries } from './ticketing/LedgerEntries'
 import { Orders } from './ticketing/Orders'
 import { PromoCodes } from './ticketing/PromoCodes'
 import { TicketTiers } from './ticketing/TicketTiers'
+import { Shots } from './ticketing/Shots'
 import { Tickets } from './ticketing/Tickets'
 
 /** Lists turn into cards on phones; this gives each value on a card its column name. */
@@ -42,6 +43,7 @@ export const collections: CollectionConfig[] = [
   DJs,
   Venues,
   Galleries,
+  Shots,
   TicketTiers,
   PromoCodes,
   Orders,
