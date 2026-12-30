@@ -13,6 +13,7 @@ import { collections } from './collections'
 import { AlertSettings } from './globals/AlertSettings'
 import { MerchSettings } from './globals/MerchSettings'
 import { FeatureFlags } from './globals/FeatureFlags'
+import { GettingHome } from './globals/GettingHome'
 import { HomepageDesign } from './globals/HomepageDesign'
 import { LegalPages } from './globals/LegalPages'
 import { SiteSettings } from './globals/SiteSettings'
@@ -21,6 +22,7 @@ import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { planEndpoints } from './lib/plan/endpoints'
+import { tonightEndpoints } from './lib/plan/tonightStore'
 import { galleryEndpoints } from './lib/galleryEndpoints'
 import { newsletterEndpoints } from './lib/newsletter/endpoints'
 import { backupEndpoints } from './lib/backups/endpoint'
@@ -104,8 +106,8 @@ export default buildConfig({
     passwordHashIterations: 100000,
   },
   collections,
-  globals: [SiteSettings, HomepageDesign, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints],
+  globals: [SiteSettings, HomepageDesign, GettingHome, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints, ...tonightEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
   email: standIn
