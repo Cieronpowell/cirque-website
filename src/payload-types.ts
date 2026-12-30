@@ -1784,6 +1784,19 @@ export interface TicketingSetting {
     number?: string | null;
   };
   /**
+   * Used while the Hand stamps feature is on. Leave the reward empty to not offer one.
+   */
+  stampCard?: {
+    /**
+     * One stamp per night.
+     */
+    size?: number | null;
+    /**
+     * Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.
+     */
+    reward?: string | null;
+  };
+  /**
    * Shown at checkout (fans must tick to accept) and in ticket emails.
    */
   refundPolicy?: string | null;
@@ -1845,6 +1858,7 @@ export interface FeatureFlag {
         | 'shrinkPhotos'
         | 'bulkPhotoUpload'
         | 'guestList'
+        | 'handStamps'
         | 'doorLookup'
         | 'contacts'
         | 'newsletterExport'
@@ -1934,6 +1948,12 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
         enabled?: T;
         rate?: T;
         number?: T;
+      };
+  stampCard?:
+    | T
+    | {
+        size?: T;
+        reward?: T;
       };
   refundPolicy?: T;
   updatedAt?: T;
