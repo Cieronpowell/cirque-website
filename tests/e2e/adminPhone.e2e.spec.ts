@@ -16,8 +16,8 @@ test.describe('Admin on a phone', () => {
 
   test.beforeAll(async ({ browser }) => {
     await seedTestUser('superadmin')
-    // The last four lists, and Backups, only exist while their feature is on.
-    await switchFeatures(['guestList', 'contacts', 'merchShop', 'problemAlerts', 'backups'])
+    // The last four lists, Backups and an event's planning tabs only exist while their feature is on.
+    await switchFeatures(['guestList', 'contacts', 'merchShop', 'problemAlerts', 'backups', 'runSheet', 'moneyForecast'])
     await seedLinkedEvent({ dj, title })
     tieredId = await seedTieredEvent(`E2E Phone Tiers ${stamp}`)
     page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage()
@@ -62,6 +62,8 @@ test.describe('Admin on a phone', () => {
         ['/admin/globals/site-settings', '#action-save'],
         [`/admin/collections/events/${tieredId}`, '#field-title'],
         [`/admin/collections/events/${tieredId}/overview`, '.cirque-overview'],
+        [`/admin/collections/events/${tieredId}/run-sheet`, '.plan'],
+        [`/admin/collections/events/${tieredId}/forecast`, '.plan'],
       ]) {
         await page.goto(path)
         await expect(page.locator(ready).first()).toBeVisible()
