@@ -137,6 +137,15 @@
 @keyframes ticker {
   to { transform: translateX(-50%); }
 }
+/* An acrobat landing in a crew's pyramid. */
+@keyframes climb {
+  from { transform: translateY(-46px); opacity: 0; }
+  70% { transform: translateY(3px); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+@utility animate-climb {
+  animation: climb 0.5s ease-out both;
+}
 @utility animate-swing {
   transform-origin: top center;
   animation: swing 6s ease-in-out infinite alternate;
@@ -162,10 +171,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase,
-  .animate-spin-slow, .animate-ticker { animation: none; }
+  .animate-spin-slow, .animate-ticker, .animate-climb { animation: none; }
 }
 /* "Pause motion" (MotionToggle) does the same for anyone. */
-html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase, .animate-spin-slow, .animate-ticker) {
+html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase, .animate-spin-slow, .animate-ticker, .animate-climb) {
   animation: none;
 }
 

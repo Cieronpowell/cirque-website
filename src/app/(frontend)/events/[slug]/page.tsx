@@ -10,6 +10,7 @@ import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
 import { designForVisitor } from '@/designs'
+import { findCrew } from '@/lib/crews/service'
 import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
@@ -24,7 +25,7 @@ import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ crew?: string | string[] }> }
 
 export async function generateMetadata({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: Props) {
   }
 }
 
-export default async function EventPage({ params }: Props) {
+export default async function EventPage({ params, searchParams }: Props) {
   const event = await getEventBySlug((await params).slug)
   if (!event) notFound()
   const img = mediaOf(event.image)
@@ -49,6 +50,9 @@ export default async function EventPage({ params }: Props) {
     designForVisitor(),
   ])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
+  // From a crew's link. One for another event is ignored.
+  const { crew: crewCode } = await searchParams
+  const crew = settings && crewCode ? await findCrew(payload, crewCode) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
   // Keep selling through the night (or every day of a festival), not just until doors.
@@ -131,6 +135,7 @@ export default async function EventPage({ params }: Props) {
                       maxPerOrder={settings.maxTicketsPerOrder}
                       refundPolicy={settings.refundPolicy}
                       termsLink={legal}
+                      crew={crew?.event.id === event.id ? { code: crew.code, name: crew.name } : null}
                     />
                   </div>
                 ) : (

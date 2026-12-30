@@ -3,16 +3,21 @@ import { headers } from 'next/headers'
 import Link from '@/components/SiteLink'
 import { notFound } from 'next/navigation'
 
+import { CrewPanel } from '@/components/crews/CrewPanel'
 import { CheckJunk } from '@/components/CheckJunk'
 import { PageHero } from '@/components/PageHero'
 import { AddToWallet } from '@/components/tickets/AddToWallet'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
+import { cleanName, MAX_MEMBER_NAME } from '@/lib/crews/names'
+import { crewOfOrder } from '@/lib/crews/service'
 import { getClient } from '@/lib/data'
-import { formatEventDateTime } from '@/lib/format'
+import { hasEnded } from '@/lib/eventQueries'
+import { eventDateParts, formatEventDateTime } from '@/lib/format'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { siteUrl } from '@/lib/ticketing/env'
 import { ticketingDeps } from '@/lib/ticketing/deps'
-import { locationOf } from '@/lib/venues'
+import { locationOf, placeOf } from '@/lib/venues'
 import { canUseAppleWallet } from '@/lib/wallet/device'
 import { walletFromEnv } from '@/lib/wallet/signer'
 import { formatCents, toCents } from '@/lib/ticketing/money'
@@ -53,6 +58,9 @@ export default async function OrderPage({ params }: Props) {
     canUseAppleWallet((await headers()).get('user-agent')) &&
     walletFromEnv() !== null &&
     (await isFeatureOn(payload, 'appleWallet'))
+  const showCrew = paid && tickets.length > 0 && !hasEnded(event) && (await isFeatureOn(payload, 'crews'))
+  const crew = showCrew ? await crewOfOrder(payload, order) : null
+  const { weekday, day, month } = eventDateParts(event.date)
   const expired = order.status === 'pending' && gaveUp(order.expiresAt)
 
   return (
@@ -118,6 +126,16 @@ export default async function OrderPage({ params }: Props) {
                   </li>
                 ))}
               </ol>
+              {showCrew && (
+                <CrewPanel
+                  token={token}
+                  tickets={tickets.length}
+                  crew={crew && { name: crew.name, startedIt: crew.startedIt, heads: crew.heads, link: `${siteUrl()}/crew/${crew.code}` }}
+                  buyerFirstName={cleanName(order.buyerName.trim().split(/\s/)[0], MAX_MEMBER_NAME)}
+                  event={{ title: event.title, when: `${weekday} ${Number(day)} ${month}`, where: placeOf(event).name }}
+                  reward={settings.crewReward}
+                />
+              )}
               <p className="tracked text-xs text-dust">Total paid: {formatCents(toCents(order.total))}</p>
             </>
           )}

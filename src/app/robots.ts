@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 /** Keeps the team's areas and fans' ticket, merch order and unsubscribe pages out of search engines; photos stay findable. */
 export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
-    rules: { userAgent: '*', allow: ['/', '/api/media/file/'], disallow: ['/admin', '/door', '/tickets/', '/merch/order/', '/unsubscribe/', '/api/'] },
+    rules: { userAgent: '*', allow: ['/', '/api/media/file/'], disallow: ['/admin', '/door', '/tickets/', '/crew/', '/merch/order/', '/unsubscribe/', '/api/'] },
     ...((await sitemapOn()) && { sitemap: `${siteUrl()}/sitemap.xml` }),
   }
 }
