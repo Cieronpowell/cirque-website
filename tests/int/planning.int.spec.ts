@@ -169,6 +169,14 @@ describe('planning an event', () => {
     }
   })
 
+  it('counts a night as over at its end time, or some hours after the start when none is set', async () => {
+    const at = async (id: number, hours: number) => (await loadForecast(payload, id, new Date(start + hours * 36e5)))!.ended
+    const timed = await makeEvent()
+    expect([await at(timed, 3), await at(timed, 4)]).toEqual([false, true])
+    const open = await makeEvent({ endDate: null })
+    expect([await at(open, 1), await at(open, 7)]).toEqual([false, true])
+  })
+
   it('goes when its event is deleted', async () => {
     const id = await makeEvent()
     await savePlan(payload, 'run-sheets', id, items, 0)

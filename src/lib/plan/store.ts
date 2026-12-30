@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Event, MoneyPlan as MoneyPlanDoc, RunSheet as RunSheetDoc } from '@/payload-types'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { hasEnded } from '@/lib/eventQueries'
 import { lineupNames, type HomeEvent } from '@/lib/admin/home'
 import { summarize, type EntryRow, type OrderRow } from '@/lib/ticketing/accounting'
 import { setColumnsIf } from '@/lib/ticketing/cas'
@@ -153,7 +154,8 @@ export async function loadForecast(payload: Payload, eventId: number | string, n
   return {
     eventId: event.id,
     title: event.title,
-    ended: new Date(event.endDate ?? event.date) <= now,
+    // With no end time set, a night isn't over the moment it starts.
+    ended: event.endDate ? new Date(event.endDate) <= now : hasEnded(event, now),
     tiers,
     bookingFee: settings.bookingFeePerTicket / 100,
     actuals: { sold: sold.totalDocs, income: ticketIncome, fees: totals.squareFees, logged },
