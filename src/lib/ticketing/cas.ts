@@ -10,7 +10,7 @@ type Drizzle = {
   }
 }
 
-/** Collections whose rows are changed directly. */
+/** Collections whose rows are changed directly: ticketing and merch, plus the event plans in src/lib/plan. */
 export type CasCollection = 'orders' | 'tickets' | 'guests' | 'merch-orders' | 'run-sheets' | 'money-plans'
 
 /** Payload names a collection's table after its slug, with underscores. */
