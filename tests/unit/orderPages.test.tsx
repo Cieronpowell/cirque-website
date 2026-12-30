@@ -20,6 +20,9 @@ vi.mock('next/navigation', () => ({ notFound: vi.fn(), useRouter: () => ({ refre
 vi.mock('@/components/PageHero', () => ({ PageHero: () => null }))
 vi.mock('@/lib/data', () => ({ getClient: async () => ({}) }))
 vi.mock('@/lib/featureFlags', () => ({ isFeatureOn: async () => false }))
+const passOn = vi.hoisted(() => ({ passOnByTicket: vi.fn(async () => ({})), passedOnTickets: vi.fn(async () => [] as Array<{ payback: number; sent: boolean }>) }))
+vi.mock('@/lib/passOn/waitlist', () => passOn)
+vi.mock('@/lib/passOn/actions', () => ({}))
 vi.mock('@/lib/ticketing/deps', () => ({ ticketingDeps: () => ({}) }))
 vi.mock('@/lib/ticketing/service', () => ({
   findOrderByToken: async () => saved(),
@@ -54,5 +57,19 @@ describe.each([
   it.each(['pending', 'expired', 'refunded'])('says nothing about junk when the order is %s', async (status) => {
     await show(status)
     expect(screen.queryByTestId('check-junk')).toBeNull()
+  })
+})
+
+describe('an order whose tickets were passed on', () => {
+  it.each([
+    [true, '$28.86 went back to your card. It can take a few days to show.'],
+    [false, '$28.86 is going back to your card.'],
+  ])('says where the money is (sent: %s), with no codes to show', async (sent, text) => {
+    order.status = 'paid'
+    passOn.passedOnTickets.mockResolvedValueOnce([{ payback: 2886, sent }])
+    render(await TicketOrderPage({ params: Promise.resolve({ token: 'abc' }) }))
+    expect(screen.getByText('You passed on a ticket.')).toBeTruthy()
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.queryByText(/Show a code at the door/)).toBeNull()
   })
 })
