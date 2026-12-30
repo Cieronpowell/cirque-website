@@ -49,6 +49,8 @@ export async function cleanupTickets() {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({ collection: 'events', where: { slug: { equals: TICKET_EVENT_SLUG } }, depth: 0 })
   for (const e of docs) {
+    await payload.delete({ collection: 'ticket-offers', where: { event: { equals: e.id } }, overrideAccess: true })
+    await payload.delete({ collection: 'waitlist', where: { event: { equals: e.id } } })
     await payload.delete({ collection: 'tickets', where: { event: { equals: e.id } }, overrideAccess: true })
     await payload.delete({ collection: 'orders', where: { event: { equals: e.id } }, overrideAccess: true })
     await payload.delete({ collection: 'guests', where: { event: { equals: e.id } } })
@@ -59,4 +61,14 @@ export async function cleanupTickets() {
   await payload.delete({ collection: 'venues', where: { slug: { equals: TICKET_VENUE_SLUG } } })
   await payload.delete({ collection: 'users', where: { email: { equals: doorUser.email } } })
   await payload.updateGlobal({ slug: 'ticketing-settings', data: { bookingFee: 0 } })
+}
+
+/** Moves the seeded night this many days ahead. It starts in an hour otherwise. */
+export async function moveNight(days: number) {
+  const payload = await getPayload({ config })
+  await payload.update({
+    collection: 'events',
+    where: { slug: { equals: TICKET_EVENT_SLUG } },
+    data: { date: new Date(Date.now() + days * 86_400_000).toISOString() },
+  })
 }
