@@ -1854,6 +1854,7 @@ export interface FeatureFlag {
         | 'backups'
         | 'linkPreviews'
         | 'sitemap'
+        | 'addToCalendar'
       )[]
     | null;
   updatedAt?: string | null;

@@ -73,6 +73,10 @@ export const FEATURES = {
     label: 'Page list for Google',
     description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
   },
+  addToCalendar: {
+    label: 'Add to calendar',
+    description: "Links on an event's page, the tickets page and the ticket email that put the night in a fan's phone calendar.",
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES

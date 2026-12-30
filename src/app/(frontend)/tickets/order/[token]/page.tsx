@@ -3,12 +3,14 @@ import { headers } from 'next/headers'
 import Link from '@/components/SiteLink'
 import { notFound } from 'next/navigation'
 
+import { AddToCalendar } from '@/components/AddToCalendar'
 import { CheckJunk } from '@/components/CheckJunk'
 import { PageHero } from '@/components/PageHero'
 import { AddToWallet } from '@/components/tickets/AddToWallet'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
 import { getClient } from '@/lib/data'
+import { hasEnded } from '@/lib/eventQueries'
 import { formatEventDateTime } from '@/lib/format'
 import { isFeatureOn } from '@/lib/featureFlags'
 import { ticketingDeps } from '@/lib/ticketing/deps'
@@ -53,6 +55,7 @@ export default async function OrderPage({ params }: Props) {
     canUseAppleWallet((await headers()).get('user-agent')) &&
     walletFromEnv() !== null &&
     (await isFeatureOn(payload, 'appleWallet'))
+  const calendar = paid && event._status === 'published' && !hasEnded(event) && (await isFeatureOn(payload, 'addToCalendar'))
   const expired = order.status === 'pending' && gaveUp(order.expiresAt)
 
   return (
@@ -100,6 +103,7 @@ export default async function OrderPage({ params }: Props) {
                 Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.{' '}
                 <CheckJunk />
               </p>
+              {calendar && <AddToCalendar event={event} />}
               <ol className="grid gap-6 sm:grid-cols-2">
                 {tickets.map((t, i) => (
                   <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-stub-ink shadow-xl" data-testid="ticket">
