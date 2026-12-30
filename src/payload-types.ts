@@ -702,7 +702,7 @@ export interface LedgerEntry {
   createdAt: string;
 }
 /**
- * Photos fans took with the night camera. Tick the good ones, press Edit, and set them to On the site: they show on the event’s page once they have developed.
+ * Photos fans took with the night camera. Tick the good ones, press Edit, and set them to On the site: they show on the event’s page once they have developed. The rest are deleted 30 days after that.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shots".
@@ -800,6 +800,7 @@ export interface Order {
   expiresAt?: string | null;
   paidAt?: string | null;
   refundedAt?: string | null;
+  photosEmailAt?: string | null;
   emailSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1387,6 +1388,7 @@ export interface OrdersSelect<T extends boolean = true> {
   expiresAt?: T;
   paidAt?: T;
   refundedAt?: T;
+  photosEmailAt?: T;
   emailSentAt?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -31,6 +31,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE INDEX \`shots_updated_at_idx\` ON \`shots\` (\`updated_at\`);`)
   await db.run(sql`CREATE INDEX \`shots_created_at_idx\` ON \`shots\` (\`created_at\`);`)
   await db.run(sql`CREATE UNIQUE INDEX \`shots_filename_idx\` ON \`shots\` (\`filename\`);`)
+  await db.run(sql`ALTER TABLE \`orders\` ADD \`photos_email_at\` text;`)
   // Rebuild the editing-lock table instead of ALTER TABLE ... ADD, so its column order matches what
   // Payload's dev schema push expects (see 20261220_041111_djs). It only holds short-lived locks.
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
@@ -193,4 +194,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_contacts_id_idx\` ON \`payload_locked_documents_rels\` (\`contacts_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_subscribers_id_idx\` ON \`payload_locked_documents_rels\` (\`subscribers_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_users_id_idx\` ON \`payload_locked_documents_rels\` (\`users_id\`);`)
+  await db.run(sql`ALTER TABLE \`orders\` DROP COLUMN \`photos_email_at\`;`)
 }

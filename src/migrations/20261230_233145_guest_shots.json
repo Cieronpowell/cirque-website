@@ -2346,6 +2346,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "photos_email_at": {
+          "name": "photos_email_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "email_sent_at": {
           "name": "email_sent_at",
           "type": "text",
@@ -7005,6 +7012,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "d41ccabc-1dee-49cd-82f8-0ce77807f50c",
+  "id": "ef7d57b5-7137-4245-9d84-e50c8ca48bcd",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
