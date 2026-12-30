@@ -77,6 +77,8 @@ export interface Config {
     tickets: Ticket;
     'merch-orders': MerchOrder;
     guests: Guest;
+    waitlist: Waitlist;
+    'ticket-offers': TicketOffer;
     'ledger-entries': LedgerEntry;
     pages: Page;
     'team-members': TeamMember;
@@ -121,6 +123,8 @@ export interface Config {
     tickets: TicketsSelect<false> | TicketsSelect<true>;
     'merch-orders': MerchOrdersSelect<false> | MerchOrdersSelect<true>;
     guests: GuestsSelect<false> | GuestsSelect<true>;
+    waitlist: WaitlistSelect<false> | WaitlistSelect<true>;
+    'ticket-offers': TicketOffersSelect<false> | TicketOffersSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
@@ -773,6 +777,7 @@ export interface Order {
   };
   ipHash?: string | null;
   accessToken: string;
+  passOnOffer?: number | null;
   expiresAt?: string | null;
   paidAt?: string | null;
   refundedAt?: string | null;
@@ -894,6 +899,55 @@ export interface Merch {
     | null;
   sizes?: ('XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'One size')[] | null;
   buyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * People waiting for a ticket to a sold-out night, first come first served. The site emails the next person when someone passes on a ticket. Entries are deleted 30 days after the night.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "waitlist".
+ */
+export interface Waitlist {
+  id: number;
+  event: number | Event;
+  name: string;
+  email: string;
+  emailKey: string;
+  status: 'waiting' | 'offered' | 'bought' | 'missed' | 'left';
+  queuedAt: string;
+  token: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Tickets people have put up for the next person on the waitlist. The site runs these by itself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-offers".
+ */
+export interface TicketOffer {
+  id: number;
+  event: number | Event;
+  ticket: number | Ticket;
+  sellerOrder: number | Order;
+  status: 'open' | 'promised' | 'sold' | 'withdrawn';
+  /**
+   * What the next person pays, before any booking fee
+   */
+  price: number;
+  payback: number;
+  paybackGst?: number | null;
+  /**
+   * Blank until the ticket has been bought by someone else.
+   */
+  paybackStatus?: ('sent' | 'failed') | null;
+  promisedTo?: (number | null) | Waitlist;
+  promisedUntil?: string | null;
+  buyerOrder?: (number | null) | Order;
+  soldAt?: string | null;
+  movedAt?: string | null;
+  oldCode?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1032,6 +1086,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'guests';
         value: number | Guest;
+      } | null)
+    | ({
+        relationTo: 'waitlist';
+        value: number | Waitlist;
+      } | null)
+    | ({
+        relationTo: 'ticket-offers';
+        value: number | TicketOffer;
       } | null)
     | ({
         relationTo: 'ledger-entries';
@@ -1298,6 +1360,7 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   ipHash?: T;
   accessToken?: T;
+  passOnOffer?: T;
   expiresAt?: T;
   paidAt?: T;
   refundedAt?: T;
@@ -1394,6 +1457,43 @@ export interface GuestsSelect<T extends boolean = true> {
   note?: T;
   checkedInAt?: T;
   checkedInBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "waitlist_select".
+ */
+export interface WaitlistSelect<T extends boolean = true> {
+  event?: T;
+  name?: T;
+  email?: T;
+  emailKey?: T;
+  status?: T;
+  queuedAt?: T;
+  token?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticket-offers_select".
+ */
+export interface TicketOffersSelect<T extends boolean = true> {
+  event?: T;
+  ticket?: T;
+  sellerOrder?: T;
+  status?: T;
+  price?: T;
+  payback?: T;
+  paybackGst?: T;
+  paybackStatus?: T;
+  promisedTo?: T;
+  promisedUntil?: T;
+  buyerOrder?: T;
+  soldAt?: T;
+  movedAt?: T;
+  oldCode?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1784,6 +1884,19 @@ export interface TicketingSetting {
     number?: string | null;
   };
   /**
+   * Used while the Waitlist and ticket pass-on feature is on.
+   */
+  passOn: {
+    /**
+     * Square keeps its fee when money goes back to a card. Changing this doesn't change tickets already put up.
+     */
+    cardFee: 'owner' | 'cirque';
+    /**
+     * Then it goes to the next person. Shorter close to the night.
+     */
+    offerHours?: number | null;
+  };
+  /**
    * Shown at checkout (fans must tick to accept) and in ticket emails.
    */
   refundPolicy?: string | null;
@@ -1846,6 +1959,7 @@ export interface FeatureFlag {
         | 'bulkPhotoUpload'
         | 'guestList'
         | 'doorLookup'
+        | 'waitlist'
         | 'contacts'
         | 'newsletterExport'
         | 'legalPages'
@@ -1934,6 +2048,12 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
         enabled?: T;
         rate?: T;
         number?: T;
+      };
+  passOn?:
+    | T
+    | {
+        cardFee?: T;
+        offerHours?: T;
       };
   refundPolicy?: T;
   updatedAt?: T;

@@ -13,6 +13,7 @@ export async function getTicketingSettings(payload: Payload) {
     gstEnabled: Boolean(s.gst?.enabled),
     gstRate: s.gst?.rate ?? 5,
     gstNumber: s.gst?.number || null,
+    passOn: { ownerPaysFee: s.passOn?.cardFee !== 'cirque', offerHours: s.passOn?.offerHours || 12 },
     refundPolicy: s.refundPolicy?.trim() || DEFAULT_REFUND_POLICY,
   }
 }

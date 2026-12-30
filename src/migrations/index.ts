@@ -19,6 +19,7 @@ import * as migration_20261223_003607_problem_alerts from './20261223_003607_pro
 import * as migration_20261223_005146_legal_pages from './20261223_005146_legal_pages';
 import * as migration_20261223_012636_newsletter_unsubscribe from './20261223_012636_newsletter_unsubscribe';
 import * as migration_20261229_050728_homepage_design from './20261229_050728_homepage_design';
+import * as migration_20261230_233544_waitlist from './20261230_233544_waitlist';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261229_050728_homepage_design.up,
     down: migration_20261229_050728_homepage_design.down,
-    name: '20261229_050728_homepage_design'
+    name: '20261229_050728_homepage_design',
+  },
+  {
+    up: migration_20261230_233544_waitlist.up,
+    down: migration_20261230_233544_waitlist.down,
+    name: '20261230_233544_waitlist'
   },
 ];

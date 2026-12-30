@@ -34,6 +34,11 @@ export const FEATURES = {
     description:
       'Door staff can look someone up by name, email or order number and let them in without their QR code. Staff see names and part of each email.',
   },
+  waitlist: {
+    label: 'Waitlist and ticket pass-on',
+    description:
+      "When a night sells out, fans can join a waitlist. Someone who can't make it can pass their ticket on: the next person in line pays for it, and only then does the first owner get their money back. Choose who covers the card fee under Tickets & sales → Ticketing settings. Tickets already passed on keep working when this is off.",
+  },
   contacts: {
     label: 'Contacts book',
     description:
