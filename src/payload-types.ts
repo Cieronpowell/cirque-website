@@ -77,6 +77,7 @@ export interface Config {
     tickets: Ticket;
     'merch-orders': MerchOrder;
     guests: Guest;
+    crews: Crew;
     'ledger-entries': LedgerEntry;
     pages: Page;
     'team-members': TeamMember;
@@ -106,6 +107,9 @@ export interface Config {
       contacts: 'contacts';
       events: 'events';
     };
+    crews: {
+      orders: 'orders';
+    };
     'team-members': {
       contacts: 'contacts';
     };
@@ -121,6 +125,7 @@ export interface Config {
     tickets: TicketsSelect<false> | TicketsSelect<true>;
     'merch-orders': MerchOrdersSelect<false> | MerchOrdersSelect<true>;
     guests: GuestsSelect<false> | GuestsSelect<true>;
+    crews: CrewsSelect<false> | CrewsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
@@ -758,6 +763,8 @@ export interface Order {
   refundedAmount?: number | null;
   promoCode?: (number | null) | PromoCode;
   acceptedPolicy?: boolean | null;
+  crew?: (number | null) | Crew;
+  crewName?: string | null;
   notes?: string | null;
   square?: {
     paymentLinkId?: string | null;
@@ -777,6 +784,26 @@ export interface Order {
   paidAt?: string | null;
   refundedAt?: string | null;
   emailSentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Friends who bought together through one link. Fans start these themselves. You can change a name you don’t like.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crews".
+ */
+export interface Crew {
+  id: number;
+  name: string;
+  event: number | Event;
+  startedBy?: (number | null) | Order;
+  code: string;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1034,6 +1061,10 @@ export interface PayloadLockedDocument {
         value: number | Guest;
       } | null)
     | ({
+        relationTo: 'crews';
+        value: number | Crew;
+      } | null)
+    | ({
         relationTo: 'ledger-entries';
         value: number | LedgerEntry;
       } | null)
@@ -1279,6 +1310,8 @@ export interface OrdersSelect<T extends boolean = true> {
   refundedAmount?: T;
   promoCode?: T;
   acceptedPolicy?: T;
+  crew?: T;
+  crewName?: T;
   notes?: T;
   square?:
     | T
@@ -1394,6 +1427,19 @@ export interface GuestsSelect<T extends boolean = true> {
   note?: T;
   checkedInAt?: T;
   checkedInBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crews_select".
+ */
+export interface CrewsSelect<T extends boolean = true> {
+  name?: T;
+  event?: T;
+  startedBy?: T;
+  code?: T;
+  orders?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1784,6 +1830,16 @@ export interface TicketingSetting {
     number?: string | null;
   };
   /**
+   * Used while the Crews feature is on. Leave the reward empty to not offer one.
+   */
+  crewReward?: {
+    size?: number | null;
+    /**
+     * Finishes the sentence "Your crew gets…", e.g. "a free ticket to the next one".
+     */
+    text?: string | null;
+  };
+  /**
    * Shown at checkout (fans must tick to accept) and in ticket emails.
    */
   refundPolicy?: string | null;
@@ -1845,6 +1901,7 @@ export interface FeatureFlag {
         | 'shrinkPhotos'
         | 'bulkPhotoUpload'
         | 'guestList'
+        | 'crews'
         | 'doorLookup'
         | 'contacts'
         | 'newsletterExport'
@@ -1934,6 +1991,12 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
         enabled?: T;
         rate?: T;
         number?: T;
+      };
+  crewReward?:
+    | T
+    | {
+        size?: T;
+        text?: T;
       };
   refundPolicy?: T;
   updatedAt?: T;

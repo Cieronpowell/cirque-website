@@ -62,6 +62,27 @@ export const TicketingSettings: GlobalConfig = {
       ],
     },
     {
+      name: 'crewReward',
+      type: 'group',
+      label: 'Crew reward',
+      admin: { description: 'Used while the Crews feature is on. Leave the reward empty to not offer one.' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'size', type: 'number', label: 'Tickets needed', min: 2, max: 30, defaultValue: 6, admin: { width: '30%', step: 1 } },
+            {
+              name: 'text',
+              type: 'text',
+              label: 'What the crew gets',
+              maxLength: 80,
+              admin: { width: '70%', description: 'Finishes the sentence "Your crew gets…", e.g. "a free ticket to the next one".' },
+            },
+          ],
+        },
+      ],
+    },
+    {
       name: 'refundPolicy',
       type: 'textarea',
       defaultValue: DEFAULT_REFUND_POLICY,

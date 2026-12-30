@@ -106,6 +106,19 @@ export const Orders: CollectionConfig = {
       label: 'Buyer accepted the refund policy',
       admin: { readOnly: true, components: { Cell: '/components/admin/PlainCells#YesNoCell' } },
     },
+    {
+      // Both set at checkout, or from the fan's tickets page (src/lib/crews).
+      type: 'row',
+      fields: [
+        { name: 'crew', type: 'relationship', relationTo: 'crews', index: true, admin: { readOnly: true, width: '50%', condition: (data) => Boolean(data?.crew) } },
+        {
+          name: 'crewName',
+          type: 'text',
+          label: 'Name shown to the crew',
+          admin: { width: '50%', condition: (data) => Boolean(data?.crew) },
+        },
+      ],
+    },
     { name: 'notes', type: 'textarea' },
     {
       name: 'square',

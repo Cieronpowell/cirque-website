@@ -29,6 +29,11 @@ export const FEATURES = {
     label: 'Guest list',
     description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
   },
+  crews: {
+    label: 'Crews',
+    description:
+      'After buying, a fan can start a crew and send friends a link. Everyone who buys through it joins a human pyramid, one acrobat per ticket. Set a reward for big crews under Ticketing settings.',
+  },
   doorLookup: {
     label: 'Find tickets by name at the door',
     description:
