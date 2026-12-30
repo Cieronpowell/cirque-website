@@ -777,6 +777,7 @@ export interface Order {
   paidAt?: string | null;
   refundedAt?: string | null;
   emailSentAt?: string | null;
+  dayBeforeSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1302,6 +1303,7 @@ export interface OrdersSelect<T extends boolean = true> {
   paidAt?: T;
   refundedAt?: T;
   emailSentAt?: T;
+  dayBeforeSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1855,6 +1857,7 @@ export interface FeatureFlag {
         | 'linkPreviews'
         | 'sitemap'
         | 'addToCalendar'
+        | 'dayBeforeEmail'
       )[]
     | null;
   updatedAt?: string | null;
