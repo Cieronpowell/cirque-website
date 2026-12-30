@@ -93,7 +93,7 @@ export async function startCrew(payload: Payload, token: unknown, input: { name:
   if (typeof order === 'string') return no(order)
   const crew = await payload.create({
     collection: 'crews',
-    data: { name, code: randomCode(CREW_CODE_LENGTH), event: idOf(order.event)!, startedBy: order.id },
+    data: { name, code: randomCode(CREW_CODE_LENGTH), event: idOf(order.event)!, startedBy: order.orderNumber },
     overrideAccess: true,
   })
   if (await putInCrew(payload, order, crew.id, input.memberName)) return { ok: true }
@@ -119,5 +119,5 @@ export async function crewOfOrder(payload: Payload, order: Order) {
   if (!id) return null
   const crew = await payload.findByID({ collection: 'crews', id, depth: 0, joins: false, overrideAccess: true, disableErrors: true })
   if (!crew) return null
-  return { name: crew.name, code: crew.code, startedIt: idOf(crew.startedBy) === order.id, heads: await crewHeads(payload, id) }
+  return { name: crew.name, code: crew.code, startedIt: crew.startedBy === order.orderNumber, heads: await crewHeads(payload, id) }
 }

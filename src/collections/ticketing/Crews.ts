@@ -22,7 +22,8 @@ export const Crews: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', required: true, maxLength: MAX_CREW_NAME },
     { name: 'event', type: 'relationship', relationTo: 'events', required: true, index: true, admin: { readOnly: true } },
-    { name: 'startedBy', type: 'relationship', relationTo: 'orders', admin: { readOnly: true } },
+    // The order's number, not a link: orders already link to crews, and tables linked both ways can't be restored from a backup.
+    { name: 'startedBy', type: 'text', label: 'Started by order', admin: { readOnly: true } },
     { name: 'code', type: 'text', required: true, unique: true, label: 'Link code', admin: { readOnly: true, position: 'sidebar' } },
     {
       name: 'orders',

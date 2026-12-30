@@ -5,16 +5,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	\`id\` integer PRIMARY KEY NOT NULL,
   	\`name\` text NOT NULL,
   	\`event_id\` integer NOT NULL,
-  	\`started_by_id\` integer,
+  	\`started_by\` text,
   	\`code\` text NOT NULL,
   	\`updated_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   	\`created_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
-  	FOREIGN KEY (\`event_id\`) REFERENCES \`events\`(\`id\`) ON UPDATE no action ON DELETE set null,
-  	FOREIGN KEY (\`started_by_id\`) REFERENCES \`orders\`(\`id\`) ON UPDATE no action ON DELETE set null
+  	FOREIGN KEY (\`event_id\`) REFERENCES \`events\`(\`id\`) ON UPDATE no action ON DELETE set null
   );
   `)
   await db.run(sql`CREATE INDEX \`crews_event_idx\` ON \`crews\` (\`event_id\`);`)
-  await db.run(sql`CREATE INDEX \`crews_started_by_idx\` ON \`crews\` (\`started_by_id\`);`)
   await db.run(sql`CREATE UNIQUE INDEX \`crews_code_idx\` ON \`crews\` (\`code\`);`)
   await db.run(sql`CREATE INDEX \`crews_updated_at_idx\` ON \`crews\` (\`updated_at\`);`)
   await db.run(sql`CREATE INDEX \`crews_created_at_idx\` ON \`crews\` (\`created_at\`);`)

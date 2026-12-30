@@ -847,7 +847,7 @@ export interface Crew {
   id: number;
   name: string;
   event: number | Event;
-  startedBy?: (number | null) | Order;
+  startedBy?: string | null;
   code: string;
   orders?: {
     docs?: (number | Order)[];
