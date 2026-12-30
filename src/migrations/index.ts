@@ -19,8 +19,9 @@ import * as migration_20261223_003607_problem_alerts from './20261223_003607_pro
 import * as migration_20261223_005146_legal_pages from './20261223_005146_legal_pages';
 import * as migration_20261223_012636_newsletter_unsubscribe from './20261223_012636_newsletter_unsubscribe';
 import * as migration_20261229_050728_homepage_design from './20261229_050728_homepage_design';
-import * as migration_20261230_190621_crews from './20261230_190621_crews';
-import * as migration_20261230_233145_guest_shots from './20261230_233145_guest_shots';
+import * as migration_20261230_184717_planning from './20261230_184717_planning';
+import * as migration_20261230_235313_crews from './20261230_235313_crews';
+import * as migration_20261230_235319_guest_shots from './20261230_235319_guest_shots';
 
 export const migrations = [
   {
@@ -129,13 +130,18 @@ export const migrations = [
     name: '20261229_050728_homepage_design',
   },
   {
-    up: migration_20261230_190621_crews.up,
-    down: migration_20261230_190621_crews.down,
-    name: '20261230_190621_crews',
+    up: migration_20261230_184717_planning.up,
+    down: migration_20261230_184717_planning.down,
+    name: '20261230_184717_planning',
   },
   {
-    up: migration_20261230_233145_guest_shots.up,
-    down: migration_20261230_233145_guest_shots.down,
-    name: '20261230_233145_guest_shots'
+    up: migration_20261230_235313_crews.up,
+    down: migration_20261230_235313_crews.down,
+    name: '20261230_235313_crews',
+  },
+  {
+    up: migration_20261230_235319_guest_shots.up,
+    down: migration_20261230_235319_guest_shots.down,
+    name: '20261230_235319_guest_shots'
   },
 ];

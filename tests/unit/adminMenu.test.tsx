@@ -14,7 +14,7 @@ import { TicketingSettings } from '@/globals/TicketingSettings'
 import { GROUPS } from '@/lib/admin/groups'
 
 // Managed from the record they belong to, so they have no menu entry of their own.
-const OFF_MENU = ['ticket-tiers']
+const OFF_MENU = ['ticket-tiers', 'run-sheets', 'money-plans']
 const inMenu = collections.filter((c) => !OFF_MENU.includes(c.slug))
 
 const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group

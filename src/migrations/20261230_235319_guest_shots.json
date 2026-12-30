@@ -1411,6 +1411,223 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "shots": {
+      "name": "shots",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'new'"
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ticket_id": {
+          "name": "ticket_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "develops_at": {
+          "name": "develops_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "send_key": {
+          "name": "send_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prefix": {
+          "name": "prefix",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'guest-shots'"
+        },
+        "_objectkey": {
+          "name": "_objectkey",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "thumbnail_u_r_l": {
+          "name": "thumbnail_u_r_l",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "filesize": {
+          "name": "filesize",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "width": {
+          "name": "width",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height": {
+          "name": "height",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "shots_status_idx": {
+          "name": "shots_status_idx",
+          "columns": [
+            "status"
+          ],
+          "isUnique": false
+        },
+        "shots_event_idx": {
+          "name": "shots_event_idx",
+          "columns": [
+            "event_id"
+          ],
+          "isUnique": false
+        },
+        "shots_ticket_idx": {
+          "name": "shots_ticket_idx",
+          "columns": [
+            "ticket_id"
+          ],
+          "isUnique": false
+        },
+        "shots_develops_at_idx": {
+          "name": "shots_develops_at_idx",
+          "columns": [
+            "develops_at"
+          ],
+          "isUnique": false
+        },
+        "shots_send_key_idx": {
+          "name": "shots_send_key_idx",
+          "columns": [
+            "send_key"
+          ],
+          "isUnique": true
+        },
+        "shots_updated_at_idx": {
+          "name": "shots_updated_at_idx",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "shots_created_at_idx": {
+          "name": "shots_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "shots_filename_idx": {
+          "name": "shots_filename_idx",
+          "columns": [
+            "filename"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "shots_event_id_events_id_fk": {
+          "name": "shots_event_id_events_id_fk",
+          "tableFrom": "shots",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "shots_ticket_id_tickets_id_fk": {
+          "name": "shots_ticket_id_tickets_id_fk",
+          "tableFrom": "shots",
+          "tableTo": "tickets",
+          "columnsFrom": [
+            "ticket_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "ticket_tiers": {
       "name": "ticket_tiers",
       "columns": {
@@ -2124,6 +2341,13 @@
         },
         "refunded_at": {
           "name": "refunded_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "photos_email_at": {
+          "name": "photos_email_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3392,6 +3616,202 @@
           "tableTo": "media",
           "columnsFrom": [
             "receipt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "run_sheets": {
+      "name": "run_sheets",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "items": {
+          "name": "items",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rev": {
+          "name": "rev",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "share_key": {
+          "name": "share_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "run_sheets_event_idx": {
+          "name": "run_sheets_event_idx",
+          "columns": [
+            "event_id"
+          ],
+          "isUnique": true
+        },
+        "run_sheets_share_key_idx": {
+          "name": "run_sheets_share_key_idx",
+          "columns": [
+            "share_key"
+          ],
+          "isUnique": false
+        },
+        "run_sheets_updated_at_idx": {
+          "name": "run_sheets_updated_at_idx",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "run_sheets_created_at_idx": {
+          "name": "run_sheets_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "run_sheets_event_id_events_id_fk": {
+          "name": "run_sheets_event_id_events_id_fk",
+          "tableFrom": "run_sheets",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "money_plans": {
+      "name": "money_plans",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "plan": {
+          "name": "plan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rev": {
+          "name": "rev",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "money_plans_event_idx": {
+          "name": "money_plans_event_idx",
+          "columns": [
+            "event_id"
+          ],
+          "isUnique": true
+        },
+        "money_plans_updated_at_idx": {
+          "name": "money_plans_updated_at_idx",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "money_plans_created_at_idx": {
+          "name": "money_plans_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "money_plans_event_id_events_id_fk": {
+          "name": "money_plans_event_id_events_id_fk",
+          "tableFrom": "money_plans",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
           ],
           "columnsTo": [
             "id"
@@ -5337,6 +5757,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "shots_id": {
+          "name": "shots_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "ticket_tiers_id": {
           "name": "ticket_tiers_id",
           "type": "integer",
@@ -5388,6 +5815,20 @@
         },
         "ledger_entries_id": {
           "name": "ledger_entries_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "run_sheets_id": {
+          "name": "run_sheets_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "money_plans_id": {
+          "name": "money_plans_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -5500,6 +5941,13 @@
           ],
           "isUnique": false
         },
+        "payload_locked_documents_rels_shots_id_idx": {
+          "name": "payload_locked_documents_rels_shots_id_idx",
+          "columns": [
+            "shots_id"
+          ],
+          "isUnique": false
+        },
         "payload_locked_documents_rels_ticket_tiers_id_idx": {
           "name": "payload_locked_documents_rels_ticket_tiers_id_idx",
           "columns": [
@@ -5553,6 +6001,20 @@
           "name": "payload_locked_documents_rels_ledger_entries_id_idx",
           "columns": [
             "ledger_entries_id"
+          ],
+          "isUnique": false
+        },
+        "payload_locked_documents_rels_run_sheets_id_idx": {
+          "name": "payload_locked_documents_rels_run_sheets_id_idx",
+          "columns": [
+            "run_sheets_id"
+          ],
+          "isUnique": false
+        },
+        "payload_locked_documents_rels_money_plans_id_idx": {
+          "name": "payload_locked_documents_rels_money_plans_id_idx",
+          "columns": [
+            "money_plans_id"
           ],
           "isUnique": false
         },
@@ -5679,6 +6141,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "payload_locked_documents_rels_shots_fk": {
+          "name": "payload_locked_documents_rels_shots_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "shots",
+          "columnsFrom": [
+            "shots_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "payload_locked_documents_rels_ticket_tiers_fk": {
           "name": "payload_locked_documents_rels_ticket_tiers_fk",
           "tableFrom": "payload_locked_documents_rels",
@@ -5776,6 +6251,32 @@
           "tableTo": "ledger_entries",
           "columnsFrom": [
             "ledger_entries_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_run_sheets_fk": {
+          "name": "payload_locked_documents_rels_run_sheets_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "run_sheets",
+          "columnsFrom": [
+            "run_sheets_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_money_plans_fk": {
+          "name": "payload_locked_documents_rels_money_plans_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "money_plans",
+          "columnsFrom": [
+            "money_plans_id"
           ],
           "columnsTo": [
             "id"
@@ -6761,6 +7262,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "137a5d43-236a-42e2-b86c-c8f9749c45e8",
+  "id": "c8eda172-ab58-4dbb-b403-f766eec442cf",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -80,6 +80,8 @@ export interface Config {
     guests: Guest;
     crews: Crew;
     'ledger-entries': LedgerEntry;
+    'run-sheets': RunSheet;
+    'money-plans': MoneyPlan;
     pages: Page;
     'team-members': TeamMember;
     merch: Merch;
@@ -129,6 +131,8 @@ export interface Config {
     guests: GuestsSelect<false> | GuestsSelect<true>;
     crews: CrewsSelect<false> | CrewsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
+    'run-sheets': RunSheetsSelect<false> | RunSheetsSelect<true>;
+    'money-plans': MoneyPlansSelect<false> | MoneyPlansSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
@@ -953,6 +957,47 @@ export interface Merch {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "run-sheets".
+ */
+export interface RunSheet {
+  id: number;
+  event: number | Event;
+  items:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rev: number;
+  shareKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "money-plans".
+ */
+export interface MoneyPlan {
+  id: number;
+  event: number | Event;
+  plan:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rev: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1099,6 +1144,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ledger-entries';
         value: number | LedgerEntry;
+      } | null)
+    | ({
+        relationTo: 'run-sheets';
+        value: number | RunSheet;
+      } | null)
+    | ({
+        relationTo: 'money-plans';
+        value: number | MoneyPlan;
       } | null)
     | ({
         relationTo: 'pages';
@@ -1513,6 +1566,29 @@ export interface LedgerEntriesSelect<T extends boolean = true> {
   event?: T;
   receipt?: T;
   notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "run-sheets_select".
+ */
+export interface RunSheetsSelect<T extends boolean = true> {
+  event?: T;
+  items?: T;
+  rev?: T;
+  shareKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "money-plans_select".
+ */
+export interface MoneyPlansSelect<T extends boolean = true> {
+  event?: T;
+  plan?: T;
+  rev?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1967,6 +2043,8 @@ export interface FeatureFlag {
         | 'backups'
         | 'linkPreviews'
         | 'sitemap'
+        | 'runSheet'
+        | 'moneyForecast'
       )[]
     | null;
   updatedAt?: string | null;
