@@ -66,14 +66,14 @@ test.describe('A sold-out night', () => {
     await buyer.goto(await linkIn(laterEmail, /You're on the waitlist/))
     await expect(buyer.getByRole('heading', { name: '1 ahead of you' })).toBeVisible()
 
-    // The seller sees what comes back before agreeing. The $1 booking fee covers this ticket's card fee.
+    // The seller sees what comes back before agreeing. The card fee is $1.05 a ticket, and $1 of it was the booking fee.
     await seller.reload()
     const oldCode = await seller.getByTestId('ticket').first().locator('.font-mono').textContent()
-    await seller.getByRole('button', { name: "Can't make it? Pass on ticket 1" }).click()
+    await seller.getByRole('button', { name: "Can't make it? Pass it on (ticket 1)" }).click()
     const ask = seller.getByRole('group', { name: 'Pass on ticket 1' })
-    await expect(ask).toContainText('$30.00 goes back to your card')
+    await expect(ask).toContainText('$29.95 goes back to your card')
     await expectAccessible(seller, 'passing on a ticket')
-    await ask.getByRole('button', { name: 'Pass it on' }).click()
+    await ask.getByRole('button', { name: 'Pass it on', exact: true }).click()
     await expect(seller.getByText('Up for the next person in line')).toBeVisible()
 
     expect(await linkIn(email, /is yours to buy/)).toBe(place)
@@ -98,12 +98,12 @@ test.describe('A sold-out night', () => {
     await webhooksDelivered(orderNumber, [...PAID, ...REFUNDED])
     await webhooksDelivered(bought, PAID)
     expect((await squareHistory(bought)).payments.map((p) => p.amount_money.amount)).toEqual([3100])
-    expect((await squareHistory(orderNumber)).refunds.map((r) => r.amount_money.amount)).toEqual([3000])
-    expect(await findOrder('orders', orderNumber)).toMatchObject({ status: 'paid', refundedAmount: 30, refund: { status: 'COMPLETED' } })
+    expect((await squareHistory(orderNumber)).refunds.map((r) => r.amount_money.amount)).toEqual([2995])
+    expect(await findOrder('orders', orderNumber)).toMatchObject({ status: 'paid', refundedAmount: 29.95, refund: { status: 'COMPLETED' } })
     expect(await liveTickets(TICKET_EVENT_SLUG)).toBe(2)
 
     await seller.reload()
-    await expect(seller.getByTestId('passed-on')).toContainText('$30.00 went back to your card')
+    await expect(seller.getByTestId('passed-on')).toContainText('$29.95 went back to your card')
     await expect(seller.getByTestId('ticket')).toHaveCount(1)
     expect((await emailsTo(sellerEmail)).at(-1)!.subject).toBe(`Your ticket found a new home (${orderNumber})`)
     await buyer.goto(place)
@@ -123,8 +123,8 @@ test.describe('A sold-out night', () => {
     await join(fan, 'Fay First', first)
     await join(await newFan(browser), 'Sol Second', second)
     await seller.reload()
-    await seller.getByRole('button', { name: /Pass on ticket 2/ }).click()
-    await seller.getByRole('button', { name: 'Pass it on' }).click()
+    await seller.getByRole('button', { name: /Pass it on \(ticket 2\)/ }).click()
+    await seller.getByRole('button', { name: 'Pass it on', exact: true }).click()
     await expect(seller.getByText('Up for the next person in line')).toBeVisible()
 
     await fan.goto(await linkIn(first, /is yours to buy/))
@@ -133,8 +133,8 @@ test.describe('A sold-out night', () => {
     await fan.goto(await linkIn(second, /is yours to buy/))
     await expect(fan.getByRole('form', { name: 'Buy your ticket' })).toBeVisible()
 
-    await seller.getByRole('button', { name: 'Take back ticket 2' }).click()
-    await expect(seller.getByRole('button', { name: /Pass on ticket 2/ })).toBeVisible()
+    await seller.getByRole('button', { name: 'Take it back (ticket 2)' }).click()
+    await expect(seller.getByRole('button', { name: /Pass it on \(ticket 2\)/ })).toBeVisible()
     await fan.goto(await linkIn(second, /has gone/))
     await expect(fan.getByRole('heading', { name: "You're next in line" })).toBeVisible()
     await expectAccessible(fan, 'place in line')

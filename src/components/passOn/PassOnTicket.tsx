@@ -41,7 +41,7 @@ export function PassOnTicket({ orderToken, ticketId, label, state, payback, fee 
   return (
     <div className="mt-3 border-t-2 border-dashed border-stub-ink/30 pt-3 text-sm" data-testid="pass-on" data-state={state}>
       {state === 'can' && !asking && (
-        <button type="button" onClick={() => setAsking(true)} className={linkButton} aria-label={`Can't make it? Pass on ${label}`}>
+        <button type="button" onClick={() => setAsking(true)} className={linkButton} aria-label={`Can't make it? Pass it on (${label})`}>
           Can&apos;t make it? Pass it on
         </button>
       )}
@@ -70,7 +70,7 @@ export function PassOnTicket({ orderToken, ticketId, label, state, payback, fee 
         <>
           <p className="font-bold">Up for the next person in line</p>
           <p>It still works until someone buys it. Then {formatCents(payback)} goes back to your card.</p>
-          <button type="button" disabled={busy} onClick={() => run(() => takeBackTicketAction(orderToken, ticketId))} className={linkButton} aria-label={`Take back ${label}`}>
+          <button type="button" disabled={busy} onClick={() => run(() => takeBackTicketAction(orderToken, ticketId))} className={linkButton} aria-label={`Take it back (${label})`}>
             {busy ? 'One moment…' : 'Take it back'}
           </button>
         </>

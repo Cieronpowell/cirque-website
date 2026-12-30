@@ -44,7 +44,7 @@ export const offeredEmail = (i: { name: string; event: Night; tier: string; pric
     heading: 'A ticket came up',
     lines: [
       `Hi ${i.name}, someone passed on a ticket for ${i.event.title} (${formatEventDateTime(i.event.date)}) and you're next in line.`,
-      `${i.tier}, ${formatCents(i.price)}. It's saved for you until ${formatEventDateTime(i.until)}. After that it goes to the next person.`,
+      `${i.tier}, ${formatCents(i.price)}. It's saved for you until ${formatEventDateTime(i.until)}, then it goes to the next person.`,
     ],
     button: { label: 'Buy the ticket', url: i.link },
     after: [CHANGED_PLANS],

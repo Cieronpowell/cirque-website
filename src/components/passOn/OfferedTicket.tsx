@@ -88,7 +88,7 @@ function Steps(props: Props & { notice: string; restart: (message?: string) => v
     <form action={action} onSubmit={submitKeepingFields(action)} className="space-y-4 px-7 py-6 md:px-8" aria-label="Buy your ticket">
       <h2 className="rough font-display text-3xl text-circus">A ticket came up</h2>
       <p>
-        It&apos;s saved for you until <strong>{props.until}</strong>. After that it goes to the next person in line.
+        It&apos;s saved for you until <strong>{props.until}</strong>, then it goes to the next person in line.
       </p>
       <input type="hidden" name="token" value={props.token} />
       <dl className="space-y-1 text-sm" aria-label="Order summary">

@@ -29,7 +29,7 @@ describe('PassOnTicket', () => {
 
   it('says what comes back and what is kept before putting a ticket up', async () => {
     render(<PassOnTicket {...props} state="can" />)
-    fireEvent.click(screen.getByRole('button', { name: "Can't make it? Pass on ticket 2" }))
+    fireEvent.click(screen.getByRole('button', { name: "Can't make it? Pass it on (ticket 2)" }))
     expect(actions.putUpTicketAction).not.toHaveBeenCalled()
     const panel = screen.getByRole('group', { name: 'Pass on ticket 2' })
     expect(panel.textContent).toContain('$28.86 goes back to your card')
@@ -42,7 +42,7 @@ describe('PassOnTicket', () => {
 
   it('leaves out the card fee when there is none, and backs out', () => {
     render(<PassOnTicket {...props} fee={0} state="can" />)
-    fireEvent.click(screen.getByRole('button', { name: /Pass on ticket 2/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Pass it on \(ticket 2\)/ }))
     expect(screen.getByRole('group').textContent).not.toContain('card fee')
     fireEvent.click(screen.getByRole('button', { name: 'Keep it' }))
     expect(screen.queryByRole('group')).toBeNull()
@@ -52,7 +52,7 @@ describe('PassOnTicket', () => {
   it('takes a ticket back, and says why when it is too late', async () => {
     actions.takeBackTicketAction.mockResolvedValue({ ok: false, error: 'Someone has already bought this ticket.' })
     render(<PassOnTicket {...props} state="up" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Take back ticket 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Take it back (ticket 2)' }))
     expect(await screen.findByText('Someone has already bought this ticket.')).toBeTruthy()
   })
 
