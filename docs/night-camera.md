@@ -30,7 +30,17 @@ have developed. Delete anything that shouldn't exist: that removes the file too.
 - Until a photo develops only the team can open it. After that, only its owner can, unless it's on the site.
 - Guest photos are left out of the nightly backup, because most are never published.
 
-## Not built yet
+## The hourly job
 
-- An email at noon to say the photos are ready.
-- Deleting unpublished photos after a while. Until then the team has to clear them by hand.
+`src/lib/camera/job.ts`, run with the other hourly jobs (`src/lib/cronJobs.ts`), does two things:
+
+- **Emails each buyer once** when photos on their tickets have developed, with a link to every camera that
+  has some. The order's **Photos email sent** shows when. An email that fails is tried again each hour for
+  two days, and a problem alert says so. Nothing is sent while the feature is off.
+- **Deletes photos not set to On the site, 30 days after they develop** (`KEEP_DAYS` in
+  `src/lib/camera/rules.ts`), file included. They aren't in the backups, so this can't be undone. It
+  keeps running while the feature is off, because fans were told their photos would go.
+
+Emails go out through Resend. Its free plan stops at 100 a day, ticket emails included, so a busy night
+needs a paid plan ([limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits)). On the free
+plan the rest go out the next day.

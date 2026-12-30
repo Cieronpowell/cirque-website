@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { expectAccessible } from '../helpers/axe'
-import { cleanupTickets, moveNight, seedTicketedEvent, shareShots, switchFeatures, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
+import { cleanupTickets, deleteUnsharedShots, moveNight, seedTicketedEvent, shareShots, switchFeatures, TICKET_EVENT_SLUG } from '../helpers/seedTickets'
 
 test.use({ viewport: { width: 390, height: 844 } })
 // A pretend camera, so the test needs no hardware and no permission.
@@ -82,6 +82,7 @@ test.describe.serial('Night camera', () => {
     await expect(prints).toHaveCount(2)
     const size = () => prints.first().evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])
     await expect.poll(size).toEqual([1080, 1440])
+    await expect(page.getByText(/^Save the ones you want by .+ After that we delete them\.$/)).toBeVisible()
     await expectAccessible(page, 'photos')
 
     await page.goto(`/events/${TICKET_EVENT_SLUG}`)
@@ -93,6 +94,19 @@ test.describe.serial('Night camera', () => {
     await prints.first().scrollIntoViewIfNeeded()
     await expect.poll(size).toEqual([1080, 1440])
     await expectAccessible(page, 'event page with guest photos')
+  })
+
+  test('a month later, the page says the photos were deleted', async ({ page }) => {
+    await moveNight(-40)
+    await deleteUnsharedShots()
+    await page.goto(cameraUrl)
+    // The one on the event page is kept.
+    await expect(page.getByTestId('prints').getByRole('img')).toHaveCount(1)
+    await expect(page.getByText(/Save the ones you want/)).toHaveCount(0)
+    await shareShots(1, 'new')
+    await deleteUnsharedShots()
+    await page.reload()
+    await expect(page.getByText(/We delete photos 30 days after they develop/)).toBeVisible()
   })
 
   test('switched off, there is no sign of it', async ({ page }) => {

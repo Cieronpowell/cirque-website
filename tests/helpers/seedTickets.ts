@@ -57,10 +57,16 @@ export async function moveNight(days: number) {
 }
 
 /** Puts the first `count` guest photos of the seeded night on the site. */
-export async function shareShots(count: number) {
+export async function shareShots(count: number, status: 'shared' | 'new' = 'shared') {
   const payload = await getPayload({ config })
   const { docs } = await payload.find({ collection: 'shots', where: { 'event.slug': { equals: TICKET_EVENT_SLUG } }, sort: 'id', limit: count, depth: 0 })
-  for (const { id } of docs) await payload.update({ collection: 'shots', id, data: { status: 'shared' } })
+  for (const { id } of docs) await payload.update({ collection: 'shots', id, data: { status } })
+}
+
+/** What the hourly job does to the seeded night's photos once they're old. */
+export async function deleteUnsharedShots() {
+  const payload = await getPayload({ config })
+  await payload.delete({ collection: 'shots', where: { and: [{ 'event.slug': { equals: TICKET_EVENT_SLUG } }, { status: { not_equals: 'shared' } }] } })
 }
 
 export async function cleanupTickets() {
