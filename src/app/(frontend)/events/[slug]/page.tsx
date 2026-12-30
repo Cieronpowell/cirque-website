@@ -6,6 +6,7 @@ import { EventBuyBar } from '@/components/EventBuyBar'
 import { GalleryPhotos } from '@/components/GalleryPhotos'
 import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
+import { TonightPanel } from '@/components/plan/TonightPanel'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
@@ -18,6 +19,7 @@ import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format
 import { currentTier } from '@/lib/eventDisplay'
 import { hasEnded } from '@/lib/eventQueries'
 import { eventPreviewText, pagePreview } from '@/lib/linkPreview'
+import { loadTonight } from '@/lib/plan/tonightStore'
 import { mediaOf } from '@/lib/media'
 import { locationOf, venueOf } from '@/lib/venues'
 import { Photo } from '@/components/Photo'
@@ -42,11 +44,13 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound()
   const img = mediaOf(event.image)
   const payload = await getClient()
-  const [tiers, gallery, legal, { EventHero }] = await Promise.all([
+  const now = new Date()
+  const [tiers, gallery, legal, { EventHero }, tonight] = await Promise.all([
     eventTiers(payload, event),
     getEventGallery(event.id),
     legalPagesOn(),
     designForVisitor(),
+    loadTonight(payload, event, now),
   ])
   const settings = tiers.length ? await getTicketingSettings(payload) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
@@ -73,6 +77,7 @@ export default async function EventPage({ params }: Props) {
         />
       )}
       <article className="relative z-10 bg-ink px-4 pb-16 pt-10 md:px-6 md:pb-24">
+        {tonight && <TonightPanel tonight={tonight} at={(now.getTime() - Date.parse(event.date)) / 60_000} />}
         <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1.3fr_1fr] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12 md:gap-y-10">
           <div
             data-testid="event-info"
