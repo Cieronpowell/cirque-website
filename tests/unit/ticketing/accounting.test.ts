@@ -52,6 +52,26 @@ describe('summarize', () => {
   })
 })
 
+describe('passed-on tickets', () => {
+  it('count once, for whoever has them now, and take their GST back out', () => {
+    const { rows } = summarize(
+      [
+        // Bought two and passed one on, for $21 with $1 GST in it.
+        { event: 1, status: 'paid', total: 42, gst: 2, refundedAmount: 21, ticketCount: 2, passedOn: { tickets: 1, gst: 1 } },
+        { event: 1, status: 'paid', total: 21, gst: 1, ticketCount: 1 },
+      ],
+      [],
+      titles,
+    )
+    expect(rows[0]).toMatchObject({ ticketsSold: 2, ticketSales: 6300, refunds: 2100, gstCollected: 200, profit: 4000 })
+  })
+
+  it("don't take the GST out twice when the whole order was refunded", () => {
+    const { rows } = summarize([{ event: 1, status: 'refunded', total: 21, gst: 1, refundedAmount: 21, ticketCount: 1, passedOn: { tickets: 1, gst: 1 } }], [], titles)
+    expect(rows[0]).toMatchObject({ ticketsSold: 0, gstCollected: 0, profit: 0 })
+  })
+})
+
 describe('accountingCsv', () => {
   it('writes dollars, ISO dates and a total row, and defuses formula-looking titles', () => {
     const csv = accountingCsv(summarize(orders, entries, titles))
