@@ -21,6 +21,7 @@ import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
+import { passOnEndpoints } from './lib/passOn/endpoints'
 import { newsletterEndpoints } from './lib/newsletter/endpoints'
 import { backupEndpoints } from './lib/backups/endpoint'
 import type { BackupStores } from './lib/backups/stores'
@@ -104,7 +105,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, HomepageDesign, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...passOnEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
   email: standIn

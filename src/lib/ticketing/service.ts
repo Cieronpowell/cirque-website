@@ -10,7 +10,7 @@ import { ticketEmail } from './email'
 import type { PaymentMode } from './env'
 import { hashIp } from './hash'
 import { toCents } from './money'
-import { computeTotals, type PriceLine } from './pricing'
+import { computeTotals, type OrderTotals, type PriceLine } from './pricing'
 import { checkPromo, normalizePromoCode } from './promo'
 import { getTicketingSettings } from './settings'
 import { processingFeeOf, verifySquareSignature, type SquareClient, type SquarePayment, type SquareRefund } from './square'
@@ -19,6 +19,7 @@ import { clearAlert, raiseAlert } from '../alerts'
 import { ticketEmailKey } from '../alerts/missedEmails'
 import { refundFailedAlert } from '../alerts/refunds'
 import { isFeatureOn } from '../featureFlags'
+import { payFirstOwner, takePassedOnTicket } from '../passOn/transfer'
 import { placeOf } from '../venues'
 
 export { getTicketingSettings, hashIp }
@@ -324,18 +325,45 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
     return { ok: true, next: 'done', redirectUrl: orderPage, orderNumber: order.orderNumber }
   }
 
-  const pay = { ok: true as const, next: 'pay' as const, token: order.accessToken!, orderNumber: order.orderNumber, expiresAt }
+  return openPayment(deps, order, {
+    description: (l) => `${event.title} – ${l.name}`,
+    lines,
+    totals,
+    discountName: `Promo ${promo?.code}`,
+    settings,
+  })
+}
+
+/**
+ * Gets an order that is holding its tickets ready for the card form, by making the matching order in Square.
+ * If Square can't be reached the hold is given back.
+ */
+export async function openPayment(
+  deps: TicketingDeps,
+  order: Order,
+  input: {
+    lines: PriceLine[]
+    /** What Square's receipt calls each line. */
+    description: (line: PriceLine) => string
+    totals: OrderTotals
+    discountName?: string
+    settings: Awaited<ReturnType<typeof getTicketingSettings>>
+  },
+): Promise<Extract<CheckoutResult, { next: 'pay' } | { ok: false }>> {
+  const { payload } = deps
+  const { lines, totals, settings } = input
+  const pay = { ok: true as const, next: 'pay' as const, token: order.accessToken!, orderNumber: order.orderNumber, expiresAt: order.expiresAt! }
   if (deps.mode === 'fake') return { ...pay, total: totals.total }
 
   try {
     const sq = await deps.square!.createOrder({
       orderNumber: order.orderNumber,
       idempotencyKey: `order-${order.orderNumber}`,
-      lines: lines.map((l) => ({ name: `${event.title} – ${l.name}`, quantity: l.quantity, unitPrice: l.unitPrice })),
-      discount: totals.discount > 0 ? { name: `Promo ${promo?.code}`, amount: totals.discount } : null,
+      lines: lines.map((l) => ({ name: input.description(l), quantity: l.quantity, unitPrice: l.unitPrice })),
+      discount: totals.discount > 0 ? { name: input.discountName ?? 'Discount', amount: totals.discount } : null,
       bookingFee: totals.bookingFee > 0 ? { perTicket: settings.bookingFeePerTicket, tickets: totals.ticketCount } : null,
       gstRate: settings.gstEnabled ? settings.gstRate : null,
-      buyerEmail: email,
+      buyerEmail: order.buyerEmail,
     })
     // Square does the tax rounding, so its total is what the fan pays. Without tax it must match ours.
     const squareTotal = sq.total >= 0 ? sq.total : totals.total
@@ -467,7 +495,14 @@ export async function completeOrder(
   if (!['pending', 'expired', 'paid', 'comp'].includes(order.status)) return order
 
   const unpaid = order.status === 'pending' || order.status === 'expired'
-  const late = unpaid && (order.status === 'expired' || (order.expiresAt != null && new Date(order.expiresAt) < now))
+  // A passed-on ticket moves over from its first owner now. It is already in the tier's count, so the checks for
+  // overselling below don't apply to it.
+  const passOn = order.passOnOffer
+  if (unpaid && passOn && !(await takePassedOnTicket(payload, order, now))) {
+    await refundLatePayment(deps, order, info)
+    return payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
+  }
+  const late = unpaid && !passOn && (order.status === 'expired' || (order.expiresAt != null && new Date(order.expiresAt) < now))
   if (late && info.status !== 'comp' && (await wouldOversell(payload, order, now))) {
     await refundLatePayment(deps, order, info)
     return payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true })
@@ -501,6 +536,7 @@ export async function completeOrder(
     }
     await sendTicketsEmail(deps, orderId)
   }
+  if (passOn) await payFirstOwner(deps, passOn, now)
   return updated
 }
 
@@ -542,7 +578,8 @@ async function refundLatePayment(
   if (!won) return
   const amount = toCents(order.total)
   let refund: { id?: string; status?: string } = {}
-  let note = `Paid after the hold ran out and the tickets had sold. Refunded ${dollars(amount)} CAD automatically.`
+  const why = order.passOnOffer ? 'The ticket being passed on was gone when the payment arrived.' : 'Paid after the hold ran out and the tickets had sold.'
+  let note = `${why} Refunded ${dollars(amount)} CAD automatically.`
   try {
     if (deps.square && info.paymentId) {
       refund = await deps.square.refundPayment({
@@ -555,7 +592,7 @@ async function refundLatePayment(
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Automatic refund failed')
     await raiseAlert(payload, refundFailedAlert('orders', order, 'It sold out before the payment arrived, so the money has to go back.', err))
-    note = `Paid after the hold ran out and the tickets had sold. AUTOMATIC REFUND FAILED: refund ${dollars(amount)} CAD in Square.`
+    note = `${why} AUTOMATIC REFUND FAILED: refund ${dollars(amount)} CAD in Square.`
     refund = { status: 'FAILED' }
   }
   await payload.update({
@@ -576,11 +613,14 @@ async function refundLatePayment(
       notes: `${order.notes ?? ''}\n${note}`.trim(),
     },
   })
+  const sorry = order.passOnOffer
+    ? { subject: 'Sorry, that ticket has gone', what: 'Your payment came through, but the ticket that was being passed on to you had already gone.' }
+    : { subject: 'Sorry, those tickets sold out', what: 'Your payment came through after your ticket hold ran out, and the tickets sold to someone else in the meantime.' }
   try {
     await payload.sendEmail({
       to: order.buyerEmail,
-      subject: `Sorry, those tickets sold out (${order.orderNumber})`,
-      text: `Hi ${order.buyerName},\n\nYour payment came through after your ticket hold ran out, and the tickets sold to someone else in the meantime. We've refunded your payment in full; it can take a few days to show on your card.\n\nSorry about that. The Cirque`,
+      subject: `${sorry.subject} (${order.orderNumber})`,
+      text: `Hi ${order.buyerName},\n\n${sorry.what} We've refunded your payment in full; it can take a few days to show on your card.\n\nSorry about that. The Cirque`,
     })
   } catch (err) {
     payload.logger.error({ err, order: order.orderNumber }, 'Sold-out email failed')
@@ -870,7 +910,12 @@ export async function checkInTicket(
     overrideAccess: true,
   })
   const ticket = docs[0]
-  if (!ticket) return { result: 'invalid', message: 'Not a ticket for the Cirque.' }
+  if (!ticket) {
+    const passedOn =
+      'code' in input &&
+      (await payload.count({ collection: 'ticket-offers', where: { oldCode: { equals: input.code.trim().toUpperCase() } }, overrideAccess: true })).totalDocs
+    return { result: 'invalid', message: passedOn ? 'This ticket was passed on to someone else.' : 'Not a ticket for the Cirque.' }
+  }
   const who = `${ticket.holderName ?? 'Guest'} · ${(ticket.tier as TicketTier)?.name ?? ''}`
   if (String(idOf(ticket.event)) !== String(input.eventId))
     return { result: 'invalid', message: `Ticket is for another event: ${(ticket.event as Event)?.title ?? ''}` }
