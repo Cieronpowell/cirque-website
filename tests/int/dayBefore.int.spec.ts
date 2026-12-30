@@ -152,12 +152,24 @@ describe('the day-before email', () => {
     expect(await alerts()).toMatchObject([{ status: 'fixed' }])
   })
 
-  it('carries on past one bad address', async () => {
-    await order()
+  it('carries on past a bad address, tells the team, and does not try it again', async () => {
+    await switchOn('dayBeforeEmail', 'problemAlerts')
+    const bad = await order()
     const good = await order()
     vi.mocked(payload.sendEmail).mockRejectedValueOnce(refuse(422))
     expect(await run()).toEqual({ sent: 1, failed: 1 })
     expect(sentTo().at(-1)).toBe(good.buyerEmail)
+    expect(await run('2027-07-15T20:00:00.000Z')).toEqual({ sent: 0, failed: 0 })
+    const { docs: alerts } = await payload.find({ collection: 'alerts' })
+    expect(alerts).toMatchObject([{ status: 'open', count: 1, link: `/admin/collections/orders/${bad.id}` }])
+    expect(alerts[0].detail).toContain(bad.buyerEmail)
+  })
+
+  it('is not held up by lots of orders with only void tickets', async () => {
+    for (let i = 0; i < MAX_PER_RUN + 1; i++) await order({ tickets: ['void'] })
+    const real = await order()
+    expect(await run()).toEqual({ sent: 1, failed: 0 })
+    expect(sentTo()).toEqual([real.buyerEmail])
   })
 
   it('splits a big crowd over several runs', async () => {

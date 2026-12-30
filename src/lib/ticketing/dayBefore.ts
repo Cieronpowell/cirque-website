@@ -71,7 +71,7 @@ export async function sendDayBeforeEmails(deps: TicketingDeps, wait = (ms: numbe
 async function sendForEvent(deps: TicketingDeps, event: Event, opens: string, now: Date, limit: number, wait: (ms: number) => Promise<unknown>) {
   const { payload } = deps
   const result = { sent: 0, failed: 0, stopped: false }
-  const { docs: orders } = await payload.find({
+  const { docs: due } = await payload.find({
     collection: 'orders',
     where: {
       and: [
@@ -84,13 +84,13 @@ async function sendForEvent(deps: TicketingDeps, event: Event, opens: string, no
     },
     select: { orderNumber: true, buyerName: true, buyerEmail: true, accessToken: true, dayBeforeSentAt: true },
     sort: 'id',
-    limit,
+    pagination: false,
     depth: 0,
     overrideAccess: true,
     showHiddenFields: true,
   })
-  if (!orders.length) return result
-  // Every ticket for the night: naming 80 orders would pass the database's limit of 100 values per query.
+  if (!due.length) return result
+  // Every ticket for the night: naming each order would pass the database's limit of 100 values per query.
   const { docs: tickets } = await payload.find({
     collection: 'tickets',
     where: { and: [{ event: { equals: event.id } }, { status: { equals: 'valid' } }] },
@@ -100,6 +100,10 @@ async function sendForEvent(deps: TicketingDeps, event: Event, opens: string, no
     depth: 0,
     overrideAccess: true,
   })
+  const byOrder = new Map<unknown, typeof tickets>()
+  for (const t of tickets) byOrder.set(t.order, [...(byOrder.get(t.order) ?? []), t])
+  // The limit comes after leaving out orders whose tickets are all void, so those never use up the hour's places.
+  const orders = due.filter((o) => byOrder.has(o.id)).slice(0, limit)
   const { docs: tiers } = await payload.find({
     collection: 'ticket-tiers',
     where: { event: { equals: event.id } },
@@ -115,9 +119,9 @@ async function sendForEvent(deps: TicketingDeps, event: Event, opens: string, no
 
   let lastError: unknown
   for (const order of orders) {
-    const mine = tickets.filter((t) => t.order === order.id)
-    if (!mine.length) continue
-    // Marked before sending, so two runs at once can't both send it.
+    const mine = byOrder.get(order.id)!
+    // Marked before sending, so two runs at once can't both send it. If the Worker is cut off in between,
+    // this order goes without: they still have their first email, and two copies would be worse.
     const mark = { dayBeforeSentAt: now.toISOString() }
     if (!(await setColumnsIf(payload, 'orders', order.id, { dayBeforeSentAt: order.dayBeforeSentAt }, mark))) continue
     const mail = dayBeforeEmail({
@@ -142,20 +146,30 @@ async function sendForEvent(deps: TicketingDeps, event: Event, opens: string, no
       result.sent += 1
     } catch (err) {
       payload.logger.error({ err, order: order.orderNumber }, 'Day-before email failed')
-      await setColumnsIf(payload, 'orders', order.id, mark, { dayBeforeSentAt: order.dayBeforeSentAt ?? null })
       result.failed += 1
-      lastError = err
-      if (!badAddress(err)) {
-        result.stopped = true
-        break
+      if (badAddress(err)) {
+        // Stays marked: trying the same address again won't help, but a person can fix it.
+        await raiseAlert(payload, {
+          kind: 'email',
+          key: `day-before-address:${order.orderNumber}`,
+          title: `Order ${order.orderNumber}: the day-before email was refused`,
+          detail: `${order.buyerEmail} looks like a bad address. If you can reach them, correct it on the order and press Resend tickets.`,
+          err,
+          link: `/admin/collections/orders/${order.id}`,
+        })
+        continue
       }
+      await setColumnsIf(payload, 'orders', order.id, mark, { dayBeforeSentAt: order.dayBeforeSentAt ?? null })
+      lastError = err
+      result.stopped = true
+      break
     }
   }
-  if (result.failed) {
+  if (result.stopped) {
     await raiseAlert(payload, {
       kind: 'email',
       key: alertKey(event.id),
-      title: `${event.title}: some day-before emails failed`,
+      title: `${event.title}: the day-before emails stopped part way`,
       detail:
         'It tries again every hour until 9 PM the day before, and closes itself once they have all gone. Everyone still has the tickets from their first email. If the error mentions a quota, the Resend plan is too small.',
       err: lastError,

@@ -157,7 +157,7 @@ export const Orders: CollectionConfig = {
     {
       name: 'dayBeforeSentAt',
       type: 'date',
-      label: 'Day-before email sent',
+      label: 'Day-before email',
       admin: {
         readOnly: true,
         position: 'sidebar',
