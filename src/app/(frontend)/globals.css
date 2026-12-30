@@ -146,7 +146,7 @@
 @utility animate-climb {
   animation: climb 0.5s ease-out both;
 }
-/* The viewfinder going dark as a photo is taken. Short and dark, so it stays with motion paused. */
+/* The viewfinder going dark as a photo is taken. */
 @keyframes shutter {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -179,10 +179,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase,
-  .animate-spin-slow, .animate-ticker, .animate-climb { animation: none; }
+  .animate-spin-slow, .animate-ticker, .animate-climb, .animate-shutter { animation: none; }
 }
 /* "Pause motion" (MotionToggle) does the same for anyone. */
-html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase, .animate-spin-slow, .animate-ticker, .animate-climb) {
+html[data-motion='paused'] :is(.animate-sweep, .animate-twinkle, .animate-swing, .animate-sway, .animate-chase, .animate-spin-slow, .animate-ticker, .animate-climb, .animate-shutter) {
   animation: none;
 }
 

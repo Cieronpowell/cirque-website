@@ -229,7 +229,7 @@ export function NightCamera({ sendTo, taken, stamp, readyWhen }: Props) {
             </p>
           )}
           <div aria-hidden className="pointer-events-none absolute inset-0 shadow-[inset_0_0_40px_14px_rgb(0_0_0/0.75)]" />
-          {blink > 0 && <div key={blink} aria-hidden className="animate-shutter pointer-events-none absolute inset-0 bg-black" />}
+          {blink > 0 && <div key={blink} aria-hidden className="animate-shutter pointer-events-none absolute inset-0 bg-black opacity-0" />}
           {left === 0 && <p className="absolute inset-0 grid place-items-center bg-black/90 px-4 text-center font-display text-2xl text-cream">That&apos;s the roll</p>}
         </div>
 
