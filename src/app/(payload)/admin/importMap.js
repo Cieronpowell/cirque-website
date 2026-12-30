@@ -25,6 +25,8 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { AddGuestsField as AddGuestsField_4392410236645d44bba80c96ffd02163 } from '../../../components/admin/AddGuestsField'
 import { PhoneListLabels as PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3 } from '../../../components/admin/PhoneListLabels'
 import { EventOverview as EventOverview_8991cbe1bc9074b4097a40b0272ef24d } from '../../../components/admin/EventOverview'
+import { RunSheetView as RunSheetView_268611d6e059179f379575b90430c238 } from '../../../components/admin/RunSheetView'
+import { ForecastView as ForecastView_8c4f3ed7e281a8a345e1393a850b52f7 } from '../../../components/admin/ForecastView'
 import { ListCell as ListCell_33a9ace0d86590fd4528108437e2d12a } from '../../../components/admin/PlainCells'
 import { DjOverview as DjOverview_0b9065360034ec86e57c5dc9a8c348e1 } from '../../../components/admin/DjOverview'
 import { VenueOverview as VenueOverview_93681700c26466017187ede1603a9fe0 } from '../../../components/admin/VenueOverview'
@@ -94,6 +96,8 @@ export const importMap = {
   "/components/admin/AddGuestsField#AddGuestsField": AddGuestsField_4392410236645d44bba80c96ffd02163,
   "/components/admin/PhoneListLabels#PhoneListLabels": PhoneListLabels_ee521bed447b6a5ecf1563d5c163f9a3,
   "/components/admin/EventOverview#EventOverview": EventOverview_8991cbe1bc9074b4097a40b0272ef24d,
+  "/components/admin/RunSheetView#RunSheetView": RunSheetView_268611d6e059179f379575b90430c238,
+  "/components/admin/ForecastView#ForecastView": ForecastView_8c4f3ed7e281a8a345e1393a850b52f7,
   "/components/admin/PlainCells#ListCell": ListCell_33a9ace0d86590fd4528108437e2d12a,
   "/components/admin/DjOverview#DjOverview": DjOverview_0b9065360034ec86e57c5dc9a8c348e1,
   "/components/admin/VenueOverview#VenueOverview": VenueOverview_93681700c26466017187ede1603a9fe0,

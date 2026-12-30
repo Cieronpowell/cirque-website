@@ -167,6 +167,32 @@ export function EventOverviewBody({ data }: { data: Data }) {
         </div>
 
         <aside className="cirque-overview__side">
+          {data.runSheet && (
+            <section className="cirque-card" aria-labelledby="ov-run" data-testid="event-run-sheet">
+              <header className="cirque-card__head">
+                <h2 id="ov-run">Run sheet</h2>
+                <Link href={`${edit('events', event.id)}/run-sheet`}>{data.runSheet.sets ? 'Open' : 'Plan the night'}</Link>
+              </header>
+              <p className="cirque-muted">
+                {data.runSheet.sets ? `${plural(data.runSheet.sets, 'set')}, ${data.runSheet.problems ? `${plural(data.runSheet.problems, 'thing')} to look at` : 'all checked'}` : 'No set times yet.'}
+              </p>
+            </section>
+          )}
+          {data.forecast && (
+            <section className="cirque-card" aria-labelledby="ov-forecast" data-testid="event-forecast">
+              <header className="cirque-card__head">
+                <h2 id="ov-forecast">Forecast</h2>
+                <Link href={`${edit('events', event.id)}/forecast`}>{data.forecast.costed ? 'Open' : 'Work it out'}</Link>
+              </header>
+              <p className="cirque-muted">
+                {!data.forecast.costed
+                  ? 'Add the costs to see how many people it needs.'
+                  : data.forecast.need === null
+                    ? 'A full room wouldn’t cover the costs.'
+                    : `Needs ${data.forecast.need} people to cover its costs. ${data.sold} sold so far.`}
+              </p>
+            </section>
+          )}
           <section className="cirque-card" aria-labelledby="ov-check">
             <h2 id="ov-check">Checklist</h2>
             <ul className="cirque-checklist">
