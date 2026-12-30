@@ -78,7 +78,7 @@ export const TicketingSettings: GlobalConfig = {
               min: MIN_CARD_SIZE,
               max: MAX_CARD_SIZE,
               defaultValue: DEFAULT_CARD_SIZE,
-              admin: { width: '30%', step: 1, description: 'One stamp per night.' },
+              admin: { width: '30%', step: 1, description: 'One stamp per night. Changing this re-sorts the stamps people already have.' },
             },
             {
               name: 'reward',

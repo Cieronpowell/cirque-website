@@ -21,8 +21,15 @@ tickets that night doesn't show it again.
   scanned puts it on, even if a friend is holding it.
 - Fans have no accounts, so a card goes by email. `name+tag@` and Gmail dot variants count as the same person.
 - Refunded orders, guest list names and people who paid at the door don't get stamps.
-- Changing how many stamps fill a card changes everyone's card, including ones already full.
+- Changing how many stamps fill a card re-sorts everyone's stamps into cards of the new size, so a card that was full
+  may not be, or someone can be closer to their next reward. Pick a size and keep it.
 - The link is only in the ticket email, never on the page after paying. Anyone can type someone else's email at
   checkout, and a stamp card shows where a person has been. For a buyer who has lost it, open their order and press
   **Resend tickets**.
 - Links stop working if `PAYLOAD_SECRET` changes. Resending an email makes a new one.
+
+## For developers
+
+Finding someone's stamps reads every order, because the match ignores dots in the address and can't use an index.
+That is about 9,000 rows a scan after a year of sales, and only while the feature is on and a reward is set, plus
+once each time a card is opened. If it gets slow, save the result of `buyerKey` on each order in its own indexed column.

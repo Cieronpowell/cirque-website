@@ -1788,7 +1788,7 @@ export interface TicketingSetting {
    */
   stampCard?: {
     /**
-     * One stamp per night.
+     * One stamp per night. Changing this re-sorts the stamps people already have.
      */
     size?: number | null;
     /**
