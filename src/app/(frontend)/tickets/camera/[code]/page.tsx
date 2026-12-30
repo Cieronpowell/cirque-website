@@ -4,10 +4,10 @@ import { NightCamera } from '@/components/camera/NightCamera'
 import { Prints } from '@/components/camera/Prints'
 import { PageHero } from '@/components/PageHero'
 import Link from '@/components/SiteLink'
-import { cameraOpens, cameraPhase, dateStamp, developsAt, SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { cameraOpens, cameraPhase, dateStamp, deletedAfter, developsAt, KEEP_DAYS, SHOTS_PER_ROLL } from '@/lib/camera/rules'
 import { countShots, developedShots, findCamera } from '@/lib/camera/service'
 import { getClient } from '@/lib/data'
-import { formatEventDateTime, formatWeekday } from '@/lib/format'
+import { formatDate, formatEventDateTime, formatWeekday } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Your camera', robots: { index: false } }
@@ -25,6 +25,7 @@ export default async function CameraPage({ params }: Props) {
   const taken = await countShots(payload, ticket.id)
   const shots = phase === 'ready' ? await developedShots(payload, ticket.id) : []
   const readyWhen = `${formatWeekday(developsAt(event).toISOString())} at noon`
+  const goneOn = deletedAfter(developsAt(event))
   const card = 'stub bg-cream px-7 py-7 text-stub-ink'
   const heading = 'font-display text-3xl text-circus'
   return (
@@ -64,9 +65,18 @@ export default async function CameraPage({ params }: Props) {
           )}
           {phase === 'ready' &&
             (shots.length ? (
-              <Prints prints={shots.map((s) => ({ id: s.id, url: ownUrl(s.url, code) }))} label={`Your photo from ${event.title}`} save />
+              <>
+                {goneOn > new Date() && (
+                  <p className="mb-8 text-center">
+                    Save the ones you want by <strong>{formatDate(goneOn.toISOString())}</strong>. After that we delete them.
+                  </p>
+                )}
+                <Prints prints={shots.map((s) => ({ id: s.id, url: ownUrl(s.url, code) }))} label={`Your photo from ${event.title}`} save />
+              </>
             ) : (
-              <p className="text-center">You didn&apos;t take any photos on this camera.</p>
+              <p className="text-center">
+                {goneOn > new Date() ? 'You didn’t take any photos on this camera.' : `We delete photos ${KEEP_DAYS} days after they develop, so there are none here now.`}
+              </p>
             ))}
           {phase === 'ready' && (
             <Link href={`/events/${event.slug}`} className="tracked mt-10 block text-center text-xs text-dust underline">

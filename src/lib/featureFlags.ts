@@ -37,7 +37,7 @@ export const FEATURES = {
   nightCamera: {
     label: 'Night camera',
     description:
-      'Every ticket comes with a 12-shot disposable camera on the fan’s phone. It works during the event, and the photos develop at noon the next day. You pick which go on the event page, under Guest photos.',
+      'Every ticket comes with a 12-shot disposable camera on the fan’s phone. It works during the event, and the photos develop at noon the next day. Fans get an email when they are ready. You pick which go on the event page, under Guest photos, and the rest are deleted after 30 days.',
   },
   doorLookup: {
     label: 'Find tickets by name at the door',

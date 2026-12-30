@@ -27,7 +27,7 @@ export const Shots: CollectionConfig = {
     group: GROUPS.events,
     defaultColumns: ['filename', 'status', 'event', 'createdAt'],
     description:
-      'Photos fans took with the night camera. Tick the good ones, press Edit, and set them to On the site: they show on the event’s page once they have developed.',
+      'Photos fans took with the night camera. Tick the good ones, press Edit, and set them to On the site: they show on the event’s page once they have developed. The rest are deleted 30 days after that.',
   },
   // Photos only come from a fan's camera page.
   access: { read: readShots, create: () => false, update: shotAdmins, delete: shotAdmins },

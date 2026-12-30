@@ -29,6 +29,10 @@ export function developsAt(event: Times): Date {
   return same > closes ? same : noon(new Date(closes.getTime() + 24 * HOUR))
 }
 
+/** How long photos that nobody put on the site are kept after they develop. */
+export const KEEP_DAYS = 30
+export const deletedAfter = (develops: Date) => new Date(develops.getTime() + KEEP_DAYS * 24 * HOUR)
+
 export type CameraPhase = 'early' | 'open' | 'developing' | 'ready'
 
 export function cameraPhase(event: Times, now = new Date()): CameraPhase {

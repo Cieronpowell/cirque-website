@@ -29,6 +29,7 @@ import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
 import { shrinkPhotos } from './lib/images/plugin'
+import { cameraEndpoints } from './lib/camera/endpoint'
 import { SHOTS_FOLDER } from './lib/camera/folder'
 import { testOutbox } from './lib/testOutbox'
 import { standInUrl } from './lib/ticketing/env'
@@ -105,7 +106,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, HomepageDesign, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...cameraEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
   email: standIn
