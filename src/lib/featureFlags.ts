@@ -73,6 +73,16 @@ export const FEATURES = {
     label: 'Page list for Google',
     description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
   },
+  runSheet: {
+    label: 'Run sheet',
+    description:
+      "Set times and jobs for each event, with a live view for the night and a link the DJs and crew can open without a login. Adds a Run sheet tab to events. Crew links stop working while this is off.",
+  },
+  moneyForecast: {
+    label: 'Money forecast',
+    description:
+      'Shows how many people an event needs to cover its costs, and what it makes at any turnout or ticket price. Adds a Forecast tab to events.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
