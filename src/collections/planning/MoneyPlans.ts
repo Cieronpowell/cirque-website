@@ -10,7 +10,7 @@ import { adminOnly } from '../../lib/ticketing/access'
 export const MoneyPlans: CollectionConfig = {
   slug: 'money-plans',
   labels: { singular: 'Money forecast', plural: 'Money forecasts' },
-  admin: { hidden: true },
+  admin: { group: false, hidden: true },
   // Reading also decides whether an event shows its Forecast tab.
   access: { read: whenFeatureOn('moneyForecast', adminOnly), create: () => false, update: () => false, delete: () => false },
   fields: [

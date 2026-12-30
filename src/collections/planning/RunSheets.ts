@@ -10,7 +10,7 @@ import { adminOnly } from '../../lib/ticketing/access'
 export const RunSheets: CollectionConfig = {
   slug: 'run-sheets',
   labels: { singular: 'Run sheet', plural: 'Run sheets' },
-  admin: { hidden: true },
+  admin: { group: false, hidden: true },
   // Reading also decides whether an event shows its Run sheet tab.
   access: { read: whenFeatureOn('runSheet', adminOnly), create: () => false, update: () => false, delete: () => false },
   fields: [
