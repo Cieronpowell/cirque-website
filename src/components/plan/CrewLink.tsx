@@ -53,6 +53,7 @@ export function CrewLink({ eventId, title, siteUrl, firstKey, ready }: Props) {
     <section className="cirque-card" aria-labelledby="plan-link">
       <h2 id="plan-link">Crew link</h2>
       <p>DJs and crew see the set times and jobs on their phone with no login. It keeps itself up to date when you change the plan.</p>
+      <p>Anyone with the link can read the names and notes on it. Tick “Team only” on a line to keep that line off.</p>
       {key ? (
         <>
           <a className="plan-url" href={url} target="_blank" rel="noreferrer">

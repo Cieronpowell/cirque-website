@@ -159,6 +159,7 @@ describe('Run sheet', () => {
   it('makes a crew link and turns it off', async () => {
     reply = (c) => ({ body: { key: c.body.on ? 'abc' : null } })
     render(<RunSheet data={sheet()} siteUrl="https://x.test" at={-5000} />)
+    expect(screen.getByText(/Anyone with the link can read the names and notes/)).toBeTruthy()
     click('Make a crew link')
     await settle()
     expect(screen.getByRole('link', { name: 'https://x.test/run/abc' })).toBeTruthy()
