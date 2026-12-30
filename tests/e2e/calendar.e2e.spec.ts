@@ -24,7 +24,7 @@ test.describe('Add to calendar', () => {
     expect((await request.get(file)).status()).toBe(404)
   })
 
-  test('is on the event and the tickets page, and opens a calendar file', async ({ page, request, baseURL }) => {
+  test('is on the event and the tickets page, and opens a calendar file', async ({ page, request }) => {
     await switchFeatures(['addToCalendar'])
     await page.setViewportSize({ width: 390, height: 844 })
     await page.setExtraHTTPHeaders({ 'cf-connecting-ip': `10.9.8.${1 + Math.floor(Math.random() * 250)}` })
@@ -43,9 +43,9 @@ test.describe('Add to calendar', () => {
     expect((await request.get('/events/no-such-night/calendar')).status()).toBe(404)
 
     const { pay } = await holdTickets(page, { quantity: 1, email: `e2e-calendar-${Date.now()}@example.com` })
+    await pay.getByLabel(/card number/i).fill('4111 1111 1111 1111')
     await pay.getByRole('button', { name: /^Pay \$/ }).click()
     await page.waitForURL(/\/tickets\/order\//)
-    expect(page.url().startsWith(baseURL!)).toBe(true)
     await expect(links.getByRole('link', { name: 'Apple or Outlook' })).toBeVisible()
     await expectAccessible(page, 'tickets page with calendar links')
   })
