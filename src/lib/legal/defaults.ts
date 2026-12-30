@@ -29,7 +29,7 @@ We don't collect your card number. You type it into a form run by Square, our pa
 
 ## Why we use it
 
-- To send your tickets or order, let you in at the door, and help if something goes wrong.
+- To send your tickets or order, remind you the day before, let you in at the door, and help if something goes wrong.
 - To send refunds and keep the financial records the law asks for.
 - To email you about events, only if you joined the mailing list. Use the unsubscribe link in our newsletters, or ask us, and we will take you off it.
 - To stop people misusing the checkout. We store a scrambled version of your internet address with each order, so one person can't hold all the tickets.

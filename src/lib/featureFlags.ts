@@ -77,6 +77,11 @@ export const FEATURES = {
     label: 'Add to calendar',
     description: "Links on an event's page, the tickets page and the ticket email that put the night in a fan's phone calendar.",
   },
+  dayBeforeEmail: {
+    label: 'Day-before email',
+    description:
+      'At noon the day before an event, emails everyone with a ticket the door time, venue and their tickets again. It is one more email per order, and the free Resend plan stops at 100 emails a day, so check the plan first.',
+  },
 } as const satisfies Record<string, { label: string; description: string }>
 
 export type FeatureKey = keyof typeof FEATURES
