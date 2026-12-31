@@ -2094,13 +2094,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "pass_on_offer": {
-          "name": "pass_on_offer",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "expires_at": {
           "name": "expires_at",
           "type": "text",
@@ -2209,13 +2202,6 @@
             "access_token"
           ],
           "isUnique": true
-        },
-        "orders_pass_on_offer_idx": {
-          "name": "orders_pass_on_offer_idx",
-          "columns": [
-            "pass_on_offer"
-          ],
-          "isUnique": false
         },
         "orders_paid_at_idx": {
           "name": "orders_paid_at_idx",
@@ -3100,430 +3086,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "checked_in_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "waitlist": {
-      "name": "waitlist",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "email_key": {
-          "name": "email_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'waiting'"
-        },
-        "queued_at": {
-          "name": "queued_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "token": {
-          "name": "token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "waitlist_event_idx": {
-          "name": "waitlist_event_idx",
-          "columns": [
-            "event_id"
-          ],
-          "isUnique": false
-        },
-        "waitlist_email_key_idx": {
-          "name": "waitlist_email_key_idx",
-          "columns": [
-            "email_key"
-          ],
-          "isUnique": false
-        },
-        "waitlist_status_idx": {
-          "name": "waitlist_status_idx",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
-        },
-        "waitlist_queued_at_idx": {
-          "name": "waitlist_queued_at_idx",
-          "columns": [
-            "queued_at"
-          ],
-          "isUnique": false
-        },
-        "waitlist_token_idx": {
-          "name": "waitlist_token_idx",
-          "columns": [
-            "token"
-          ],
-          "isUnique": true
-        },
-        "waitlist_updated_at_idx": {
-          "name": "waitlist_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "waitlist_created_at_idx": {
-          "name": "waitlist_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "waitlist_event_id_events_id_fk": {
-          "name": "waitlist_event_id_events_id_fk",
-          "tableFrom": "waitlist",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "ticket_offers": {
-      "name": "ticket_offers",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ticket_id": {
-          "name": "ticket_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "seller_order_id": {
-          "name": "seller_order_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'open'"
-        },
-        "price": {
-          "name": "price",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "payback": {
-          "name": "payback",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "payback_gst": {
-          "name": "payback_gst",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 0
-        },
-        "payback_status": {
-          "name": "payback_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "promised_to_id": {
-          "name": "promised_to_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "promised_until": {
-          "name": "promised_until",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "buyer_order_id": {
-          "name": "buyer_order_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sold_at": {
-          "name": "sold_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "moved_at": {
-          "name": "moved_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "old_code": {
-          "name": "old_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "ticket_offers_event_idx": {
-          "name": "ticket_offers_event_idx",
-          "columns": [
-            "event_id"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_ticket_idx": {
-          "name": "ticket_offers_ticket_idx",
-          "columns": [
-            "ticket_id"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_seller_order_idx": {
-          "name": "ticket_offers_seller_order_idx",
-          "columns": [
-            "seller_order_id"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_status_idx": {
-          "name": "ticket_offers_status_idx",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_payback_status_idx": {
-          "name": "ticket_offers_payback_status_idx",
-          "columns": [
-            "payback_status"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_promised_to_idx": {
-          "name": "ticket_offers_promised_to_idx",
-          "columns": [
-            "promised_to_id"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_promised_until_idx": {
-          "name": "ticket_offers_promised_until_idx",
-          "columns": [
-            "promised_until"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_buyer_order_idx": {
-          "name": "ticket_offers_buyer_order_idx",
-          "columns": [
-            "buyer_order_id"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_old_code_idx": {
-          "name": "ticket_offers_old_code_idx",
-          "columns": [
-            "old_code"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_updated_at_idx": {
-          "name": "ticket_offers_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "ticket_offers_created_at_idx": {
-          "name": "ticket_offers_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "ticket_offers_event_id_events_id_fk": {
-          "name": "ticket_offers_event_id_events_id_fk",
-          "tableFrom": "ticket_offers",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ticket_offers_ticket_id_tickets_id_fk": {
-          "name": "ticket_offers_ticket_id_tickets_id_fk",
-          "tableFrom": "ticket_offers",
-          "tableTo": "tickets",
-          "columnsFrom": [
-            "ticket_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ticket_offers_seller_order_id_orders_id_fk": {
-          "name": "ticket_offers_seller_order_id_orders_id_fk",
-          "tableFrom": "ticket_offers",
-          "tableTo": "orders",
-          "columnsFrom": [
-            "seller_order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ticket_offers_promised_to_id_waitlist_id_fk": {
-          "name": "ticket_offers_promised_to_id_waitlist_id_fk",
-          "tableFrom": "ticket_offers",
-          "tableTo": "waitlist",
-          "columnsFrom": [
-            "promised_to_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ticket_offers_buyer_order_id_orders_id_fk": {
-          "name": "ticket_offers_buyer_order_id_orders_id_fk",
-          "tableFrom": "ticket_offers",
-          "tableTo": "orders",
-          "columnsFrom": [
-            "buyer_order_id"
           ],
           "columnsTo": [
             "id"
@@ -5875,20 +5437,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "waitlist_id": {
-          "name": "waitlist_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ticket_offers_id": {
-          "name": "ticket_offers_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "ledger_entries_id": {
           "name": "ledger_entries_id",
           "type": "integer",
@@ -6056,20 +5604,6 @@
           "name": "payload_locked_documents_rels_guests_id_idx",
           "columns": [
             "guests_id"
-          ],
-          "isUnique": false
-        },
-        "payload_locked_documents_rels_waitlist_id_idx": {
-          "name": "payload_locked_documents_rels_waitlist_id_idx",
-          "columns": [
-            "waitlist_id"
-          ],
-          "isUnique": false
-        },
-        "payload_locked_documents_rels_ticket_offers_id_idx": {
-          "name": "payload_locked_documents_rels_ticket_offers_id_idx",
-          "columns": [
-            "ticket_offers_id"
           ],
           "isUnique": false
         },
@@ -6288,32 +5822,6 @@
           "tableTo": "guests",
           "columnsFrom": [
             "guests_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_waitlist_fk": {
-          "name": "payload_locked_documents_rels_waitlist_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "waitlist",
-          "columnsFrom": [
-            "waitlist_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_ticket_offers_fk": {
-          "name": "payload_locked_documents_rels_ticket_offers_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "ticket_offers",
-          "columnsFrom": [
-            "ticket_offers_id"
           ],
           "columnsTo": [
             "id"
@@ -6941,6 +6449,125 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "getting_home_rides": {
+      "name": "getting_home_rides",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "getting_home_rides_order_idx": {
+          "name": "getting_home_rides_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "getting_home_rides_parent_id_idx": {
+          "name": "getting_home_rides_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "getting_home_rides_parent_id_fk": {
+          "name": "getting_home_rides_parent_id_fk",
+          "tableFrom": "getting_home_rides",
+          "tableTo": "getting_home",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "getting_home": {
+      "name": "getting_home",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "legal_pages": {
       "name": "legal_pages",
       "columns": {
@@ -7084,22 +6711,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "pass_on_card_fee": {
-          "name": "pass_on_card_fee",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'owner'"
-        },
-        "pass_on_offer_hours": {
-          "name": "pass_on_offer_hours",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": 12
         },
         "refund_policy": {
           "name": "refund_policy",
@@ -7339,6 +6950,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "f6e603bc-eb4b-4552-a9fd-632cf08adc9d",
+  "id": "9349b09b-8128-4b4e-8a58-c171f90201dc",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

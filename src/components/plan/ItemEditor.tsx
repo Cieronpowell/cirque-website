@@ -90,7 +90,7 @@ export function ItemEditor({ item, clock, isNew, onSave, onCancel, onRemove, onM
       )}
       <label className="plan-check">
         <input type="checkbox" checked={teamOnly} onChange={(e) => setTeamOnly(e.target.checked)} />
-        <span>Team only: leave it off the crew link</span>
+        <span>Team only: keep it off the crew link and the event page</span>
       </label>
       {error && (
         <p id={errorId} role="alert" className="cirque-error">

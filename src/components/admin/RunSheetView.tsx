@@ -12,5 +12,6 @@ export async function RunSheetView({ doc, initPageResult }: DocumentViewServerPr
   const { payload, user } = initPageResult.req
   if (!isAdminUser(user) || !(await isFeatureOn(payload, 'runSheet'))) return <Gutter><p className="cirque-muted">The run sheet is switched off.</p></Gutter>
   const data = doc?.id ? await loadRunSheet(payload, doc.id) : null
-  return <Gutter>{data ? <RunSheet data={data} siteUrl={siteUrl()} /> : <p className="cirque-muted">Save the event first, then plan the night here.</p>}</Gutter>
+  const guestsSee = await isFeatureOn(payload, 'tonight')
+  return <Gutter>{data ? <RunSheet data={data} siteUrl={siteUrl()} guestsSee={guestsSee} /> : <p className="cirque-muted">Save the event first, then plan the night here.</p>}</Gutter>
 }
