@@ -146,6 +146,7 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'homepage-design': HomepageDesign;
+    'getting-home': GettingHome;
     'legal-pages': LegalPage;
     'ticketing-settings': TicketingSetting;
     'merch-settings': MerchSetting;
@@ -155,6 +156,7 @@ export interface Config {
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'homepage-design': HomepageDesignSelect<false> | HomepageDesignSelect<true>;
+    'getting-home': GettingHomeSelect<false> | GettingHomeSelect<true>;
     'legal-pages': LegalPagesSelect<false> | LegalPagesSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
     'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
@@ -1766,6 +1768,38 @@ export interface HomepageDesign {
   createdAt?: string | null;
 }
 /**
+ * How guests get home. Shown on an event's page on the night, under who is playing.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "getting-home".
+ */
+export interface GettingHome {
+  id: number;
+  /**
+   * In the order guests see them. Remove them all to hide this part.
+   */
+  rides?:
+    | {
+        name: string;
+        /**
+         * One short line, e.g. where to catch it.
+         */
+        details?: string | null;
+        /**
+         * Guests tap it to call.
+         */
+        phone?: string | null;
+        /**
+         * A web page, e.g. bus times.
+         */
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * The Privacy and Terms pages. Fans see them once a super admin switches on "Privacy and terms pages" under People → Features, so fill in the details below first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1932,6 +1966,7 @@ export interface FeatureFlag {
         | 'sitemap'
         | 'runSheet'
         | 'moneyForecast'
+        | 'tonight'
       )[]
     | null;
   updatedAt?: string | null;
@@ -1977,6 +2012,24 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  */
 export interface HomepageDesignSelect<T extends boolean = true> {
   design?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "getting-home_select".
+ */
+export interface GettingHomeSelect<T extends boolean = true> {
+  rides?:
+    | T
+    | {
+        name?: T;
+        details?: T;
+        phone?: T;
+        link?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
