@@ -2,9 +2,10 @@
 import { getPayload, handleEndpoints, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { POST } from '@/app/(frontend)/tickets/camera/[code]/shots/route'
 import config from '@/payload.config'
 import type { Event, Ticket } from '@/payload-types'
-import { SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { MAX_SHOT_BYTES, SHOTS_PER_ROLL } from '@/lib/camera/rules'
 import { countShots, developedShots, findCamera, saveShot, sharedShots } from '@/lib/camera/service'
 import { newAccessToken, newOrderNumber, newTicketCode } from '@/lib/ticketing/codes'
 
@@ -94,6 +95,24 @@ describe('night camera', () => {
     for (const status of ['held', 'void'] as const) expect(await snap(await makeTicket(status))).toMatchObject({ status: 404 })
     expect(await saveShot(payload, 'nope', crypto.randomUUID(), jpeg)).toMatchObject({ status: 404 })
     expect(await countShots(payload, ticket.id)).toBe(0)
+  })
+
+  it('stops reading a photo that is too big, even when its length is not given', async () => {
+    const { code } = await makeTicket()
+    const send = (body: BodyInit) =>
+      POST(new Request('http://localhost:3000', { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-shot': crypto.randomUUID() }, body, duplex: 'half' } as RequestInit), {
+        params: Promise.resolve({ code }),
+      })
+    let sent = 0
+    const endless = new ReadableStream({
+      pull(c) {
+        sent += 65536
+        c.enqueue(new Uint8Array(65536))
+      },
+    })
+    expect((await send(endless)).status).toBe(413)
+    expect(sent).toBeLessThan(MAX_SHOT_BYTES + 5 * 65536)
+    expect(await (await send(new Blob([jpeg]))).json()).toEqual({ taken: 1 })
   })
 
   it('shows nobody a photo before it develops, then only its owner', async () => {
