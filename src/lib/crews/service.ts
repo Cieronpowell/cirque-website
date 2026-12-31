@@ -39,12 +39,14 @@ export async function crewHeads(payload: Payload, crewId: number): Promise<Array
   const { docs } = await payload.find({
     collection: 'orders',
     where: { and: [{ crew: { equals: crewId } }, { status: { in: ['paid', 'comp'] } }] },
-    sort: 'paidAt',
-    select: { crewName: true },
+    select: { crewName: true, paidAt: true, createdAt: true },
     pagination: false,
     depth: 0,
     overrideAccess: true,
   })
+  // Free tickets have no paid date.
+  const at = (o: { paidAt?: string | null; createdAt: string }) => o.paidAt ?? o.createdAt
+  docs.sort((a, b) => at(a).localeCompare(at(b)) || a.id - b.id)
   const counts = new Map<number, number>()
   // In batches: D1 allows 100 variables per query.
   for (let i = 0; i < docs.length; i += 50) {
@@ -72,13 +74,15 @@ export async function crewForCheckout(payload: Payload, eventId: number, code: u
 export type CrewResult = { ok: true } | { ok: false; error: string }
 const no = (error: string): CrewResult => ({ ok: false, error })
 
+const ALREADY_IN = "You're already in a crew for this event."
+
 /** The order behind a tickets page, when it can still get into a crew. */
 async function orderForCrew(payload: Payload, token: unknown): Promise<Order | string> {
   if (!(await isFeatureOn(payload, 'crews'))) return 'Crews are switched off right now.'
   const order = await findOrderByToken(payload, String(token ?? ''))
   if (!order || !['paid', 'comp'].includes(order.status)) return 'Only orders with tickets can be in a crew.'
   if (hasEnded(order.event as Event)) return 'This event has finished.'
-  if (order.crew) return "You're already in a crew for this event."
+  if (order.crew) return ALREADY_IN
   return order
 }
 
@@ -109,8 +113,10 @@ export async function joinCrew(payload: Payload, token: unknown, input: { link: 
   const order = await orderForCrew(payload, token)
   if (typeof order === 'string') return no(order)
   if (crew.event.id !== idOf(order.event)) return no(`That crew is for ${crew.event.title}, not this event.`)
-  await putInCrew(payload, order, crew.id, input.memberName)
-  return { ok: true }
+  if (await putInCrew(payload, order, crew.id, input.memberName)) return { ok: true }
+  // Something else got there first: a double tap, or another crew from another tab.
+  const now = await findOrderByToken(payload, String(token))
+  return idOf(now?.crew) === crew.id ? { ok: true } : no(ALREADY_IN)
 }
 
 /** Everything the crew part of a tickets page shows. */

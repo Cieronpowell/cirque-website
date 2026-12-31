@@ -104,6 +104,27 @@ describe('crews', () => {
     expect((await crewOf(token))!.heads).toEqual([null])
   })
 
+  it('says so when another crew got there first, but not when the same button is tapped twice', async () => {
+    const [a, b] = [await buy(night), await buy(night)]
+    for (const [token, name] of [[a, 'First'], [b, 'Second']]) await startCrew(payload, token, { name, memberName: '' })
+    const [first, second] = [(await crewOf(a))!.code, (await crewOf(b))!.code]
+    const join = (token: string, link: string) => joinCrew(payload, token, { link, memberName: '' })
+    const torn = await buy(night)
+    const results = await Promise.all([join(torn, first), join(torn, second)])
+    const winner = (await crewOf(torn))!.code
+    expect(results[winner === first ? 0 : 1]).toEqual({ ok: true })
+    expect(results[winner === first ? 1 : 0]).toMatchObject({ ok: false, error: expect.stringContaining('already in a crew') })
+  })
+
+  it('puts free tickets in the order they were given out', async () => {
+    const starter = await buy(night)
+    await startCrew(payload, starter, { name: 'Guests', memberName: 'Paid' })
+    const { crew } = await orderOf(starter)
+    const free = await buy(night, 1, { crewCode: (await crewOf(starter))!.code, crewName: 'Free' })
+    await payload.update({ collection: 'orders', id: (await orderOf(free)).id, data: { status: 'comp', paidAt: null }, overrideAccess: true })
+    expect(await crewHeads(payload, typeof crew === 'object' ? crew!.id : crew!)).toEqual(['Paid', 'Free'])
+  })
+
   it('needs a name, tickets, and an event that is still on', async () => {
     expect(await startCrew(payload, await buy(night), { name: ' \u200b ', memberName: '' })).toMatchObject({ ok: false, error: 'Give your crew a name.' })
     expect(await startCrew(payload, await buy(night, 1, {}, false), { name: 'A', memberName: '' })).toMatchObject({ ok: false })
