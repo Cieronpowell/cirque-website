@@ -1,6 +1,6 @@
 import { getPayload } from 'payload'
 
-import { defaultCategories, defaultInstagram } from '../../src/lib/defaults.js'
+import { defaultCategories, defaultInstagram, defaultRides } from '../../src/lib/defaults.js'
 import config from '../../src/payload.config.js'
 
 export const E2E_TAG = 'e2e'
@@ -217,4 +217,10 @@ export async function resetSiteSettings() {
       socials: { instagram: defaultInstagram, soundcloud: '', spotify: '', youtube: '' },
     },
   })
+}
+
+/** Puts Getting home back to its starting taxis and buses. */
+export async function resetGettingHome() {
+  const payload = await getPayload({ config })
+  await payload.updateGlobal({ slug: 'getting-home', data: { rides: defaultRides } })
 }

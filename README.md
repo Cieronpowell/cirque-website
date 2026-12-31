@@ -21,6 +21,7 @@ festival, promotions and pop-ups.
 | Signups | Emails collected from the newsletter forms. Private. See [docs/newsletter.md](docs/newsletter.md). |
 | Site settings | Homepage tagline, hero image, the four category cards, social links. |
 | Privacy and terms | The text of `/privacy` and `/terms`, and the business details on them. See [docs/legal-pages.md](docs/legal-pages.md). |
+| Getting home | Taxis and buses shown on an event's page on the night. See [docs/planning.md](docs/planning.md#tonight-page). |
 | Features | On/off switches for new features. Super admins only, see [docs/feature-flags.md](docs/feature-flags.md). |
 
 ## Run it locally
@@ -74,5 +75,5 @@ Hosting and deploys: [docs/deploy.md](docs/deploy.md).
 
 Ticket sales, door scanning and accounts are described in [docs/ticketing.md](docs/ticketing.md).
 The admin as a phone app: [docs/admin-app.md](docs/admin-app.md).
-Run sheets and money forecasts: [docs/planning.md](docs/planning.md).
+Run sheets, the Tonight page and money forecasts: [docs/planning.md](docs/planning.md).
 Hearing about problems: [docs/alerts.md](docs/alerts.md) and [docs/uptime.md](docs/uptime.md).

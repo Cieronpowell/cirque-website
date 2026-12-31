@@ -1411,223 +1411,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "shots": {
-      "name": "shots",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'new'"
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "ticket_id": {
-          "name": "ticket_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "develops_at": {
-          "name": "develops_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "send_key": {
-          "name": "send_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "prefix": {
-          "name": "prefix",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": "'guest-shots'"
-        },
-        "_objectkey": {
-          "name": "_objectkey",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "thumbnail_u_r_l": {
-          "name": "thumbnail_u_r_l",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "filename": {
-          "name": "filename",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "filesize": {
-          "name": "filesize",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "width": {
-          "name": "width",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "height": {
-          "name": "height",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "shots_status_idx": {
-          "name": "shots_status_idx",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
-        },
-        "shots_event_idx": {
-          "name": "shots_event_idx",
-          "columns": [
-            "event_id"
-          ],
-          "isUnique": false
-        },
-        "shots_ticket_idx": {
-          "name": "shots_ticket_idx",
-          "columns": [
-            "ticket_id"
-          ],
-          "isUnique": false
-        },
-        "shots_develops_at_idx": {
-          "name": "shots_develops_at_idx",
-          "columns": [
-            "develops_at"
-          ],
-          "isUnique": false
-        },
-        "shots_send_key_idx": {
-          "name": "shots_send_key_idx",
-          "columns": [
-            "send_key"
-          ],
-          "isUnique": true
-        },
-        "shots_updated_at_idx": {
-          "name": "shots_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "shots_created_at_idx": {
-          "name": "shots_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        },
-        "shots_filename_idx": {
-          "name": "shots_filename_idx",
-          "columns": [
-            "filename"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "shots_event_id_events_id_fk": {
-          "name": "shots_event_id_events_id_fk",
-          "tableFrom": "shots",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "shots_ticket_id_tickets_id_fk": {
-          "name": "shots_ticket_id_tickets_id_fk",
-          "tableFrom": "shots",
-          "tableTo": "tickets",
-          "columnsFrom": [
-            "ticket_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "ticket_tiers": {
       "name": "ticket_tiers",
       "columns": {
@@ -2341,13 +2124,6 @@
         },
         "refunded_at": {
           "name": "refunded_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "photos_email_at": {
-          "name": "photos_email_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -5757,13 +5533,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "shots_id": {
-          "name": "shots_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "ticket_tiers_id": {
           "name": "ticket_tiers_id",
           "type": "integer",
@@ -5938,13 +5707,6 @@
           "name": "payload_locked_documents_rels_galleries_id_idx",
           "columns": [
             "galleries_id"
-          ],
-          "isUnique": false
-        },
-        "payload_locked_documents_rels_shots_id_idx": {
-          "name": "payload_locked_documents_rels_shots_id_idx",
-          "columns": [
-            "shots_id"
           ],
           "isUnique": false
         },
@@ -6134,19 +5896,6 @@
           "tableTo": "galleries",
           "columnsFrom": [
             "galleries_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_shots_fk": {
-          "name": "payload_locked_documents_rels_shots_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "shots",
-          "columnsFrom": [
-            "shots_id"
           ],
           "columnsTo": [
             "id"
@@ -6865,6 +6614,125 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "getting_home_rides": {
+      "name": "getting_home_rides",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "getting_home_rides_order_idx": {
+          "name": "getting_home_rides_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "getting_home_rides_parent_id_idx": {
+          "name": "getting_home_rides_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "getting_home_rides_parent_id_fk": {
+          "name": "getting_home_rides_parent_id_fk",
+          "tableFrom": "getting_home_rides",
+          "tableTo": "getting_home",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "getting_home": {
+      "name": "getting_home",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "legal_pages": {
       "name": "legal_pages",
       "columns": {
@@ -7262,6 +7130,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "c8eda172-ab58-4dbb-b403-f766eec442cf",
+  "id": "eeabce8c-ad67-4728-b9b2-eaedfa421f4e",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
