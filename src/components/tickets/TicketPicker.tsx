@@ -7,6 +7,7 @@ import type { CardFormConfig } from '@/lib/ticketing/env'
 import { formatCents } from '@/lib/ticketing/money'
 import { computeTotals } from '@/lib/ticketing/pricing'
 import { submitKeepingFields } from '@/lib/keepForm'
+import { MAX_MEMBER_NAME } from '@/lib/crews/names'
 import { AgreeToTerms } from '../AgreeToTerms'
 import { ArrowIcon } from '../Icons'
 import { CardPayment } from './CardPayment'
@@ -36,6 +37,8 @@ type Props = {
   refundPolicy: string
   /** Links to the Terms page, while it is switched on. */
   termsLink?: boolean
+  /** The crew whose link they came through. */
+  crew?: { code: string; name: string } | null
 }
 
 /** Read out to screen readers for greyed-out tiers, which show no text on screen. */
@@ -59,6 +62,7 @@ export function TicketPicker(props: Props) {
   const [notice, setNotice] = useState('')
   const [buyer, setBuyer] = useState({ name: '', email: '' })
   const [qty, setQty] = useState<Record<string, number>>({})
+  const [crewName, setCrewName] = useState('')
   return (
     <PickerSteps
       key={round}
@@ -68,6 +72,8 @@ export function TicketPicker(props: Props) {
       setBuyer={setBuyer}
       qty={qty}
       setQty={setQty}
+      crewName={crewName}
+      setCrewName={setCrewName}
       restart={(message) => {
         setNotice(message ?? '')
         setRound((r) => r + 1)
@@ -82,12 +88,14 @@ type StepProps = Props & {
   setBuyer: (b: { name: string; email: string }) => void
   qty: Record<string, number>
   setQty: (q: Record<string, number>) => void
+  crewName: string
+  setCrewName: (name: string) => void
   restart: (message?: string) => void
 }
 
 function PickerSteps(props: StepProps) {
   const [state, action, pending] = useActionState<BuyState, FormData>(buyTicketsAction, { status: 'idle' })
-  const { qty, setQty, buyer, setBuyer } = props
+  const { qty, setQty, buyer, setBuyer, crewName, setCrewName } = props
   const salesOpen = props.cardForm !== null
   // Ties the message under the form to the field it's about.
   const err = (field: string) =>
@@ -129,6 +137,27 @@ function PickerSteps(props: StepProps) {
       <h2 className="rough font-display text-3xl text-circus">Tickets</h2>
       <input type="hidden" name="eventId" value={props.eventId} />
       <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+
+      {props.crew && (
+        <div data-testid="joining-crew" className="border-l-4 border-circus bg-paper/60 px-3 py-2 text-sm">
+          <input type="hidden" name="crewCode" value={props.crew.code} />
+          <p>
+            You&apos;re joining <strong>{props.crew.name}</strong>.
+          </p>
+          <label className="mt-2 block">
+            What the crew should call you (optional)
+            <input
+              name="crewName"
+              maxLength={MAX_MEMBER_NAME}
+              autoComplete="given-name"
+              value={crewName}
+              onChange={(e) => setCrewName(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <p className="mt-1 text-xs text-sepia">Anyone with the crew link sees this name. Leave it empty to stay a mystery.</p>
+        </div>
+      )}
 
       <ul className="space-y-3">
         {props.tiers.map((t) => {

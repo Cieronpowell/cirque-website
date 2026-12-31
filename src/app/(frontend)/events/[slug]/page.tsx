@@ -11,6 +11,10 @@ import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
 import { designForVisitor } from '@/designs'
+import { Prints } from '@/components/camera/Prints'
+import { SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { sharedShots } from '@/lib/camera/service'
+import { findCrew } from '@/lib/crews/service'
 import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
@@ -26,7 +30,7 @@ import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ crew?: string | string[] }> }
 
 export async function generateMetadata({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
@@ -39,7 +43,7 @@ export async function generateMetadata({ params }: Props) {
   }
 }
 
-export default async function EventPage({ params }: Props) {
+export default async function EventPage({ params, searchParams }: Props) {
   const event = await getEventBySlug((await params).slug)
   if (!event) notFound()
   const img = mediaOf(event.image)
@@ -52,7 +56,11 @@ export default async function EventPage({ params }: Props) {
     designForVisitor(),
     loadTonight(payload, event, now),
   ])
+  const shots = await sharedShots(payload, event.id)
   const settings = tiers.length ? await getTicketingSettings(payload) : null
+  // From a crew's link. One for another event is ignored.
+  const { crew: crewCode } = await searchParams
+  const crew = settings && crewCode ? await findCrew(payload, crewCode) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
   // Keep selling through the night (or every day of a festival), not just until doors.
@@ -136,6 +144,7 @@ export default async function EventPage({ params }: Props) {
                       maxPerOrder={settings.maxTicketsPerOrder}
                       refundPolicy={settings.refundPolicy}
                       termsLink={legal}
+                      crew={crew?.event.id === event.id ? { code: crew.code, name: crew.name } : null}
                     />
                   </div>
                 ) : (
@@ -176,6 +185,17 @@ export default async function EventPage({ params }: Props) {
             {gallery.photographer && (
               <p className="tracked mt-6 text-xs text-dust/70">Photos by {gallery.photographer}</p>
             )}
+          </div>
+        </section>
+      )}
+      {shots.length > 0 && (
+        <section id="guest-photos" aria-labelledby="guest-photos-heading" className="relative z-10 scroll-mt-24 border-t-2 border-oxblood bg-ink px-4 py-16 md:px-6">
+          <div className="mx-auto max-w-4xl">
+            <h2 id="guest-photos-heading" className="rough font-display text-4xl text-cream md:text-5xl">
+              From the floor
+            </h2>
+            <p className="mb-8 mt-2 text-dust">Taken by you lot, {SHOTS_PER_ROLL} shots each.</p>
+            <Prints prints={shots.flatMap((s) => (s.url ? [{ id: s.id, url: s.url }] : []))} label={`Guest photo from ${event.title}`} />
           </div>
         </section>
       )}

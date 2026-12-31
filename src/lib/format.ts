@@ -33,6 +33,11 @@ export function formatEventTime(iso: string, timeZone = TZ) {
   return `${get('hour')}${get('minute') === '00' ? '' : `:${get('minute')}`} ${get('dayPeriod')}`
 }
 
+/** The day of the week in Whistler, e.g. "Tuesday". */
+export function formatWeekday(iso: string, timeZone = TZ) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, weekday: 'long' }).format(new Date(iso))
+}
+
 /** A day on its own, e.g. "December 23, 2026", in Whistler time. */
 export function formatDate(iso: string, timeZone = TZ) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'long' }).format(new Date(iso))
