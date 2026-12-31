@@ -202,6 +202,41 @@ describe('waitlist and ticket pass-on', () => {
     expect(emailsTo(seller.buyerEmail).filter((m) => m.subject.startsWith('Your ticket found'))).toHaveLength(1)
   })
 
+  it('sends money back only for a ticket that has moved, and never again once it was sent or refused', async () => {
+    const seller = await buy(2)
+    const { token } = await join()
+    await putUp(seller)
+    const [offer] = await offers()
+    await startPaying(token)
+    const set = (data: object) => payload.update({ collection: 'ticket-offers', id: offer.id, data })
+    await payFirstOwner(deps(), offer.id)
+    // Moved by mistake but not sold; sold but not moved yet; already dealt with.
+    await set({ movedAt: new Date().toISOString() })
+    await payFirstOwner(deps(), offer.id)
+    await set({ status: 'sold', movedAt: null })
+    await payFirstOwner(deps(), offer.id)
+    for (const paybackStatus of ['sent', 'failed']) {
+      await set({ movedAt: new Date().toISOString(), paybackStatus })
+      await payFirstOwner(deps(), offer.id)
+    }
+    expect(square.refundPayment).not.toHaveBeenCalled()
+    // The same offer does pay once nothing stands in the way.
+    await set({ paybackStatus: null })
+    await payFirstOwner(deps(), offer.id)
+    expect(square.refundPayment).toHaveBeenCalledTimes(1)
+  })
+
+  it("won't hand over a ticket from an offer that was withdrawn, whatever order it names", async () => {
+    const seller = await buy(2)
+    const { token } = await join()
+    const ticket = await putUp(seller)
+    const paying = await startPaying(token)
+    const [offer] = await offers()
+    await payload.update({ collection: 'ticket-offers', id: offer.id, data: { status: 'withdrawn' } })
+    expect(await takePassedOnTicket(payload, (await findOrderByToken(payload, paying.token))!, new Date())).toBe(false)
+    expect(await orderTickets(payload, seller.id)).toContainEqual(expect.objectContaining({ id: ticket.id, code: ticket.code }))
+  })
+
   it('gives all of it back when the Cirque covers the fee, and closes an order with nothing left in it', async () => {
     await settings({ passOn: { cardFee: 'cirque', offerHours: 12 } })
     const seller = await buy(1)
