@@ -1,10 +1,12 @@
 import Link from '@/components/SiteLink'
 import { formatDate } from '@/lib/format'
 import type { Stamp } from '@/lib/stamps/card'
+import { promoWords } from '@/lib/stamps/reward'
+import type { StampCode } from '@/lib/stamps/service'
 import { InkStamp } from './InkStamp'
 
-/** One card: a stamp for each night, then the spots still to fill. */
-export function StampCard({ number, stamps, size }: { number: number; stamps: Stamp[]; size: number }) {
+/** One card: a stamp for each night, then the spots still to fill, and the code it earned once it's full. */
+export function StampCard({ number, stamps, size, earned }: { number: number; stamps: Stamp[]; size: number; earned?: StampCode | null }) {
   const heading = `stamp-card-${number}`
   return (
     <section aria-labelledby={heading} data-testid="stamp-card" className="stub paper px-6 py-6 shadow-2xl">
@@ -42,6 +44,15 @@ export function StampCard({ number, stamps, size }: { number: number; stamps: St
           </li>
         ))}
       </ol>
+      {earned && (
+        <div data-testid="stamp-code" className="mt-6 border-t-2 border-dashed border-stub-ink/30 pt-5 text-center">
+          <p className="font-bold">You earned {promoWords(earned.promo)}</p>
+          <p className="mt-2 select-all break-all font-mono text-xl font-bold">{earned.code}</p>
+          <p className="mt-2 text-sm">
+            {earned.used ? 'You have used this code.' : 'Type it in the promo code box when you buy tickets. It works once.'}
+          </p>
+        </div>
+      )}
     </section>
   )
 }

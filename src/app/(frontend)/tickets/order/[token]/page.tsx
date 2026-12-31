@@ -18,6 +18,7 @@ import { getClient } from '@/lib/data'
 import { hasEnded } from '@/lib/eventQueries'
 import { eventDateParts, formatEventDateTime } from '@/lib/format'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { rewardWords } from '@/lib/stamps/reward'
 import { passedOnTickets, passOnByTicket } from '@/lib/passOn/waitlist'
 import { siteUrl } from '@/lib/ticketing/env'
 import { ticketingDeps } from '@/lib/ticketing/deps'
@@ -66,6 +67,7 @@ export default async function OrderPage({ params }: Props) {
   const passedOn = paid || order.status === 'refunded' ? await passedOnTickets(payload, order.id) : []
   const allPassedOn = passedOn.length > 0 && tickets.length === 0
   const stampCard = paid && (await isFeatureOn(payload, 'handStamps'))
+  const stampReward = stampCard ? rewardWords(settings.stamps) : null
   const calendar = paid && event._status === 'published' && !hasEnded(event) && (await isFeatureOn(payload, 'addToCalendar'))
   const showCrew = paid && tickets.length > 0 && !hasEnded(event) && (await isFeatureOn(payload, 'crews'))
   const crew = showCrew ? await crewOfOrder(payload, order) : null
@@ -159,7 +161,7 @@ export default async function OrderPage({ params }: Props) {
               {stampCard && (
                 <p data-testid="stamp-note" className="border-l-4 border-circus bg-cream p-5 text-stub-ink">
                   <strong>Come out, get stamped.</strong> Every night you come to puts a stamp on your card. The link to it is in your
-                  ticket email.{settings.stamps.reward && ` Fill all ${settings.stamps.size} spots and you get ${settings.stamps.reward}.`}
+                  ticket email.{stampReward && ` Fill all ${settings.stamps.size} spots and you get ${stampReward}.`}
                 </p>
               )}
               {(camera === 'early' || camera === 'developing') && (
