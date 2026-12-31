@@ -26,6 +26,19 @@ function build(input: { subject: string; heading: string; lines: string[]; butto
 
 const CHANGED_PLANS = 'Changed your plans? You can leave the waitlist from the same page.'
 
+export const confirmEmail = (i: { name: string; event: Night; link: string }) =>
+  build({
+    subject: `Confirm your place on the waitlist: ${i.event.title}`,
+    heading: 'One more step',
+    lines: [
+      `Hi ${i.name}, ${i.event.title} (${formatEventDateTime(i.event.date)}) is sold out. Press the button, then confirm your place on the waitlist.`,
+      "When someone passes on a ticket, we email the next person in line. You haven't paid anything.",
+    ],
+    button: { label: 'Confirm my place', url: i.link },
+    after: ["If you didn't ask for this, ignore it. You aren't on the list until you confirm."],
+  })
+
+/** For someone who filled in the form again while they were already in line. */
 export const joinedEmail = (i: { name: string; event: Night; link: string }) =>
   build({
     subject: `You're on the waitlist: ${i.event.title}`,
@@ -35,7 +48,7 @@ export const joinedEmail = (i: { name: string; event: Night; link: string }) =>
       "Keep an eye on your inbox: you'll have a limited time to buy it. You haven't paid anything.",
     ],
     button: { label: 'See your place in line', url: i.link },
-    after: [CHANGED_PLANS, "If you didn't ask for this, ignore it or leave the list from that page."],
+    after: [CHANGED_PLANS],
   })
 
 export const offeredEmail = (i: { name: string; event: Night; tier: string; price: number; until: string; link: string }) =>

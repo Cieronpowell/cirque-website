@@ -18,6 +18,7 @@ export const metadata = { title: 'Your place in line', robots: { index: false } 
 type Props = { params: Promise<{ token: string }> }
 
 const TEXT = {
+  unconfirmed: { heading: 'One more step', body: "You're not in line yet. Confirm your place, and we'll email you when a ticket comes up for you." },
   bought: { heading: "You're in!", body: 'You bought your ticket. We emailed it to you, with a link to your order.' },
   missed: { heading: 'That one went to the next person', body: 'Your time to buy it ran out. You can go back to the end of the line for the next one.' },
   left: { heading: "You've left the waitlist", body: "We won't offer you a ticket. Changed your mind? You can go back to the end of the line." },
@@ -63,6 +64,7 @@ export default async function WaitlistPage({ params }: Props) {
                     <p>{TEXT[place.state].body}</p>
                   </>
                 )}
+                {place.state === 'unconfirmed' && <ChangePlace token={token} to="confirm" />}
                 {(place.state === 'missed' || place.state === 'left') && <ChangePlace token={token} to="rejoin" />}
               </div>
             )}

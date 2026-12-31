@@ -60,8 +60,8 @@ async function change(what: string, run: (deps: TicketingDeps) => Promise<Change
   }
 }
 
-export const changePlaceAction = async (token: string, to: 'leave' | 'rejoin') =>
-  change('Changing a waitlist place', (deps) => changePlace(deps, token, to === 'leave' ? 'leave' : 'rejoin'))
+export const changePlaceAction = async (token: string, to: 'leave' | 'join') =>
+  change('Changing a waitlist place', (deps) => changePlace(deps, token, to === 'leave' ? 'leave' : 'join'))
 
 export const putUpTicketAction = async (orderToken: string, ticketId: string) =>
   change('Passing on a ticket', (deps) => putUpTicket(deps, { orderToken, ticketId }))

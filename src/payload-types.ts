@@ -909,7 +909,7 @@ export interface Merch {
   createdAt: string;
 }
 /**
- * People waiting for a ticket to a sold-out night, first come first served. The site emails the next person when someone passes on a ticket. Entries are deleted 30 days after the night.
+ * People waiting for a ticket to a sold-out night, first come first served once their email is confirmed. The site emails the next person when someone passes on a ticket. Entries are deleted 30 days after the night.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "waitlist".
@@ -920,7 +920,7 @@ export interface Waitlist {
   name: string;
   email: string;
   emailKey: string;
-  status: 'waiting' | 'offered' | 'bought' | 'missed' | 'left';
+  status: 'unconfirmed' | 'waiting' | 'offered' | 'bought' | 'missed' | 'left';
   queuedAt: string;
   token: string;
   updatedAt: string;

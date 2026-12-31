@@ -27,9 +27,9 @@ export function JoinWaitlist({ eventId }: { eventId: string }) {
     return (
       <div className="space-y-3 px-7 py-5 md:px-8">
         <h2 ref={heading} tabIndex={-1} className="rough font-display text-3xl text-circus outline-none">
-          You&apos;re on the list
+          Check your email
         </h2>
-        <p>We&apos;ve emailed you a link to your place in line. If a ticket comes up for you, we&apos;ll email you again.</p>
+        <p>We&apos;ve sent you a link. Open it and confirm to get your place in line.</p>
         <p className="text-sm">
           <CheckJunk />
         </p>

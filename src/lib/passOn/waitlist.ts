@@ -21,7 +21,7 @@ import {
   type CheckoutResult,
   type TicketingDeps,
 } from '../ticketing/service'
-import { joinedEmail, offeredEmail, takenBackEmail } from './email'
+import { confirmEmail, joinedEmail, offeredEmail, takenBackEmail } from './email'
 import { sendPassOnEmail } from './mail'
 import { KEEP_WAITLIST_MS, MIN_OFFER_MS, offerEnds, passOnMoney } from './rules'
 import { idOf, payFirstOwner } from './transfer'
@@ -51,8 +51,9 @@ const allowEmail = createRateLimiter({ limit: 3, windowMs: 24 * 60 * 60_000 })
 export type JoinResult = { ok: true } | { ok: false; error: string; field?: 'name' | 'email' }
 
 /**
- * Puts someone on the waitlist and emails them the link to their place. The answer is the same for someone who
- * is already on it, so the form can't be used to find out who is.
+ * Takes someone's details for the waitlist and emails them a link. They get their place in line when they press
+ * the button behind it, so nobody can fill the line with addresses that aren't theirs. The answer is the same for
+ * someone who is already on it, so the form can't be used to find out who is.
  */
 export async function joinWaitlist(deps: TicketingDeps, input: { eventId: unknown; name: unknown; email: unknown }): Promise<JoinResult> {
   const { payload } = deps
@@ -82,27 +83,29 @@ export async function joinWaitlist(deps: TicketingDeps, input: { eventId: unknow
   if (!entry) {
     entry = await payload.create({
       collection: 'waitlist',
-      data: { event: event.id, name, email, emailKey, status: 'waiting', queuedAt: now.toISOString(), token: newAccessToken() },
+      data: { event: event.id, name, email, emailKey, status: 'unconfirmed', queuedAt: now.toISOString(), token: newAccessToken() },
       overrideAccess: true,
     })
-  } else {
-    await rejoin(payload, entry, now)
+  } else if (await compareAndSetStatus(payload, 'waitlist', entry.id, ['left', 'missed', 'bought'], { status: 'unconfirmed' })) {
+    // Anyone can type an email into the form, so going back in line needs the link too.
+    entry = { ...entry, status: 'unconfirmed' }
   }
   if (allowEmail(`${event.id}:${emailKey}`)) {
-    await sendPassOnEmail(
+    const mail = { name: entry.name, event, link: waitlistUrl(deps.siteUrl, entry.token) }
+    const sent = await sendPassOnEmail(
       payload,
       entry.email,
-      joinedEmail({ name: entry.name, event, link: waitlistUrl(deps.siteUrl, entry.token) }),
-      'They are on the waitlist, but have not had the link to their place in line. They will still be emailed if a ticket comes up.',
+      entry.status === 'unconfirmed' ? confirmEmail(mail) : joinedEmail(mail),
+      "They haven't had the link to their place in line. They can fill in the form again.",
     )
+    if (!sent) return { ok: false, error: "We couldn't send you an email just now. Please try again in a few minutes." }
   }
-  await runWaitlist(deps, event.id)
   return { ok: true }
 }
 
-/** Puts someone who left, missed their turn or already bought a ticket at the back of the line. */
-const rejoin = (payload: Payload, entry: Waitlist, now: Date) =>
-  compareAndSetStatus(payload, 'waitlist', entry.id, ['left', 'missed', 'bought'], { status: 'waiting', queuedAt: now.toISOString() })
+/** Puts someone at the back of the line: they confirmed their email, or left, missed their turn or bought a ticket before. */
+const queue = (payload: Payload, entry: Waitlist, now: Date) =>
+  compareAndSetStatus(payload, 'waitlist', entry.id, ['unconfirmed', 'left', 'missed', 'bought'], { status: 'waiting', queuedAt: now.toISOString() })
 
 export async function findPlace(payload: Payload, token: unknown): Promise<Waitlist | null> {
   if (typeof token !== 'string' || !/^[A-Z2-9]{32}$/.test(token)) return null
@@ -132,7 +135,7 @@ async function offerFor(payload: Payload, entryId: number, now: Date): Promise<T
 export type Place =
   | { state: 'waiting'; ahead: number }
   | { state: 'offered'; tier: string; until: string; total: number; bookingFee: number; gst: number; price: number }
-  | { state: 'bought' | 'missed' | 'left' | 'closed' }
+  | { state: 'unconfirmed' | 'bought' | 'missed' | 'left' | 'closed' }
 
 /** What someone sees when they open the link to their place in line. */
 export async function placeInLine(deps: TicketingDeps, entry: Waitlist): Promise<Place> {
@@ -147,6 +150,7 @@ export async function placeInLine(deps: TicketingDeps, entry: Waitlist): Promise
   }
   if (entry.status === 'left') return { state: 'left' }
   if (!startsLaterThan(entry.event as Event, now, MIN_OFFER_MS)) return { state: 'closed' }
+  if (entry.status === 'unconfirmed') return { state: 'unconfirmed' }
   // An offer that has run out but hasn't been tidied up yet has still been missed.
   if (entry.status !== 'waiting') return { state: 'missed' }
   const { totalDocs: ahead } = await payload.count({
@@ -166,21 +170,21 @@ async function priceOf(payload: Payload, offer: TicketOffer) {
 
 export type ChangeResult = { ok: true } | { ok: false; error: string }
 
-/** Leaves the waitlist (which passes any saved ticket to the next person), or goes back to the end of it. */
-export async function changePlace(deps: TicketingDeps, token: unknown, change: 'leave' | 'rejoin'): Promise<ChangeResult> {
+/** Leaves the waitlist (which passes any saved ticket to the next person), or joins the end of it. */
+export async function changePlace(deps: TicketingDeps, token: unknown, change: 'leave' | 'join'): Promise<ChangeResult> {
   const { payload } = deps
   const now = nowOf(deps)
   const entry = await findPlace(payload, token)
   if (!entry) return { ok: false, error: "This link doesn't work any more." }
-  if (change === 'rejoin') {
+  if (change === 'join') {
     if (!(await waitlistOn(payload))) return { ok: false, error: OFF }
     await reopenLapsed(deps, now, idOf(entry.event)!)
-    await rejoin(payload, entry, now)
+    await queue(payload, entry, now)
   } else {
     const offer = await offerFor(payload, entry.id, now)
     if (offer && (await livePayment(payload, offer, now))) return { ok: false, error: "You're part way through paying. Finish, or wait a few minutes and try again." }
     if (offer) await reopen(payload, offer)
-    await compareAndSetStatus(payload, 'waitlist', entry.id, ['waiting', 'offered', 'missed'], { status: 'left' })
+    await compareAndSetStatus(payload, 'waitlist', entry.id, ['unconfirmed', 'waiting', 'offered', 'missed'], { status: 'left' })
   }
   await runWaitlist(deps, idOf(entry.event)!)
   return { ok: true }

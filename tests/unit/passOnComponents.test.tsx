@@ -73,7 +73,7 @@ describe('JoinWaitlist', () => {
     actions.joinWaitlistAction.mockResolvedValue({ status: 'joined' })
     render(<JoinWaitlist eventId="4" />)
     fill()
-    const done = await screen.findByRole('heading', { name: "You're on the list" })
+    const done = await screen.findByRole('heading', { name: 'Check your email' })
     expect(document.activeElement).toBe(done)
     const sent = actions.joinWaitlistAction.mock.calls[0][1] as FormData
     expect(Object.fromEntries(sent)).toMatchObject({ eventId: '4', name: 'Ada', email: 'ada@example.com' })
@@ -123,13 +123,14 @@ describe('OfferedTicket', () => {
 
 describe('ChangePlace', () => {
   it.each([
-    ['leave', 'Leave the waitlist'],
-    ['rejoin', 'Get back in line'],
-  ] as const)('can %s', async (to, name) => {
+    ['leave', 'Leave the waitlist', 'leave'],
+    ['confirm', 'Confirm my place', 'join'],
+    ['rejoin', 'Get back in line', 'join'],
+  ] as const)('can %s', async (to, name, sent) => {
     render(<ChangePlace token="PLACE" to={to} />)
     fireEvent.click(screen.getByRole('button', { name }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
-    expect(actions.changePlaceAction).toHaveBeenCalledWith('PLACE', to)
+    expect(actions.changePlaceAction).toHaveBeenCalledWith('PLACE', sent)
   })
 })
 

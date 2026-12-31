@@ -9,7 +9,8 @@ The no-refunds policy stands: if nobody buys the ticket, nothing is refunded and
 ## What people see
 
 - **Sold-out event page:** a "Join the waitlist" form, one ticket per email address. They get an email with a
-  private link to their place in line, where they can also leave.
+  private link, and are in line once they press **Confirm my place** there, so nobody can add someone else. The same link
+  shows their place later, and lets them leave.
 - **Order page:** once the night is sold out, each ticket has "Can't make it? Pass it on". It shows exactly how
   much goes back to their card before they agree, and they can take the ticket back until someone is paying for it.
 - **Next in line:** an email saying a ticket came up, with a time limit. They pay on the same page as their place
@@ -32,7 +33,7 @@ Changing the setting doesn't change tickets already put up.
 
 | Task | Where |
 | --- | --- |
-| See who is waiting | **Tickets & sales → Waitlist**. Entries are deleted 30 days after the night. |
+| See who is waiting | **Tickets & sales → Waitlist**. **Email not confirmed** means they haven't pressed the button yet, so they aren't offered tickets. Entries are deleted 30 days after the night. |
 | See passed-on tickets | **Tickets & sales → Passed-on tickets**. **Money back** says Sent, Failed, or blank while it's still on its way. |
 | Money didn't go back | If Square can't be reached, the site tries again every hour. If Square says no, it's marked **Failed** and won't be tried again: refund that amount from the payment in the Square dashboard. With [problem alerts](alerts.md) on you get an email either way. |
 | How long people get to buy | **Ticketing settings → Hours to buy an offered ticket**, 12 to start with. It gets shorter close to the night, and nobody new is asked in the last hour. |

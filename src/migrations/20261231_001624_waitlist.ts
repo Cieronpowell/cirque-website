@@ -7,7 +7,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	\`name\` text NOT NULL,
   	\`email\` text NOT NULL,
   	\`email_key\` text NOT NULL,
-  	\`status\` text DEFAULT 'waiting' NOT NULL,
+  	\`status\` text DEFAULT 'unconfirmed' NOT NULL,
   	\`queued_at\` text NOT NULL,
   	\`token\` text NOT NULL,
   	\`updated_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,

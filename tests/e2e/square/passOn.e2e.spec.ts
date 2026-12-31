@@ -22,7 +22,12 @@ async function join(page: Page, name: string, email: string) {
   await form.getByLabel('Name').fill(name)
   await form.getByLabel('Email').fill(email)
   await form.getByRole('button', { name: 'Join the waitlist' }).click()
-  await expect(page.getByRole('heading', { name: "You're on the list" })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeFocused()
+  // They're in line once they've confirmed from their inbox.
+  await page.goto(await linkIn(email, /Confirm your place on the waitlist/))
+  await expectAccessible(page, 'confirming a place in line')
+  await page.getByRole('button', { name: 'Confirm my place' }).click()
+  await expect(page.getByTestId('place')).toHaveAttribute('data-state', 'waiting')
 }
 
 /** The path of the waitlist link in the newest email to someone, waiting for one with this subject. */
@@ -60,10 +65,10 @@ test.describe('A sold-out night', () => {
     await expectAccessible(buyer, 'sold-out event page')
     await join(buyer, 'Nina Next', email)
     await join(await newFan(browser), 'Lou Later', laterEmail)
-    const place = await linkIn(email, /You're on the waitlist/)
+    const place = await linkIn(email, /Confirm your place/)
     await buyer.goto(place)
     await expect(buyer.getByRole('heading', { name: "You're next in line" })).toBeVisible()
-    await buyer.goto(await linkIn(laterEmail, /You're on the waitlist/))
+    await buyer.goto(await linkIn(laterEmail, /Confirm your place/))
     await expect(buyer.getByRole('heading', { name: '1 ahead of you' })).toBeVisible()
 
     // The seller sees what comes back before agreeing. The card fee is $1.05 a ticket, and $1 of it was the booking fee.

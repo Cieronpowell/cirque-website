@@ -7,6 +7,8 @@ import { adminOnly } from '../../lib/ticketing/access'
 const listAdmins = whenFeatureOn('waitlist', adminOnly)
 
 export const WAITLIST_STATUSES = [
+  // They still have to press the button behind the link we emailed. Never offered a ticket.
+  { label: 'Email not confirmed', value: 'unconfirmed' },
   { label: 'Waiting', value: 'waiting' },
   { label: 'Offered a ticket', value: 'offered' },
   { label: 'Bought a ticket', value: 'bought' },
@@ -24,7 +26,7 @@ export const Waitlist: CollectionConfig = {
     defaultColumns: ['name', 'email', 'event', 'status', 'queuedAt'],
     listSearchableFields: ['name', 'email'],
     description:
-      'People waiting for a ticket to a sold-out night, first come first served. The site emails the next person when someone passes on a ticket. Entries are deleted 30 days after the night.',
+      'People waiting for a ticket to a sold-out night, first come first served once their email is confirmed. The site emails the next person when someone passes on a ticket. Entries are deleted 30 days after the night.',
   },
   // Names and emails are private. Fans only see their own place, through the link in their email.
   access: { read: listAdmins, create: () => false, update: () => false, delete: listAdmins },
@@ -36,7 +38,7 @@ export const Waitlist: CollectionConfig = {
     { name: 'email', type: 'email', required: true },
     // The same inbox under another spelling is the same person (src/lib/ticketing/buyer.ts).
     { name: 'emailKey', type: 'text', required: true, index: true, admin: { hidden: true } },
-    { name: 'status', type: 'select', required: true, defaultValue: 'waiting', index: true, options: [...WAITLIST_STATUSES] },
+    { name: 'status', type: 'select', required: true, defaultValue: 'unconfirmed', index: true, options: [...WAITLIST_STATUSES] },
     {
       name: 'queuedAt',
       label: 'In the queue since',

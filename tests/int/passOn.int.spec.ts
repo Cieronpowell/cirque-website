@@ -90,7 +90,9 @@ async function buy(quantity = 1, d = deps()): Promise<Order> {
 async function join(name = 'Wendy Waiting', d = deps()) {
   const email = newEmail()
   expect(await joinWaitlist(d, { eventId: event.id, name, email })).toEqual({ ok: true })
-  return { email, token: tokenIn(emailsTo(email)[0].text) }
+  const token = tokenIn(emailsTo(email)[0].text)
+  expect(await changePlace(d, token, 'join')).toEqual({ ok: true })
+  return { email, token }
 }
 const place = async (token: string, d = deps()) => placeInLine(d, (await findPlace(payload, token))!)
 const putUp = async (order: Order, d = deps()) => {
@@ -152,7 +154,7 @@ describe('waitlist and ticket pass-on', () => {
     expect(await place(token)).toEqual({ state: 'waiting', ahead: 0 })
 
     const ticket = await putUp(seller)
-    expect(emailsTo(email).map((m) => m.subject)).toEqual([`You're on the waitlist: ${event.title}`, `A ticket for ${event.title} is yours to buy`])
+    expect(emailsTo(email).map((m) => m.subject)).toEqual([`Confirm your place on the waitlist: ${event.title}`, `A ticket for ${event.title} is yours to buy`])
     expect(await place(token)).toMatchObject({ state: 'offered', tier: 'Tier 1', price: 3000, total: 3000 })
     // Nothing has changed for the first owner yet.
     expect(await orderTickets(payload, seller.id)).toHaveLength(2)
@@ -271,7 +273,7 @@ describe('waitlist and ticket pass-on', () => {
     expect(await place(third.token, next)).toMatchObject({ state: 'offered' })
 
     // The first one goes back to the end.
-    expect(await changePlace(next, first.token, 'rejoin')).toEqual({ ok: true })
+    expect(await changePlace(next, first.token, 'join')).toEqual({ ok: true })
     expect(await place(first.token, next)).toEqual({ state: 'waiting', ahead: 0 })
   })
 
@@ -482,7 +484,7 @@ describe('waitlist and ticket pass-on', () => {
       const { docs } = await payload.find({ collection: 'waitlist', where: { event: { equals: event.id } } })
       expect(docs).toHaveLength(1)
       // The link is only ever sent to the address that joined, a few times at most.
-      expect(emails().filter((m) => m.subject.startsWith("You're on the waitlist")).map((m) => m.to)).toEqual([email, email, email])
+      expect(emails().filter((m) => m.subject.startsWith('Confirm your place')).map((m) => m.to)).toEqual([email, email, email])
     })
 
     it('says no when there are tickets left, the details are wrong, or the night is about to start', async () => {
@@ -497,10 +499,37 @@ describe('waitlist and ticket pass-on', () => {
       expect(await go()).toMatchObject({ ok: false })
     })
 
-    it('carries on when the email fails', async () => {
+    it('never offers a ticket to an address that was typed in but not confirmed', async () => {
+      const seller = await buy(2)
+      const typed = newEmail()
+      const go = () => joinWaitlist(deps(), { eventId: event.id, name: 'Ada', email: typed })
+      expect(await go()).toEqual({ ok: true })
+      const token = tokenIn(emailsTo(typed)[0].text)
+      expect(await place(token)).toEqual({ state: 'unconfirmed' })
+      const real = await join('Real')
+      // The unconfirmed one was first, but isn't in line.
+      expect(await place(real.token)).toEqual({ state: 'waiting', ahead: 0 })
+      await putUp(seller)
+      expect(await place(real.token)).toMatchObject({ state: 'offered' })
+      expect(emailsTo(typed)).toHaveLength(1)
+
+      expect(await changePlace(deps(), token, 'join')).toEqual({ ok: true })
+      expect(await place(token)).toEqual({ state: 'waiting', ahead: 0 })
+      // Already in line: the form doesn't cost them their place.
+      await go()
+      expect(await place(token)).toEqual({ state: 'waiting', ahead: 0 })
+      expect(emailsTo(typed).at(-1)!.subject).toBe(`You're on the waitlist: ${event.title}`)
+
+      // Someone who left can't be put back by a stranger who knows their email.
+      await changePlace(deps(), token, 'leave')
+      await go()
+      expect(await place(token)).toEqual({ state: 'unconfirmed' })
+    })
+
+    it('says so when the email fails, because they need the link', async () => {
       await buy(2)
       vi.mocked(payload.sendEmail).mockRejectedValueOnce(new Error('down'))
-      expect(await joinWaitlist(deps(), { eventId: event.id, name: 'Ada', email: newEmail() })).toEqual({ ok: true })
+      expect(await joinWaitlist(deps(), { eventId: event.id, name: 'Ada', email: newEmail() })).toMatchObject({ ok: false, error: expect.stringContaining('try again') })
     })
   })
 
