@@ -25,6 +25,7 @@ import * as migration_20261231_001325_crews from './20261231_001325_crews';
 import * as migration_20261231_001330_guest_shots from './20261231_001330_guest_shots';
 import * as migration_20261231_004945_day_before_email from './20261231_004945_day_before_email';
 import * as migration_20261231_010844_stamp_card from './20261231_010844_stamp_card';
+import * as migration_20261231_012716_waitlist from './20261231_012716_waitlist';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261231_010844_stamp_card.up,
     down: migration_20261231_010844_stamp_card.down,
-    name: '20261231_010844_stamp_card'
+    name: '20261231_010844_stamp_card',
+  },
+  {
+    up: migration_20261231_012716_waitlist.up,
+    down: migration_20261231_012716_waitlist.down,
+    name: '20261231_012716_waitlist'
   },
 ];

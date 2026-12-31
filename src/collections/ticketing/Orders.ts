@@ -163,6 +163,9 @@ export const Orders: CollectionConfig = {
       admin: { hidden: true },
       access: { read: () => false, update: () => false },
     },
+    // The offer (ticket-offers id) this order buys, when it's for a passed-on ticket. A plain number: offers
+    // already link to orders, and tables linked both ways can't be restored from a backup.
+    { name: 'passOnOffer', type: 'number', index: true, admin: { hidden: true } },
     { name: 'expiresAt', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'paidAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'refundedAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },

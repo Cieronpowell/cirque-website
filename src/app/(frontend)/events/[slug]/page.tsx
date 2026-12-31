@@ -9,6 +9,7 @@ import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
 import { TonightPanel } from '@/components/plan/TonightPanel'
 import { RichText } from '@/components/RichText'
+import { JoinWaitlist } from '@/components/passOn/JoinWaitlist'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
 import { designForVisitor } from '@/designs'
@@ -17,6 +18,7 @@ import { SHOTS_PER_ROLL } from '@/lib/camera/rules'
 import { sharedShots } from '@/lib/camera/service'
 import { findCrew } from '@/lib/crews/service'
 import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
+import { canJoinWaitlist } from '@/lib/passOn/waitlist'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
@@ -74,6 +76,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const venue = venueOf(event.venue)
   const where = locationOf(event)
   const { weekday, month, day } = eventDateParts(event.date)
+  const waitlist = tier === 'sold-out' && (await canJoinWaitlist(payload, event))
   const showBar = !over && (tier !== null || !!ticketUrl)
 
   return (
@@ -167,6 +170,11 @@ export default async function EventPage({ params, searchParams }: Props) {
                 )}
               </div>
             )}
+            {waitlist && (
+              <div id="waitlist" className="stub scroll-mt-24 bg-cream text-stub-ink">
+                <JoinWaitlist eventId={String(event.id)} />
+              </div>
+            )}
             {venue && <VenueDetails venue={venue} />}
             <Link href="/events" className="tracked block text-center text-xs text-dust underline">
               All events
@@ -182,7 +190,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           </div>
         </div>
       </article>
-      {showBar && <EventBuyBar tier={tier} ticketUrl={ticketUrl} />}
+      {showBar && <EventBuyBar tier={tier} ticketUrl={ticketUrl} waitlist={waitlist} />}
       {gallery && (
         <section id="gallery" aria-labelledby="gallery-heading" className="relative z-10 scroll-mt-24 border-t-2 border-oxblood bg-night px-4 py-16 md:px-6">
           <div className="mx-auto max-w-6xl">

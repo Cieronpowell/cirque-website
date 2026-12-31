@@ -17,6 +17,7 @@ This page explains what the Cirque Whistler knows about you, why, and what you c
 ## What we collect
 
 - When you buy tickets: your name, your email address, what you bought and what you paid.
+- When you join a waitlist for a sold-out event: your name and email address. We delete them 30 days after the event.
 - When your ticket is scanned at the door: which event you came to, and when. We use it to make your stamp card, which opens from the link in your ticket email, and to work out rewards for coming often.
 - When you start or join a crew: the crew's name, and the name you choose to show in it. Anyone with the crew's link sees both.
 - When you use the night camera: the photos you take, and which ticket they were taken on. Only our team sees them, and you once they develop, unless we pick one for the site. We delete the others 30 days after they develop.
@@ -33,6 +34,7 @@ We don't collect your card number. You type it into a form run by Square, our pa
 ## Why we use it
 
 - To send your tickets or order, remind you the day before, let you in at the door, and help if something goes wrong.
+- To offer you a ticket when one comes up, if you joined a waitlist.
 - To send refunds and keep the financial records the law asks for.
 - To email you about events, only if you joined the mailing list. Use the unsubscribe link in our newsletters, or ask us, and we will take you off it.
 - To stop people misusing the checkout. We store a scrambled version of your internet address with each order, so one person can't hold all the tickets.
@@ -47,7 +49,7 @@ These companies handle some of it for us:
 
 - Square takes card payments. It gets your card details, your email address and what you bought. Read [Square's privacy notice](https://squareup.com/ca/en/legal/general/privacy-no-account).
 - Cloudflare runs this website and stores its data.
-- Resend sends our ticket and order emails.
+- Resend sends our ticket, order and waitlist emails.
 
 They may store or handle your details outside Canada, including in the United States, where the laws there apply. We may also share details if the law requires it.
 
@@ -88,6 +90,7 @@ Prices are in Canadian dollars. You see the full price, with any booking fee and
 
 - Your tickets are QR codes, sent by email. Each code lets one person in, once.
 - You can give a ticket to a friend. Whoever scans the code first gets in, so only share it with the person using it.
+- When an event has sold out, you may be able to pass your ticket on from your order page. The next person on the waitlist can buy it for its face value. Once they have paid, your code stops working and we send you back what you paid for the ticket. Any booking fee isn't returned, and we may take off the card fee: you see the exact amount first. If nobody buys it, it stays yours and isn't refunded.
 - Some tickets have a limit per person. We can cancel and refund orders that get around a limit, or that were made by automated software.
 - Check your email address before you pay. If your tickets don't arrive, look in your junk folder, then email us.
 

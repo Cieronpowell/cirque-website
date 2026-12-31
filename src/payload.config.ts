@@ -25,6 +25,7 @@ import { merchEndpoints } from './lib/merch/endpoints'
 import { planEndpoints } from './lib/plan/endpoints'
 import { tonightEndpoints } from './lib/plan/tonightStore'
 import { galleryEndpoints } from './lib/galleryEndpoints'
+import { passOnEndpoints } from './lib/passOn/endpoints'
 import { newsletterEndpoints } from './lib/newsletter/endpoints'
 import { backupEndpoints } from './lib/backups/endpoint'
 import type { BackupStores } from './lib/backups/stores'
@@ -110,7 +111,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, HomepageDesign, GettingHome, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...dayBeforeEndpoints, ...merchEndpoints, ...galleryEndpoints, ...cameraEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints, ...tonightEndpoints],
+  endpoints: [...ticketingEndpoints, ...dayBeforeEndpoints, ...merchEndpoints, ...passOnEndpoints, ...galleryEndpoints, ...cameraEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints, ...tonightEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
   email: standIn

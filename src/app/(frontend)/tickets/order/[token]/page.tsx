@@ -7,6 +7,7 @@ import { AddToCalendar } from '@/components/AddToCalendar'
 import { CrewPanel } from '@/components/crews/CrewPanel'
 import { CheckJunk } from '@/components/CheckJunk'
 import { PageHero } from '@/components/PageHero'
+import { PassOnTicket } from '@/components/passOn/PassOnTicket'
 import { AddToWallet } from '@/components/tickets/AddToWallet'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
@@ -17,6 +18,7 @@ import { getClient } from '@/lib/data'
 import { hasEnded } from '@/lib/eventQueries'
 import { eventDateParts, formatEventDateTime } from '@/lib/format'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { passedOnTickets, passOnByTicket } from '@/lib/passOn/waitlist'
 import { siteUrl } from '@/lib/ticketing/env'
 import { ticketingDeps } from '@/lib/ticketing/deps'
 import { locationOf, placeOf } from '@/lib/venues'
@@ -60,6 +62,9 @@ export default async function OrderPage({ params }: Props) {
     canUseAppleWallet((await headers()).get('user-agent')) &&
     walletFromEnv() !== null &&
     (await isFeatureOn(payload, 'appleWallet'))
+  const passOn = paid ? await passOnByTicket(payload, order, tickets) : {}
+  const passedOn = paid || order.status === 'refunded' ? await passedOnTickets(payload, order.id) : []
+  const allPassedOn = passedOn.length > 0 && tickets.length === 0
   const stampCard = paid && (await isFeatureOn(payload, 'handStamps'))
   const calendar = paid && event._status === 'published' && !hasEnded(event) && (await isFeatureOn(payload, 'addToCalendar'))
   const showCrew = paid && tickets.length > 0 && !hasEnded(event) && (await isFeatureOn(payload, 'crews'))
@@ -70,7 +75,7 @@ export default async function OrderPage({ params }: Props) {
 
   return (
     <>
-      <PageHero title={paid ? "You're in!" : 'Your order'} intro={`${event.title} · ${formatEventDateTime(event.date)}`} />
+      <PageHero title={paid && !allPassedOn ? "You're in!" : 'Your order'} intro={`${event.title} · ${formatEventDateTime(event.date)}`} />
       <section className="relative z-10 bg-ink px-4 pb-20 pt-10 text-cream/90 md:px-6">
         <div className="mx-auto max-w-xl space-y-6">
           <p className="tracked text-xs text-dust">
@@ -101,7 +106,17 @@ export default async function OrderPage({ params }: Props) {
               </Link>
             </div>
           )}
-          {order.status === 'refunded' && (
+          {passedOn.length > 0 && (
+            <div className="border-l-4 border-circus bg-cream p-5 text-stub-ink" data-testid="passed-on">
+              <p className="font-bold">{passedOn.length === 1 ? 'You passed on a ticket.' : `You passed on ${passedOn.length} tickets.`}</p>
+              <p className="text-sm text-stub-ink/75">
+                {passedOn.every((p) => p.sent)
+                  ? `${formatCents(passedOn.reduce((n, p) => n + p.payback, 0))} went back to your card. It can take a few days to show.`
+                  : `${formatCents(passedOn.reduce((n, p) => n + p.payback, 0))} is going back to your card.`}
+              </p>
+            </div>
+          )}
+          {order.status === 'refunded' && !allPassedOn && (
             <p className="border-l-4 border-circus bg-cream p-5 font-bold text-stub-ink">
               This order was refunded. Its tickets no longer work.
             </p>
@@ -109,11 +124,13 @@ export default async function OrderPage({ params }: Props) {
 
           {paid && (
             <>
-              <p>
-                Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.{' '}
-                <CheckJunk />
-              </p>
-              {calendar && <AddToCalendar event={event} />}
+              {!allPassedOn && (
+                <p>
+                  Show a code at the door. Each one lets one person in, once. We&apos;ve emailed them to {order.buyerEmail} too.{' '}
+                  <CheckJunk />
+                </p>
+              )}
+              {calendar && tickets.length > 0 && <AddToCalendar event={event} />}
               <ol className="grid gap-6 sm:grid-cols-2">
                 {tickets.map((t, i) => (
                   <li key={t.id} className="stub bg-cream px-6 pb-5 pt-4 text-center text-stub-ink shadow-xl" data-testid="ticket">
@@ -134,6 +151,7 @@ export default async function OrderPage({ params }: Props) {
                         <span className="sr-only"> for ticket {i + 1}</span>
                       </Link>
                     )}
+                    {passOn[t.id] && <PassOnTicket orderToken={token} ticketId={String(t.id)} label={`ticket ${i + 1}`} {...passOn[t.id]} />}
                     {t.status === 'checked-in' && <p className="stamp mt-2 -rotate-3 text-circus">Checked in</p>}
                   </li>
                 ))}

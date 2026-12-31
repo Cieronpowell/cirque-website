@@ -13,6 +13,8 @@ export type OrderRow = {
   processingFee?: number | null
   refundedAmount?: number | null
   ticketCount: number
+  /** Tickets of this order that were passed on. Whoever bought them has an order that counts them. */
+  passedOn?: { tickets: number; gst: number }
   /** False when only the refund falls in the report period. */
   countSale?: boolean
   /** False when only the sale falls in the report period. */
@@ -95,7 +97,7 @@ export function summarize(
     const r = row(keyOf(o.event))
     if (o.countSale !== false) {
       r.orders += 1
-      if (o.status !== 'refunded') r.ticketsSold += o.ticketCount
+      if (o.status !== 'refunded') r.ticketsSold += o.ticketCount - (o.passedOn?.tickets ?? 0)
       r.ticketSales += toCents(o.total)
       r.discounts += toCents(o.discount)
       r.bookingFees += toCents(o.bookingFee)
@@ -106,6 +108,7 @@ export function summarize(
       r.refunds += toCents(o.refundedAmount)
       // A full refund hands the GST back too.
       if (o.status === 'refunded') r.gstCollected -= toCents(o.gst)
+      else r.gstCollected -= toCents(o.passedOn?.gst)
     }
   }
   const merchSold = merch.filter((o) => o.status === 'paid' || o.status === 'refunded')
@@ -245,6 +248,20 @@ export async function accountingReport(payload: Payload, range: { from?: string 
     overrideAccess: true,
     select: { status: true, total: true, gst: true, processingFee: true, refundedAmount: true, paidAt: true, refundedAt: true },
   })
+  const offers = await payload.find({
+    collection: 'ticket-offers',
+    where: { and: [{ status: { equals: 'sold' } }, { movedAt: { exists: true } }] },
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    select: { sellerOrder: true, paybackGst: true },
+  })
+  const passedOn = new Map<number, { tickets: number; gst: number }>()
+  for (const o of offers.docs) {
+    const id = Number(o.sellerOrder)
+    const sum = passedOn.get(id) ?? { tickets: 0, gst: 0 }
+    passedOn.set(id, { tickets: sum.tickets + 1, gst: sum.gst + (o.paybackGst ?? 0) })
+  }
   const entries = await payload.find({
     collection: 'ledger-entries',
     where: { and: between('date') },
@@ -271,6 +288,7 @@ export async function accountingReport(payload: Payload, range: { from?: string 
   const orderRows: OrderRow[] = orders.docs.map((o) => ({
     ...o,
     event: o.event as OrderRow['event'],
+    passedOn: passedOn.get(o.id),
     ticketCount: (o.items ?? []).reduce((n, i) => n + (i.quantity ?? 0), 0),
     ...counts(o),
   }))

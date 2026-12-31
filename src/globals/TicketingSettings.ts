@@ -63,6 +63,43 @@ export const TicketingSettings: GlobalConfig = {
       ],
     },
     {
+      name: 'passOn',
+      type: 'group',
+      label: 'Waitlist and ticket pass-on',
+      admin: { description: 'Used while the Waitlist and ticket pass-on feature is on.' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'cardFee',
+              label: 'Who covers the card fee',
+              type: 'select',
+              required: true,
+              defaultValue: 'owner',
+              options: [
+                { label: 'The person passing it on', value: 'owner' },
+                { label: 'The Cirque', value: 'cirque' },
+              ],
+              admin: {
+                width: '50%',
+                description: "Square keeps its fee when money goes back to a card. Changing this doesn't change tickets already put up.",
+              },
+            },
+            {
+              name: 'offerHours',
+              label: 'Hours to buy an offered ticket',
+              type: 'number',
+              min: 1,
+              max: 72,
+              defaultValue: 12,
+              admin: { width: '50%', step: 1, description: 'Then it goes to the next person. Shorter close to the night.' },
+            },
+          ],
+        },
+      ],
+    },
+    {
       name: 'crewReward',
       type: 'group',
       label: 'Crew reward',
