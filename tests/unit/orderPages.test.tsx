@@ -20,6 +20,8 @@ vi.mock('next/navigation', () => ({ notFound: vi.fn(), useRouter: () => ({ refre
 vi.mock('@/components/PageHero', () => ({ PageHero: () => null }))
 vi.mock('@/lib/data', () => ({ getClient: async () => ({}) }))
 vi.mock('@/lib/featureFlags', () => ({ isFeatureOn: async () => false }))
+vi.mock('@/lib/crews/actions', () => ({ crewAction: vi.fn() }))
+vi.mock('@/lib/crews/service', () => ({ crewOfOrder: vi.fn() }))
 vi.mock('@/lib/ticketing/deps', () => ({ ticketingDeps: () => ({}) }))
 vi.mock('@/lib/ticketing/service', () => ({
   findOrderByToken: async () => saved(),

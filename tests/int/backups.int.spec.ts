@@ -12,6 +12,7 @@ import { backUpDatabase, backUpDatabaseNow } from '@/lib/backups/database'
 import { dumpDatabase } from '@/lib/backups/dump'
 import { backupsOverview } from '@/lib/backups/overview'
 import { checkBackups } from '@/lib/backups/health'
+import { SHOTS_FOLDER } from '@/lib/camera/folder'
 import { PHOTOS_CHECKED_KEY, backUpPhotos } from '@/lib/backups/photos'
 import { backupStores, type BackupStores } from '@/lib/backups/stores'
 import { raiseAlert } from '@/lib/alerts'
@@ -225,6 +226,17 @@ describe('backups', () => {
     expect((await backUpPhotos(stores)).putBack).toBe(0)
     expect(await stores.photos.head(name)).toBeNull()
     expect(await stores.backups.head(`photos/${name}`)).not.toBeNull()
+  })
+
+  it('leaves guest photos out, because copies are kept for years', async () => {
+    const key = `${SHOTS_FOLDER}/${tag}.jpg`
+    await stores.photos.put(key, 'private')
+    try {
+      await backUpPhotos(stores)
+      expect(await stores.backups.head(`photos/${key}`)).toBeNull()
+    } finally {
+      await stores.photos.delete(key)
+    }
   })
 
   it('carries on next time when there are too many photos for one go', async () => {

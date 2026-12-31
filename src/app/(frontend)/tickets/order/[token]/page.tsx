@@ -4,17 +4,22 @@ import Link from '@/components/SiteLink'
 import { notFound } from 'next/navigation'
 
 import { AddToCalendar } from '@/components/AddToCalendar'
+import { CrewPanel } from '@/components/crews/CrewPanel'
 import { CheckJunk } from '@/components/CheckJunk'
 import { PageHero } from '@/components/PageHero'
 import { AddToWallet } from '@/components/tickets/AddToWallet'
 import { AutoRefresh } from '@/components/tickets/AutoRefresh'
 import type { Event, TicketTier } from '@/payload-types'
+import { cameraPhase, SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { cleanName, MAX_MEMBER_NAME } from '@/lib/crews/names'
+import { crewOfOrder } from '@/lib/crews/service'
 import { getClient } from '@/lib/data'
 import { hasEnded } from '@/lib/eventQueries'
-import { formatEventDateTime } from '@/lib/format'
+import { eventDateParts, formatEventDateTime } from '@/lib/format'
 import { isFeatureOn } from '@/lib/featureFlags'
+import { siteUrl } from '@/lib/ticketing/env'
 import { ticketingDeps } from '@/lib/ticketing/deps'
-import { locationOf } from '@/lib/venues'
+import { locationOf, placeOf } from '@/lib/venues'
 import { canUseAppleWallet } from '@/lib/wallet/device'
 import { walletFromEnv } from '@/lib/wallet/signer'
 import { formatCents, toCents } from '@/lib/ticketing/money'
@@ -56,6 +61,10 @@ export default async function OrderPage({ params }: Props) {
     walletFromEnv() !== null &&
     (await isFeatureOn(payload, 'appleWallet'))
   const calendar = paid && event._status === 'published' && !hasEnded(event) && (await isFeatureOn(payload, 'addToCalendar'))
+  const showCrew = paid && tickets.length > 0 && !hasEnded(event) && (await isFeatureOn(payload, 'crews'))
+  const crew = showCrew ? await crewOfOrder(payload, order) : null
+  const camera = paid && (await isFeatureOn(payload, 'nightCamera')) ? cameraPhase(event) : null
+  const { weekday, day, month } = eventDateParts(event.date)
   const expired = order.status === 'pending' && gaveUp(order.expiresAt)
 
   return (
@@ -118,10 +127,40 @@ export default async function OrderPage({ params }: Props) {
                     />
                     <p className="font-mono text-sm">{t.code}</p>
                     {wallet && t.status === 'valid' && <AddToWallet code={t.code} label={`ticket ${i + 1}`} />}
+                    {(camera === 'open' || camera === 'ready') && (
+                      <Link href={`/tickets/camera/${t.code}`} className="tracked mt-3 block bg-circus px-3 py-3 text-xs font-bold text-cream hover:bg-flare">
+                        {camera === 'open' ? 'Open the camera' : 'See the photos'}
+                        <span className="sr-only"> for ticket {i + 1}</span>
+                      </Link>
+                    )}
                     {t.status === 'checked-in' && <p className="stamp mt-2 -rotate-3 text-circus">Checked in</p>}
                   </li>
                 ))}
               </ol>
+              {(camera === 'early' || camera === 'developing') && (
+                <p data-testid="camera-note" className="border-l-4 border-circus bg-cream p-5 text-stub-ink">
+                  {camera === 'early' ? (
+                    <>
+                      <strong>{tickets.length === 1 ? 'Your ticket comes' : 'Each ticket comes'} with a disposable camera.</strong>{' '}
+                      {SHOTS_PER_ROLL} shots, on your phone. It opens on this page on the night.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Your photos are developing.</strong> They&apos;ll be on this page at noon.
+                    </>
+                  )}
+                </p>
+              )}
+              {showCrew && (
+                <CrewPanel
+                  token={token}
+                  tickets={tickets.length}
+                  crew={crew && { name: crew.name, startedIt: crew.startedIt, heads: crew.heads, link: `${siteUrl()}/crew/${crew.code}` }}
+                  buyerFirstName={cleanName(order.buyerName.trim().split(/\s/)[0], MAX_MEMBER_NAME)}
+                  event={{ title: event.title, when: `${weekday} ${Number(day)} ${month}`, where: placeOf(event).name }}
+                  reward={settings.crewReward}
+                />
+              )}
               <p className="tracked text-xs text-dust">Total paid: {formatCents(toCents(order.total))}</p>
             </>
           )}

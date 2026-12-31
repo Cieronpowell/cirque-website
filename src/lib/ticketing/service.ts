@@ -18,6 +18,7 @@ import { applyMerchPayment, applyMerchRefund } from '../merch/service'
 import { clearAlert, raiseAlert } from '../alerts'
 import { ticketEmailKey } from '../alerts/missedEmails'
 import { refundFailedAlert } from '../alerts/refunds'
+import { crewForCheckout } from '../crews/service'
 import { isFeatureOn } from '../featureFlags'
 import { calendarLinks } from '../calendar'
 import { placeOf } from '../venues'
@@ -144,6 +145,9 @@ export type CheckoutInput = {
   email: unknown
   promoCode?: unknown
   acceptPolicy: boolean
+  /** The crew whose link they came through, and what it should call them. */
+  crewCode?: unknown
+  crewName?: unknown
   /** Buyer's IP address, for the hold limit. */
   ip?: string | null
 }
@@ -274,6 +278,7 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
       acceptedPolicy: true,
       expiresAt,
       ipHash: ipHash ?? undefined,
+      ...(await crewForCheckout(payload, event.id as number, input.crewCode, input.crewName)),
     },
   })
 

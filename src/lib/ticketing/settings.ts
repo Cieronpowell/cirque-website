@@ -13,6 +13,7 @@ export async function getTicketingSettings(payload: Payload) {
     gstEnabled: Boolean(s.gst?.enabled),
     gstRate: s.gst?.rate ?? 5,
     gstNumber: s.gst?.number || null,
+    crewReward: s.crewReward?.text?.trim() ? { size: s.crewReward.size || 6, text: s.crewReward.text.trim() } : null,
     refundPolicy: s.refundPolicy?.trim() || DEFAULT_REFUND_POLICY,
   }
 }

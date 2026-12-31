@@ -29,6 +29,16 @@ export const FEATURES = {
     label: 'Guest list',
     description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
   },
+  crews: {
+    label: 'Crews',
+    description:
+      'After buying, a fan can start a crew and send friends a link. Everyone who buys through it joins a human pyramid, one acrobat per ticket. Set a reward for big crews under Ticketing settings.',
+  },
+  nightCamera: {
+    label: 'Night camera',
+    description:
+      'Every ticket comes with a 12-shot disposable camera on the fan’s phone. It works during the event, and the photos develop at noon the next day. Fans get an email when they are ready. You pick which go on the event page, under Guest photos, and the rest are deleted after 30 days.',
+  },
   doorLookup: {
     label: 'Find tickets by name at the door',
     description:
