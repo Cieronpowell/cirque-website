@@ -152,8 +152,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
-  await db.run(sql`DROP TABLE \`ticket_offers\`;`)
-  await db.run(sql`DROP TABLE \`waitlist\`;`)
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
   await db.run(sql`CREATE TABLE \`__new_payload_locked_documents_rels\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
@@ -237,4 +235,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`ALTER TABLE \`orders\` DROP COLUMN \`pass_on_offer\`;`)
   await db.run(sql`ALTER TABLE \`ticketing_settings\` DROP COLUMN \`pass_on_card_fee\`;`)
   await db.run(sql`ALTER TABLE \`ticketing_settings\` DROP COLUMN \`pass_on_offer_hours\`;`)
+  // Last: the editing-lock table and orders point at these until they've been changed above.
+  await db.run(sql`DROP TABLE \`ticket_offers\`;`)
+  await db.run(sql`DROP TABLE \`waitlist\`;`)
 }
