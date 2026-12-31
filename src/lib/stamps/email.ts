@@ -9,9 +9,9 @@ export function stampCodeEmail(input: { name: string; code: string; promo: Stamp
   const html = emailPage(`<tr><td>
       <h1 style="margin:0 0 8px;color:#b3261e;font-size:26px">You filled your stamp card</h1>
       <p style="margin:0 0 16px">Hi ${esc(input.name)}, thanks for coming out so often. Here's ${esc(gets)}.</p>
-      <p style="margin:0 0 16px;padding:16px;border:2px dashed #b3261e;border-radius:8px;text-align:center;font-family:monospace;font-size:20px">${input.code}</p>
+      <p style="margin:0 0 16px;padding:16px;border:2px dashed #b3261e;border-radius:8px;text-align:center;font-family:monospace;font-size:20px">${esc(input.code)}</p>
       <p style="margin:0 0 16px">${how}</p>
-      <p style="margin:0 0 16px"><a href="${events}" style="color:#b3261e">See what's on</a> · <a href="${input.cardUrl}" style="color:#b3261e">Your stamp card</a></p>
+      <p style="margin:0 0 16px"><a href="${esc(events)}" style="color:#b3261e">See what's on</a> · <a href="${esc(input.cardUrl)}" style="color:#b3261e">Your stamp card</a></p>
     </td></tr>
     <tr><td style="font-size:12px;color:#6b4f3a">
       ${input.supportEmail ? `<p>Questions? Email <a href="mailto:${esc(input.supportEmail)}">${esc(input.supportEmail)}</a>.</p>` : ''}
