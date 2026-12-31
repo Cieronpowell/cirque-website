@@ -93,5 +93,5 @@ export async function cleanupTickets() {
   }
   await payload.delete({ collection: 'venues', where: { slug: { equals: TICKET_VENUE_SLUG } } })
   await payload.delete({ collection: 'users', where: { email: { equals: doorUser.email } } })
-  await payload.updateGlobal({ slug: 'ticketing-settings', data: { bookingFee: 0, stampCard: { size: 5, reward: null } } })
+  await payload.updateGlobal({ slug: 'ticketing-settings', data: { bookingFee: 0, stampCard: { size: 5, reward: null, promoPercent: 50, promoTickets: 1 } } })
 }
