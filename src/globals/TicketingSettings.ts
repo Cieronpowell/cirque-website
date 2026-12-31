@@ -124,7 +124,7 @@ export const TicketingSettings: GlobalConfig = {
       name: 'stampCard',
       type: 'group',
       label: 'Stamp card',
-      admin: { description: 'Used while the Hand stamps feature is on. Leave the reward empty to not offer one.' },
+      admin: { description: 'Used while the Hand stamps feature is on. A full card can earn a promo code, something at the door, or both.' },
       fields: [
         {
           type: 'row',
@@ -139,11 +139,33 @@ export const TicketingSettings: GlobalConfig = {
               admin: { width: '30%', step: 1, description: 'One stamp per night. Changing this re-sorts the stamps people already have.' },
             },
             {
+              name: 'promoPercent',
+              type: 'number',
+              label: 'Promo code: % off',
+              min: 0,
+              max: 100,
+              defaultValue: 50,
+              admin: { width: '35%', step: 1, description: 'Each full card gets its own code, which works once. Blank or 0 = no code. Codes already earned keep working.' },
+            },
+            {
+              name: 'promoTickets',
+              type: 'number',
+              label: 'Promo code: tickets it covers',
+              min: 0,
+              defaultValue: 1,
+              admin: { width: '35%', step: 1, description: 'The dearest in the order. Blank or 0 = every ticket in it.' },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
               name: 'reward',
               type: 'text',
-              label: 'What a full card gets',
+              label: 'What they get at the door',
               maxLength: 80,
-              admin: { width: '70%', description: 'Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.' },
+              admin: { width: '100%', description: 'Leave empty for nothing. Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.' },
             },
           ],
         },

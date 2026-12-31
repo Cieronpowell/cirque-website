@@ -60,6 +60,17 @@ export const PromoCodes: CollectionConfig = {
       admin: { description: 'How many orders can use it. Blank or 0 = unlimited.', components: { Cell: '/components/admin/PlainCells#PromoUsesCell' } },
     },
     {
+      name: 'maxTickets',
+      label: 'Tickets it covers',
+      type: 'number',
+      min: 0,
+      admin: {
+        step: 1,
+        description: 'How many tickets in an order get the % off, dearest first. Blank or 0 = all of them.',
+        condition: (_, siblingData) => siblingData?.discountType === 'percent',
+      },
+    },
+    {
       type: 'row',
       fields: [
         { name: 'validFrom', type: 'date', admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' } } },

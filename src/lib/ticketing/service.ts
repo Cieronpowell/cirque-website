@@ -233,7 +233,7 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
   }
 
   // Promo code
-  let promo: { id: number | string; code: string; discountType: 'percent' | 'fixed'; amount: number; maxUses: number } | null = null
+  let promo: { id: number | string; code: string; discountType: 'percent' | 'fixed'; amount: number; maxUses: number; maxTickets?: number | null } | null = null
   if (input.promoCode && String(input.promoCode).trim()) {
     const code = normalizePromoCode(input.promoCode)
     const found = code
@@ -243,7 +243,7 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
     const used = await promoUses(payload, found.id, now)
     const check = checkPromo(found, { eventId: event.id, tierIds: wanted.map((w) => w.tier.id), used, now })
     if (!check.ok) return { ok: false, error: check.reason, field: 'promoCode' }
-    promo = { id: found.id, code: found.code, discountType: found.discountType, amount: found.amount, maxUses: found.maxUses ?? 0 }
+    promo = { id: found.id, code: found.code, discountType: found.discountType, amount: found.amount, maxUses: found.maxUses ?? 0, maxTickets: found.maxTickets }
   }
 
   const lines: PriceLine[] = wanted.map((w) => ({
