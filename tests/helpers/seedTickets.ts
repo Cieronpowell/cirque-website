@@ -35,6 +35,12 @@ export async function switchFeatures(enabled: FeatureKey[]) {
 /** Sets the per-person limit on one of the seeded tiers. */
 export const limitTier = (name: string, maxPerBuyer: number | null) => changeTier(name, { maxPerBuyer })
 
+/** Moves the seeded night. */
+export async function moveEvent(date: string) {
+  const payload = await getPayload({ config })
+  await payload.update({ collection: 'events', where: { slug: { equals: TICKET_EVENT_SLUG } }, data: { date } })
+}
+
 /** Changes one of the seeded tiers. */
 export async function changeTier(name: string, data: Partial<Pick<TicketTier, 'price' | 'capacity' | 'maxPerBuyer'>>) {
   const payload = await getPayload({ config })

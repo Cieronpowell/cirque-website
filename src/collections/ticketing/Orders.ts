@@ -174,5 +174,16 @@ export const Orders: CollectionConfig = {
       admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' }, condition: (data) => Boolean(data?.photosEmailAt) },
     },
     { name: 'emailSentAt', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
+    {
+      name: 'dayBeforeSentAt',
+      type: 'date',
+      label: 'Day-before email',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayAndTime' },
+        condition: (data) => Boolean(data?.dayBeforeSentAt),
+      },
+    },
   ],
 }

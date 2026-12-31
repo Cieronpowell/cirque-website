@@ -808,6 +808,7 @@ export interface Order {
   refundedAt?: string | null;
   photosEmailAt?: string | null;
   emailSentAt?: string | null;
+  dayBeforeSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1445,6 +1446,7 @@ export interface OrdersSelect<T extends boolean = true> {
   refundedAt?: T;
   photosEmailAt?: T;
   emailSentAt?: T;
+  dayBeforeSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2080,6 +2082,8 @@ export interface FeatureFlag {
         | 'runSheet'
         | 'moneyForecast'
         | 'tonight'
+        | 'addToCalendar'
+        | 'dayBeforeEmail'
       )[]
     | null;
   updatedAt?: string | null;

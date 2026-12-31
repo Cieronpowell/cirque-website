@@ -1,6 +1,7 @@
 import Link from '@/components/SiteLink'
 import { notFound } from 'next/navigation'
 
+import { AddToCalendar } from '@/components/AddToCalendar'
 import { ArrowIcon } from '@/components/Icons'
 import { EventBuyBar } from '@/components/EventBuyBar'
 import { GalleryPhotos } from '@/components/GalleryPhotos'
@@ -20,6 +21,7 @@ import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
 import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { currentTier } from '@/lib/eventDisplay'
 import { hasEnded } from '@/lib/eventQueries'
 import { eventPreviewText, pagePreview } from '@/lib/linkPreview'
@@ -49,12 +51,13 @@ export default async function EventPage({ params, searchParams }: Props) {
   const img = mediaOf(event.image)
   const payload = await getClient()
   const now = new Date()
-  const [tiers, gallery, legal, { EventHero }, tonight] = await Promise.all([
+  const [tiers, gallery, legal, { EventHero }, tonight, calendar] = await Promise.all([
     eventTiers(payload, event),
     getEventGallery(event.id),
     legalPagesOn(),
     designForVisitor(),
     loadTonight(payload, event, now),
+    isFeatureOn(payload, 'addToCalendar'),
   ])
   const shots = await sharedShots(payload, event.id)
   const settings = tiers.length ? await getTicketingSettings(payload) : null
@@ -101,6 +104,11 @@ export default async function EventPage({ params, searchParams }: Props) {
               <div>
                 <dt className="tracked text-xs font-bold text-circus">When</dt>
                 <dd className="font-bold">{formatEventDateTime(event.date)}</dd>
+                {calendar && !over && (
+                  <dd>
+                    <AddToCalendar event={event} />
+                  </dd>
+                )}
               </div>
               {where && (
                 <div>
