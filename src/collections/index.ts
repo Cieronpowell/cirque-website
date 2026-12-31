@@ -15,11 +15,13 @@ import { Subscribers } from './Subscribers'
 import { TeamMembers } from './TeamMembers'
 import { Users } from './Users'
 import { Venues } from './Venues'
+import { Crews } from './ticketing/Crews'
 import { Guests } from './ticketing/Guests'
 import { LedgerEntries } from './ticketing/LedgerEntries'
 import { Orders } from './ticketing/Orders'
 import { PromoCodes } from './ticketing/PromoCodes'
 import { TicketTiers } from './ticketing/TicketTiers'
+import { Shots } from './ticketing/Shots'
 import { Tickets } from './ticketing/Tickets'
 
 /** Lists turn into cards on phones; this gives each value on a card its column name. */
@@ -43,12 +45,14 @@ export const collections: CollectionConfig[] = [
   DJs,
   Venues,
   Galleries,
+  Shots,
   TicketTiers,
   PromoCodes,
   Orders,
   Tickets,
   MerchOrders,
   Guests,
+  Crews,
   LedgerEntries,
   RunSheets,
   MoneyPlans,

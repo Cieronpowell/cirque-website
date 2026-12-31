@@ -15,6 +15,7 @@ export async function getTicketingSettings(payload: Payload) {
     gstRate: s.gst?.rate ?? 5,
     gstNumber: s.gst?.number || null,
     stamps: { size: Math.max(MIN_CARD_SIZE, Math.floor(s.stampCard?.size || DEFAULT_CARD_SIZE)), reward: s.stampCard?.reward?.trim() || null },
+    crewReward: s.crewReward?.text?.trim() ? { size: s.crewReward.size || 6, text: s.crewReward.text.trim() } : null,
     refundPolicy: s.refundPolicy?.trim() || DEFAULT_REFUND_POLICY,
   }
 }

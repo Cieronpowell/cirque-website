@@ -1,30 +1,38 @@
 import Link from '@/components/SiteLink'
 import { notFound } from 'next/navigation'
 
+import { AddToCalendar } from '@/components/AddToCalendar'
 import { ArrowIcon } from '@/components/Icons'
 import { EventBuyBar } from '@/components/EventBuyBar'
 import { GalleryPhotos } from '@/components/GalleryPhotos'
 import { Lineup } from '@/components/Lineup'
 import { PageHero } from '@/components/PageHero'
+import { TonightPanel } from '@/components/plan/TonightPanel'
 import { RichText } from '@/components/RichText'
 import { TicketPicker } from '@/components/tickets/TicketPicker'
 import { VenueDetails } from '@/components/VenueDetails'
 import { designForVisitor } from '@/designs'
+import { Prints } from '@/components/camera/Prints'
+import { SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { sharedShots } from '@/lib/camera/service'
+import { findCrew } from '@/lib/crews/service'
 import { getClient, getEventBySlug, getEventGallery, legalPagesOn, linkPreviewsOn } from '@/lib/data'
 import { cardFormConfig } from '@/lib/ticketing/env'
 import { toCents } from '@/lib/ticketing/money'
 import { eventTiers, getTicketingSettings } from '@/lib/ticketing/service'
 import { categoryLabel, eventDateParts, formatEventDateTime } from '@/lib/format'
+import { isFeatureOn } from '@/lib/featureFlags'
 import { currentTier } from '@/lib/eventDisplay'
 import { hasEnded } from '@/lib/eventQueries'
 import { eventPreviewText, pagePreview } from '@/lib/linkPreview'
+import { loadTonight } from '@/lib/plan/tonightStore'
 import { mediaOf } from '@/lib/media'
 import { locationOf, venueOf } from '@/lib/venues'
 import { Photo } from '@/components/Photo'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ crew?: string | string[] }> }
 
 export async function generateMetadata({ params }: Props) {
   const event = await getEventBySlug((await params).slug)
@@ -37,18 +45,25 @@ export async function generateMetadata({ params }: Props) {
   }
 }
 
-export default async function EventPage({ params }: Props) {
+export default async function EventPage({ params, searchParams }: Props) {
   const event = await getEventBySlug((await params).slug)
   if (!event) notFound()
   const img = mediaOf(event.image)
   const payload = await getClient()
-  const [tiers, gallery, legal, { EventHero }] = await Promise.all([
+  const now = new Date()
+  const [tiers, gallery, legal, { EventHero }, tonight, calendar] = await Promise.all([
     eventTiers(payload, event),
     getEventGallery(event.id),
     legalPagesOn(),
     designForVisitor(),
+    loadTonight(payload, event, now),
+    isFeatureOn(payload, 'addToCalendar'),
   ])
+  const shots = await sharedShots(payload, event.id)
   const settings = tiers.length ? await getTicketingSettings(payload) : null
+  // From a crew's link. One for another event is ignored.
+  const { crew: crewCode } = await searchParams
+  const crew = settings && crewCode ? await findCrew(payload, crewCode) : null
   const hasDescription = Boolean(event.description?.root?.children?.length)
 
   // Keep selling through the night (or every day of a festival), not just until doors.
@@ -73,6 +88,7 @@ export default async function EventPage({ params }: Props) {
         />
       )}
       <article className="relative z-10 bg-ink px-4 pb-16 pt-10 md:px-6 md:pb-24">
+        {tonight && <TonightPanel tonight={tonight} at={(now.getTime() - Date.parse(event.date)) / 60_000} />}
         <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1.3fr_1fr] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12 md:gap-y-10">
           <div
             data-testid="event-info"
@@ -88,6 +104,11 @@ export default async function EventPage({ params }: Props) {
               <div>
                 <dt className="tracked text-xs font-bold text-circus">When</dt>
                 <dd className="font-bold">{formatEventDateTime(event.date)}</dd>
+                {calendar && !over && (
+                  <dd>
+                    <AddToCalendar event={event} />
+                  </dd>
+                )}
               </div>
               {where && (
                 <div>
@@ -131,6 +152,7 @@ export default async function EventPage({ params }: Props) {
                       maxPerOrder={settings.maxTicketsPerOrder}
                       refundPolicy={settings.refundPolicy}
                       termsLink={legal}
+                      crew={crew?.event.id === event.id ? { code: crew.code, name: crew.name } : null}
                     />
                   </div>
                 ) : (
@@ -171,6 +193,17 @@ export default async function EventPage({ params }: Props) {
             {gallery.photographer && (
               <p className="tracked mt-6 text-xs text-dust/70">Photos by {gallery.photographer}</p>
             )}
+          </div>
+        </section>
+      )}
+      {shots.length > 0 && (
+        <section id="guest-photos" aria-labelledby="guest-photos-heading" className="relative z-10 scroll-mt-24 border-t-2 border-oxblood bg-ink px-4 py-16 md:px-6">
+          <div className="mx-auto max-w-4xl">
+            <h2 id="guest-photos-heading" className="rough font-display text-4xl text-cream md:text-5xl">
+              From the floor
+            </h2>
+            <p className="mb-8 mt-2 text-dust">Taken by you lot, {SHOTS_PER_ROLL} shots each.</p>
+            <Prints prints={shots.flatMap((s) => (s.url ? [{ id: s.id, url: s.url }] : []))} label={`Guest photo from ${event.title}`} />
           </div>
         </section>
       )}

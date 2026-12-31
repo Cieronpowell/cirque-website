@@ -106,6 +106,19 @@ export const Orders: CollectionConfig = {
       label: 'Buyer accepted the refund policy',
       admin: { readOnly: true, components: { Cell: '/components/admin/PlainCells#YesNoCell' } },
     },
+    {
+      // Both set at checkout, or from the fan's tickets page (src/lib/crews).
+      type: 'row',
+      fields: [
+        { name: 'crew', type: 'relationship', relationTo: 'crews', index: true, admin: { readOnly: true, width: '50%', condition: (data) => Boolean(data?.crew) } },
+        {
+          name: 'crewName',
+          type: 'text',
+          label: 'Name shown to the crew',
+          admin: { width: '50%', condition: (data) => Boolean(data?.crew) },
+        },
+      ],
+    },
     { name: 'notes', type: 'textarea' },
     {
       name: 'square',
@@ -153,6 +166,24 @@ export const Orders: CollectionConfig = {
     { name: 'expiresAt', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'paidAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'refundedAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
+    {
+      // Set by the hourly night camera job (src/lib/camera/job.ts), so each buyer hears once.
+      name: 'photosEmailAt',
+      type: 'date',
+      label: 'Photos email sent',
+      admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' }, condition: (data) => Boolean(data?.photosEmailAt) },
+    },
     { name: 'emailSentAt', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
+    {
+      name: 'dayBeforeSentAt',
+      type: 'date',
+      label: 'Day-before email',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayAndTime' },
+        condition: (data) => Boolean(data?.dayBeforeSentAt),
+      },
+    },
   ],
 }

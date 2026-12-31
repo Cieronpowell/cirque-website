@@ -22,6 +22,7 @@ import {
   timeLabel,
   type RunItem,
 } from '@/lib/plan/runSheet'
+import { SHOWS_BEFORE } from '@/lib/plan/tonight'
 import { CrewLink } from './CrewLink'
 import { ItemEditor } from './ItemEditor'
 import { useMinutesSince } from './useMinutes'
@@ -30,6 +31,8 @@ import { SAVE_TEXT, useSavedPlan } from './useSavedPlan'
 type Props = {
   data: RunSheetData
   siteUrl: string
+  /** Whether guests see the set times on the event page on the night. */
+  guestsSee?: boolean
   /** Minutes since doors. Only for the demo and tests; the real page uses the clock. */
   at?: number
 }
@@ -37,7 +40,7 @@ type Props = {
 /** The page is "on the night" from the first job until a few hours after closing. */
 const AFTERWARDS = 180
 
-export function RunSheet({ data, siteUrl, at: pretend }: Props) {
+export function RunSheet({ data, siteUrl, guestsSee, at: pretend }: Props) {
   const { night, names, eventId } = data
   const { clock, end } = night
   const plan = useSavedPlan<RunItem[]>({ url: `/api/run-sheet/${eventId}`, initial: data.items, rev: data.rev, refreshMs: 15_000 })
@@ -206,6 +209,15 @@ export function RunSheet({ data, siteUrl, at: pretend }: Props) {
               {data.venueNotes.loadIn && <p className="cirque-muted">Venue load-in: {data.venueNotes.loadIn}</p>}
               {data.venueNotes.curfew && <p className="cirque-muted">Venue curfew: {data.venueNotes.curfew}</p>}
             </section>
+            {guestsSee && (
+              <section className="cirque-card" aria-labelledby="plan-guests">
+                <h2 id="plan-guests">What guests see</h2>
+                <p>
+                  From {time(-SHOWS_BEFORE)} on the night, the event page shows who is on now, who is next and the set times. Changes here show there within a minute.
+                </p>
+                <p>Jobs and notes are never shown. To keep a surprise guest off it, tick “Team only” on their set.</p>
+              </section>
+            )}
             <CrewLink eventId={eventId} title={night.title} siteUrl={siteUrl} firstKey={data.shareKey} ready={plan.rev > 0} />
           </div>
         </div>

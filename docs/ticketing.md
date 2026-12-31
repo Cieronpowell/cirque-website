@@ -15,6 +15,8 @@ Merch is sold the same way: see [merch.md](merch.md).
 | Guest list | Switched on under **People → Features** (super admins). On the event's **Tickets** tab, type or paste names, one per line. `Alex Roy +2, with DJ Nova` lets Alex bring two people and shows the note at the door. Names already on the list are skipped, so tell two people with the same name apart, e.g. `Alex Roy (photographer)`. Guests don't use up tickets, so leave room for them in the tier quantities. The event's Overview shows how many are in. To undo a check-in, change **Arrived** on the guest. |
 | Booking fee, GST, refund policy | **Tickets & sales → Ticketing settings**. GST is off until the Cirque is registered; when on it's added at checkout. |
 | See or fix an order | **Tickets & sales → Orders**. Resend tickets, or refund the whole order (for a cancelled event) from the buttons at the top. To be told when a ticket email or payment fails, see [alerts.md](alerts.md). |
+| Add to calendar | Switched on under **People → Features** (super admins). Adds links for Apple, Outlook and Google calendars to the event page, the tickets page and the ticket email. An event with no end time takes up four hours. If you change an event, people who already added it keep the old time until they add it again. |
+| Day-before email | Switched on under **People → Features** (super admins). At noon the day before (Whistler time) everyone with a ticket gets the door time, which is the event's **Starts** time, the venue with directions, and their tickets again. Someone who buys after noon isn't sent one. It goes out 80 an hour until 9 PM. The order shows when under **Day-before email**. If you move the event, they get another the day before the new date. **Resend's free plan stops at 100 emails a day, ticket emails included, so use a paid plan before switching this on for a big night.** |
 | Void a ticket | **Tickets & sales → Tickets**, set its status to Void. |
 | Door | Open `cirquewhis.com/door` on an iPhone, log in, tap Start camera. Tonight's event is picked already. Green = let in, amber = already scanned, red = not valid, white = could not check (scan again). Green clears itself after 3 seconds; the others wait for a tap. No QR code? Find the person by name or email on the same page and tap **Let in** (a super admin switches this on under **People → Features**). With the guest list switched on, the same search finds guests too: a group can come in one at a time or all together. Codes can be typed in too. Admins also get a **Door scanner** link in the sidebar. |
 | Stamp card for regulars | Switched on under **People → Features** (super admins). See [hand-stamps.md](hand-stamps.md). |
@@ -180,6 +182,8 @@ download it, and swap it into `src/components/tickets/AddToWallet.tsx`.
 - `src/lib/ticketing/service.ts`: checkout, holds, payment completion, check-in, refunds.
 - `src/lib/ticketing/guests.ts`, `guestList.ts`: guest list adding, search and check-in.
 - `src/lib/ticketing/buyer.ts`: who counts as the same buyer, for per-person limits.
+- `src/lib/ticketing/dayBefore.ts`, `dayBeforeEmail.ts`, `dayBeforeEndpoint.ts`: the day-before email, sent by the hourly job.
+- `src/lib/calendar.ts`, `src/app/(frontend)/events/[slug]/calendar`: calendar links and the `.ics` file.
 - `src/lib/ticketing/square.ts`: Square REST client (plain `fetch`, Workers-friendly).
 - `src/lib/ticketing/endpoints.ts`: `/api/square/webhook`, `/api/door/check-in`, `/api/door/search`,
   `/api/door/guest-check-in`, `/api/guest-list/:eventId/add`,
