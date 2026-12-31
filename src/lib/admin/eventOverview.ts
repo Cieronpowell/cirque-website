@@ -4,6 +4,9 @@ import type { Dj, Event, LedgerEntry, Media, TicketTier } from '@/payload-types'
 import { summarize, type EntryRow, type EventSummary, type OrderRow } from '@/lib/ticketing/accounting'
 import { isFeatureOn } from '@/lib/featureFlags'
 import { guestTotals, type GuestTotals } from '@/lib/ticketing/guestList'
+import { breakEven, hasCosts } from '@/lib/plan/money'
+import { checkSheet, setsOf } from '@/lib/plan/runSheet'
+import { loadForecast, loadRunSheet } from '@/lib/plan/store'
 import { tierAvailability, type TierState } from '@/lib/ticketing/availability'
 
 /** Where an event stands, in the words the team uses. */
@@ -118,6 +121,20 @@ export type EventOverview = {
   /** Whether the Add photos page is switched on. */
   bulkUpload?: boolean
   checklist: ChecklistItem[]
+  /** Missing while the run sheet feature is off. */
+  runSheet?: { sets: number; problems: number }
+  /** Missing while the money forecast feature is off. `need` is null when a full room wouldn't cover the costs. */
+  forecast?: { costed: boolean; need: number | null }
+}
+
+/** The Run sheet and Forecast cards, for whichever of those features is on. */
+async function planCards(payload: Payload, id: number): Promise<Pick<EventOverview, 'runSheet' | 'forecast'>> {
+  const [sheetOn, forecastOn] = await Promise.all([isFeatureOn(payload, 'runSheet'), isFeatureOn(payload, 'moneyForecast')])
+  const [sheet, money] = await Promise.all([sheetOn && loadRunSheet(payload, id), forecastOn && loadForecast(payload, id)])
+  return {
+    ...(sheet && { runSheet: { sets: setsOf(sheet.items).length, problems: sheet.items.length ? checkSheet(sheet.items, { names: sheet.names, ...sheet.night }).length : 0 } }),
+    ...(money && { forecast: { costed: hasCosts(money.plan, money.actuals), need: breakEven(money) } }),
+  }
 }
 
 const count = (rows: Array<{ tier: number | { id: number } }>) =>
@@ -135,7 +152,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
   if (!event) return null
 
   const guestListOn = await isFeatureOn(payload, 'guestList')
-  const [tiers, tickets, orders, entries, galleries, guests, bulkUpload] = await Promise.all([
+  const [tiers, tickets, orders, entries, galleries, guests, bulkUpload, plans] = await Promise.all([
     payload.find({ collection: 'ticket-tiers', where: { event: { equals: event.id } }, pagination: false, depth: 0, overrideAccess: true }),
     payload.find({
       collection: 'tickets',
@@ -163,6 +180,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
       overrideAccess: true,
     }),
     isFeatureOn(payload, 'bulkPhotoUpload'),
+    planCards(payload, event.id),
   ])
 
   const valid = tickets.docs.filter((t) => t.status === 'valid' || t.status === 'checked-in')
@@ -193,6 +211,7 @@ export async function loadEventOverview(payload: Payload, id: number | string, n
     entries: entries.docs,
     gallery,
     bulkUpload,
+    ...plans,
     checklist: eventChecklist(event, {
       tierCount: tiers.docs.length,
       ended,

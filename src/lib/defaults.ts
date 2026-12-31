@@ -1,4 +1,4 @@
-import type { SiteSetting } from '@/payload-types'
+import type { GettingHome, SiteSetting } from '@/payload-types'
 
 /**
  * What Site settings starts out with. These fill the fields in the admin, so the site only ever shows
@@ -12,3 +12,10 @@ export const defaultCategories: NonNullable<SiteSetting['categories']> = [
 ]
 
 export const defaultInstagram = 'https://www.instagram.com/thecirquewhis/'
+
+/** What Getting home starts with. Numbers from whistler.com and bus times from bctransit.com, checked 30 December 2026. */
+export const defaultRides: NonNullable<GettingHome['rides']> = [
+  { name: 'Whistler Taxi', details: 'All night', phone: '604-932-3333' },
+  { name: 'Whistler Resort Cabs', details: 'All night', phone: '604-938-1515' },
+  { name: 'Night buses', details: 'Some routes leave the Village until about 3 AM. Times change with the season, so check yours.', link: 'https://www.bctransit.com/whistler/schedules-and-maps/' },
+]

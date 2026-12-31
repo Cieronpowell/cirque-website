@@ -7,6 +7,7 @@ import { AdminIcon, AdminLogo } from '@/components/admin/Brand'
 import { hasNoThemeChoice } from '@/lib/admin/theme'
 import { QUICK_NAV, QuickNav } from '@/components/admin/QuickNav'
 import { FeatureFlags } from '@/globals/FeatureFlags'
+import { GettingHome } from '@/globals/GettingHome'
 import { HomepageDesign } from '@/globals/HomepageDesign'
 import { LegalPages } from '@/globals/LegalPages'
 import { SiteSettings } from '@/globals/SiteSettings'
@@ -14,7 +15,7 @@ import { TicketingSettings } from '@/globals/TicketingSettings'
 import { GROUPS } from '@/lib/admin/groups'
 
 // Managed from the record they belong to, so they have no menu entry of their own.
-const OFF_MENU = ['ticket-tiers']
+const OFF_MENU = ['ticket-tiers', 'run-sheets', 'money-plans']
 const inMenu = collections.filter((c) => !OFF_MENU.includes(c.slug))
 
 const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group
@@ -22,7 +23,7 @@ const groupOf = (c: { admin?: { group?: unknown } }) => c.admin?.group
 describe('admin menu', () => {
   it('puts every other collection and setting in a named section', () => {
     const known = Object.values(GROUPS) as unknown[]
-    for (const c of [...inMenu, SiteSettings, HomepageDesign, TicketingSettings, FeatureFlags, LegalPages]) {
+    for (const c of [...inMenu, SiteSettings, HomepageDesign, TicketingSettings, FeatureFlags, LegalPages, GettingHome]) {
       expect(known, `${c.slug} has no menu section`).toContain(groupOf(c))
     }
   })

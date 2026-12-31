@@ -41,3 +41,9 @@ export function validateStock(value: unknown): true | string {
   })
   return bad ? 'Use a whole number, 0 or more, for each size.' : true
 }
+
+/** An optional phone number people can tap to call. */
+export function validatePhone(value: unknown): true | string {
+  if (value == null || value === '') return true
+  return typeof value === 'string' && /^\+?[\d\s().-]+$/.test(value) && value.replace(/\D/g, '').length >= 7 ? true : 'Use a full phone number, like 604-555-0123.'
+}

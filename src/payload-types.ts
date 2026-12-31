@@ -78,6 +78,8 @@ export interface Config {
     'merch-orders': MerchOrder;
     guests: Guest;
     'ledger-entries': LedgerEntry;
+    'run-sheets': RunSheet;
+    'money-plans': MoneyPlan;
     pages: Page;
     'team-members': TeamMember;
     merch: Merch;
@@ -122,6 +124,8 @@ export interface Config {
     'merch-orders': MerchOrdersSelect<false> | MerchOrdersSelect<true>;
     guests: GuestsSelect<false> | GuestsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
+    'run-sheets': RunSheetsSelect<false> | RunSheetsSelect<true>;
+    'money-plans': MoneyPlansSelect<false> | MoneyPlansSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
@@ -142,6 +146,7 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'homepage-design': HomepageDesign;
+    'getting-home': GettingHome;
     'legal-pages': LegalPage;
     'ticketing-settings': TicketingSetting;
     'merch-settings': MerchSetting;
@@ -151,6 +156,7 @@ export interface Config {
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'homepage-design': HomepageDesignSelect<false> | HomepageDesignSelect<true>;
+    'getting-home': GettingHomeSelect<false> | GettingHomeSelect<true>;
     'legal-pages': LegalPagesSelect<false> | LegalPagesSelect<true>;
     'ticketing-settings': TicketingSettingsSelect<false> | TicketingSettingsSelect<true>;
     'merch-settings': MerchSettingsSelect<false> | MerchSettingsSelect<true>;
@@ -899,6 +905,47 @@ export interface Merch {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "run-sheets".
+ */
+export interface RunSheet {
+  id: number;
+  event: number | Event;
+  items:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rev: number;
+  shareKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "money-plans".
+ */
+export interface MoneyPlan {
+  id: number;
+  event: number | Event;
+  plan:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rev: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Simple content pages. The page with slug "about" is the About page; the people on it are under Team members.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1037,6 +1084,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ledger-entries';
         value: number | LedgerEntry;
+      } | null)
+    | ({
+        relationTo: 'run-sheets';
+        value: number | RunSheet;
+      } | null)
+    | ({
+        relationTo: 'money-plans';
+        value: number | MoneyPlan;
       } | null)
     | ({
         relationTo: 'pages';
@@ -1419,6 +1474,29 @@ export interface LedgerEntriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "run-sheets_select".
+ */
+export interface RunSheetsSelect<T extends boolean = true> {
+  event?: T;
+  items?: T;
+  rev?: T;
+  shareKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "money-plans_select".
+ */
+export interface MoneyPlansSelect<T extends boolean = true> {
+  event?: T;
+  plan?: T;
+  rev?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
@@ -1692,6 +1770,38 @@ export interface HomepageDesign {
   createdAt?: string | null;
 }
 /**
+ * How guests get home. Shown on an event's page on the night, under who is playing.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "getting-home".
+ */
+export interface GettingHome {
+  id: number;
+  /**
+   * In the order guests see them. Remove them all to hide this part.
+   */
+  rides?:
+    | {
+        name: string;
+        /**
+         * One short line, e.g. where to catch it.
+         */
+        details?: string | null;
+        /**
+         * Guests tap it to call.
+         */
+        phone?: string | null;
+        /**
+         * A web page, e.g. bus times.
+         */
+        link?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * The Privacy and Terms pages. Fans see them once a super admin switches on "Privacy and terms pages" under People → Features, so fill in the details below first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1856,6 +1966,9 @@ export interface FeatureFlag {
         | 'backups'
         | 'linkPreviews'
         | 'sitemap'
+        | 'runSheet'
+        | 'moneyForecast'
+        | 'tonight'
         | 'addToCalendar'
         | 'dayBeforeEmail'
       )[]
@@ -1903,6 +2016,24 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  */
 export interface HomepageDesignSelect<T extends boolean = true> {
   design?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "getting-home_select".
+ */
+export interface GettingHomeSelect<T extends boolean = true> {
+  rides?:
+    | T
+    | {
+        name?: T;
+        details?: T;
+        phone?: T;
+        link?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

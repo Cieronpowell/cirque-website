@@ -1,6 +1,6 @@
 import { getPayload } from 'payload'
 
-import { defaultCategories, defaultInstagram } from '../../src/lib/defaults.js'
+import { defaultCategories, defaultInstagram, defaultRides } from '../../src/lib/defaults.js'
 import config from '../../src/payload.config.js'
 
 export const E2E_TAG = 'e2e'
@@ -143,6 +143,26 @@ export async function seedTieredEvent(title: string) {
   return event.id
 }
 
+/** A night that started half an hour ago and runs four hours, with two artists and tickets, to plan and run live. */
+export async function seedPlannedEvent(title: string) {
+  const payload = await getPayload({ config })
+  const start = Date.now() - 30 * 60_000
+  const event = await payload.create({
+    collection: 'events',
+    data: {
+      title,
+      slug: `e2e-${slugPart(title)}`,
+      date: new Date(start).toISOString(),
+      endDate: new Date(start + 4 * 3600_000).toISOString(),
+      category: 'club-nights',
+      lineup: [{ name: 'E2E Opener' }, { name: 'E2E Closer' }],
+      _status: 'published',
+    },
+  })
+  await payload.create({ collection: 'ticket-tiers', data: { event: event.id, name: 'E2E General', price: 20, capacity: 200 } })
+  return event.id
+}
+
 /** A venue with one published event at it, for the venue's Events here list. */
 export async function seedVenueEvent({ venue, title }: { venue: string; title: string }) {
   const payload = await getPayload({ config })
@@ -197,4 +217,10 @@ export async function resetSiteSettings() {
       socials: { instagram: defaultInstagram, soundcloud: '', spotify: '', youtube: '' },
     },
   })
+}
+
+/** Puts Getting home back to its starting taxis and buses. */
+export async function resetGettingHome() {
+  const payload = await getPayload({ config })
+  await payload.updateGlobal({ slug: 'getting-home', data: { rides: defaultRides } })
 }

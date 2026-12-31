@@ -1,0 +1,544 @@
+// Run sheet and Forecast tabs on an event. Phone first: both are used standing up, one-handed.
+
+.plan {
+  --plan-win: #8fd19e;
+  --plan-lose: #ff8a8d;
+
+  display: grid;
+  gap: 20px;
+  padding: 16px 0 64px;
+  font-size: 1rem;
+
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  figure {
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
+
+  button {
+    font: inherit;
+  }
+}
+
+html[data-theme='light'] .plan {
+  --plan-win: #23653a;
+  --plan-lose: #a30f1a;
+}
+
+.plan-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.plan-saved {
+  color: var(--theme-elevation-600);
+
+  &--offline,
+  &--clash,
+  &--refused {
+    flex-basis: 100%;
+    color: var(--plan-lose);
+  }
+}
+
+.plan-tabs {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--theme-elevation-100);
+
+  button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--theme-text);
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--cirque-red);
+      color: #fff;
+    }
+  }
+}
+
+.plan-start {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 560px;
+  padding: 24px;
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+
+  h2 {
+    font-family: Rye, Georgia, serif;
+    font-weight: 400;
+    font-size: 1.8rem;
+  }
+}
+
+.plan-undo {
+  position: sticky;
+  z-index: 5;
+  top: calc(var(--app-header-height) + 8px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 16px;
+  border-radius: 12px;
+  background: var(--theme-elevation-150);
+
+  button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--theme-text);
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.plan-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (min-width: 1000px) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.plan-side,
+.plan-stack {
+  display: grid;
+  gap: 20px;
+}
+
+.plan-more {
+  display: block;
+  color: var(--theme-elevation-600);
+  font-size: 0.93rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.plan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan-remove {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--plan-lose);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.plan-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+// ---- The list ----
+
+.plan-line {
+  margin-bottom: 16px !important;
+
+  > li {
+    margin-bottom: 6px;
+  }
+}
+
+.plan-item {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--theme-text);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--theme-elevation-100);
+  }
+
+  // Sets are the blocks; jobs sit quietly between them.
+  &--set {
+    padding-block: 16px;
+    background: var(--theme-elevation-50);
+
+    strong {
+      font-size: 1.25rem;
+    }
+  }
+}
+
+.plan-time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plan-edit {
+  color: var(--theme-elevation-600);
+  text-decoration: underline;
+}
+
+.plan-editor {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--theme-elevation-100);
+}
+
+.plan-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+
+  input {
+    width: 100%;
+  }
+}
+
+.plan-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.plan-check input,
+.plan-jobs input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--cirque-red);
+}
+
+.plan-problems li {
+  padding: 8px 0;
+
+  + li {
+    border-top: 1px solid var(--theme-elevation-150);
+  }
+}
+
+.plan-url {
+  overflow-wrap: anywhere;
+}
+
+// ---- On the night: read at arm's length, in the dark ----
+
+.plan-live {
+  display: grid;
+  gap: 24px;
+  max-width: 640px;
+
+  h3 {
+    margin-bottom: 10px;
+    font-size: 1.15rem;
+  }
+}
+
+.plan-now {
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--cirque-red);
+  color: #fff;
+  font-size: 1.2rem;
+
+  h2 {
+    font-family: Rye, Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 10vw, 3.2rem);
+    line-height: 1.05;
+    color: #fff;
+    overflow-wrap: anywhere;
+  }
+}
+
+.plan-clock {
+  font-weight: 700;
+}
+
+.plan-progress {
+  height: 10px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 35%);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: #fff;
+  }
+}
+
+.plan-late .plan-buttons .cirque-button {
+  flex: 1;
+  min-height: 56px;
+  font-size: 1.1rem;
+}
+
+.plan-over {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--theme-elevation-100);
+}
+
+.plan-jobs label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-top: 1px solid var(--theme-elevation-150);
+  cursor: pointer;
+
+  &[data-late='true'] .plan-more {
+    color: var(--plan-lose);
+  }
+
+  &:has(:checked) strong {
+    font-weight: 400;
+    text-decoration: line-through;
+  }
+}
+
+// ---- Forecast ----
+
+.plan-headline {
+  h2 {
+    font-family: Rye, Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(1.6rem, 6.5vw, 2.4rem);
+    line-height: 1.15;
+  }
+
+  p {
+    margin-top: 6px;
+    font-size: 1.15rem;
+  }
+}
+
+.plan .plan-profit {
+  color: var(--plan-win);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+
+  &[data-loss='true'] {
+    color: var(--plan-lose);
+  }
+}
+
+.plan-plot {
+  position: relative;
+  height: 190px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  line,
+  polyline {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.plan-win {
+  fill: var(--plan-win);
+  opacity: 0.28;
+}
+
+.plan-lose {
+  fill: var(--plan-lose);
+  opacity: 0.28;
+}
+
+.plan-zero {
+  stroke: var(--theme-elevation-400);
+}
+
+.plan-curve {
+  stroke: var(--theme-text);
+  stroke-width: 2px;
+}
+
+.plan-here {
+  stroke: var(--theme-elevation-500);
+}
+
+.plan-dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid var(--theme-elevation-50);
+  border-radius: 50%;
+  background: var(--theme-text);
+}
+
+.plan-axis {
+  position: absolute;
+  left: 0;
+  color: var(--theme-elevation-700);
+  font-size: 0.93rem;
+  pointer-events: none;
+}
+
+.plan-chart figcaption {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  color: var(--theme-elevation-600);
+  font-size: 0.93rem;
+}
+
+.plan-need {
+  position: absolute;
+  color: var(--theme-text);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.plan-slider {
+  display: grid;
+  gap: 4px;
+
+  input {
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--cirque-red);
+  }
+}
+
+.plan-whatif {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--theme-elevation-150);
+}
+
+.plan-sums {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px 0;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  td,
+  thead th {
+    padding-left: 12px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  tfoot :is(th, td) {
+    border-top: 2px solid var(--theme-elevation-400);
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}
+
+.plan-tiers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.plan-costs li {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 14px;
+
+  + li {
+    padding-top: 14px;
+    border-top: 1px solid var(--theme-elevation-150);
+  }
+
+  > input,
+  .cirque-field input,
+  select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 10px;
+    background: var(--theme-elevation-0);
+    color: var(--theme-text);
+    font: inherit;
+  }
+
+  .plan-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 44px;
+    padding-left: 0;
+  }
+}

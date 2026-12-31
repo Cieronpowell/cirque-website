@@ -3273,6 +3273,202 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "run_sheets": {
+      "name": "run_sheets",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "items": {
+          "name": "items",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rev": {
+          "name": "rev",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "share_key": {
+          "name": "share_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "run_sheets_event_idx": {
+          "name": "run_sheets_event_idx",
+          "columns": [
+            "event_id"
+          ],
+          "isUnique": true
+        },
+        "run_sheets_share_key_idx": {
+          "name": "run_sheets_share_key_idx",
+          "columns": [
+            "share_key"
+          ],
+          "isUnique": false
+        },
+        "run_sheets_updated_at_idx": {
+          "name": "run_sheets_updated_at_idx",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "run_sheets_created_at_idx": {
+          "name": "run_sheets_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "run_sheets_event_id_events_id_fk": {
+          "name": "run_sheets_event_id_events_id_fk",
+          "tableFrom": "run_sheets",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "money_plans": {
+      "name": "money_plans",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "plan": {
+          "name": "plan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rev": {
+          "name": "rev",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "money_plans_event_idx": {
+          "name": "money_plans_event_idx",
+          "columns": [
+            "event_id"
+          ],
+          "isUnique": true
+        },
+        "money_plans_updated_at_idx": {
+          "name": "money_plans_updated_at_idx",
+          "columns": [
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "money_plans_created_at_idx": {
+          "name": "money_plans_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "money_plans_event_id_events_id_fk": {
+          "name": "money_plans_event_id_events_id_fk",
+          "tableFrom": "money_plans",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "pages": {
       "name": "pages",
       "columns": {
@@ -5255,6 +5451,20 @@
           "notNull": false,
           "autoincrement": false
         },
+        "run_sheets_id": {
+          "name": "run_sheets_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "money_plans_id": {
+          "name": "money_plans_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "pages_id": {
           "name": "pages_id",
           "type": "integer",
@@ -5408,6 +5618,20 @@
           "name": "payload_locked_documents_rels_ledger_entries_id_idx",
           "columns": [
             "ledger_entries_id"
+          ],
+          "isUnique": false
+        },
+        "payload_locked_documents_rels_run_sheets_id_idx": {
+          "name": "payload_locked_documents_rels_run_sheets_id_idx",
+          "columns": [
+            "run_sheets_id"
+          ],
+          "isUnique": false
+        },
+        "payload_locked_documents_rels_money_plans_id_idx": {
+          "name": "payload_locked_documents_rels_money_plans_id_idx",
+          "columns": [
+            "money_plans_id"
           ],
           "isUnique": false
         },
@@ -5618,6 +5842,32 @@
           "tableTo": "ledger_entries",
           "columnsFrom": [
             "ledger_entries_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_run_sheets_fk": {
+          "name": "payload_locked_documents_rels_run_sheets_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "run_sheets",
+          "columnsFrom": [
+            "run_sheets_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_money_plans_fk": {
+          "name": "payload_locked_documents_rels_money_plans_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "money_plans",
+          "columnsFrom": [
+            "money_plans_id"
           ],
           "columnsTo": [
             "id"
@@ -6206,6 +6456,125 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "getting_home_rides": {
+      "name": "getting_home_rides",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "getting_home_rides_order_idx": {
+          "name": "getting_home_rides_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "getting_home_rides_parent_id_idx": {
+          "name": "getting_home_rides_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "getting_home_rides_parent_id_fk": {
+          "name": "getting_home_rides_parent_id_fk",
+          "tableFrom": "getting_home_rides",
+          "tableTo": "getting_home",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "getting_home": {
+      "name": "getting_home",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "legal_pages": {
       "name": "legal_pages",
       "columns": {
@@ -6588,6 +6957,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "df6fe43c-18c8-481a-ad0d-de83b8ff022b",
+  "id": "185d0dfb-0c1c-4a2c-8ffc-871dcee92c15",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

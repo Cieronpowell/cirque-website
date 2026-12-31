@@ -9,7 +9,7 @@ Home screen, and by email. It ships switched off. A super admin turns on **Probl
 | Problem | When |
 | --- | --- |
 | Ticket or merch email | Sending failed, or a paid order still has no email after 10 minutes (checked hourly, for a week). Closes itself when the email is sent again. |
-| Day-before email | Sending stopped part way, e.g. the daily limit ran out. It tries again every hour until 9 PM the day before, and closes itself once the rest have gone. An address that was refused gets its own alert and isn't tried again. |
+| Day-before email | Sending stopped part way, e.g. the daily limit ran out. It tries again every hour until 9 PM the day before, and closes itself once the rest have gone. An address that was refused gets its own alert and isn't tried again: mark that one as fixed once you've dealt with it. |
 | "Sorry, it sold out" email | Sending failed, so the fan doesn't know their late payment was refunded. |
 | Payment | Square is down or refuses our keys, took too little, was paid at another location, or a card was charged but the order didn't finish. A declined card never raises one. |
 | Refund | An automatic refund failed, or Square rejected a refund. |

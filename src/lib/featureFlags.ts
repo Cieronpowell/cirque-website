@@ -73,6 +73,21 @@ export const FEATURES = {
     label: 'Page list for Google',
     description: 'Gives search engines a list of every published event, DJ and venue, so new ones are found sooner.',
   },
+  runSheet: {
+    label: 'Run sheet',
+    description:
+      "Set times and jobs for each event, with a live view for the night and a link the DJs and crew can open without a login. Adds a Run sheet tab to events. Crew links stop working while this is off.",
+  },
+  moneyForecast: {
+    label: 'Money forecast',
+    description:
+      'Shows how many people an event needs to cover its costs, and what it makes at any turnout or ticket price. Adds a Forecast tab to events.',
+  },
+  tonight: {
+    label: 'Tonight page',
+    description:
+      "On the night, an event's page shows who is on now, who is next, the set times and how to get home, from 3 hours before doors. Set times come from the Run sheet, so switch that on too. Adds Getting home to the menu, and the address /tonight, which opens whichever event is on.",
+  },
   addToCalendar: {
     label: 'Add to calendar',
     description: "Links on an event's page, the tickets page and the ticket email that put the night in a fan's phone calendar.",

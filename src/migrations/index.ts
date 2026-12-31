@@ -19,7 +19,9 @@ import * as migration_20261223_003607_problem_alerts from './20261223_003607_pro
 import * as migration_20261223_005146_legal_pages from './20261223_005146_legal_pages';
 import * as migration_20261223_012636_newsletter_unsubscribe from './20261223_012636_newsletter_unsubscribe';
 import * as migration_20261229_050728_homepage_design from './20261229_050728_homepage_design';
-import * as migration_20261230_233701_day_before_email from './20261230_233701_day_before_email';
+import * as migration_20261230_184717_planning from './20261230_184717_planning';
+import * as migration_20261230_233450_getting_home from './20261230_233450_getting_home';
+import * as migration_20261231_001307_day_before_email from './20261231_001307_day_before_email';
 
 export const migrations = [
   {
@@ -128,8 +130,18 @@ export const migrations = [
     name: '20261229_050728_homepage_design',
   },
   {
-    up: migration_20261230_233701_day_before_email.up,
-    down: migration_20261230_233701_day_before_email.down,
-    name: '20261230_233701_day_before_email'
+    up: migration_20261230_184717_planning.up,
+    down: migration_20261230_184717_planning.down,
+    name: '20261230_184717_planning',
+  },
+  {
+    up: migration_20261230_233450_getting_home.up,
+    down: migration_20261230_233450_getting_home.down,
+    name: '20261230_233450_getting_home',
+  },
+  {
+    up: migration_20261231_001307_day_before_email.up,
+    down: migration_20261231_001307_day_before_email.down,
+    name: '20261231_001307_day_before_email'
   },
 ];
