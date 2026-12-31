@@ -41,6 +41,9 @@ earn gets its code when the fan opens it.
 
 ## For developers
 
+Opening a card can create a promo code: a full card with no code yet gets one on the first page load, even if that load is
+an email app previewing the link. That's safe, because it needs a signed link and asking again finds the same code.
+
 Finding someone's stamps reads every order, because the match ignores dots in the address and can't use an index.
 That is about 9,000 rows a scan after a year of sales, and only while the feature is on and a reward is set, plus
 once each time a card is opened. If it gets slow, save the result of `buyerKey` on each order in its own indexed column.
