@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { StampCard } from '@/components/stamps/StampCard'
 import { cardsOf, filledCard } from '@/lib/stamps/card'
+import { stampCodeEmail } from '@/lib/stamps/email'
+import { promoWords, rewardWords } from '@/lib/stamps/reward'
 import { readSignedId, sameSignature, signLink } from '@/lib/signedLink'
 
 const nights = (n: number) =>
@@ -24,10 +26,10 @@ describe('stamp cards', () => {
   })
 
   it('is filled by the scan that puts the last stamp on, and by no other', () => {
-    const filled = nights(10).filter((s) => filledCard(nights(10), s.ticketId, 5))
-    expect(filled.map((s) => s.ticketId)).toEqual([104, 109])
+    const filled = nights(10).map((s) => filledCard(nights(10), s.ticketId, 5))
+    expect(filled).toEqual([null, null, null, null, 1, null, null, null, null, 2])
     // A second ticket bought by the same person puts no stamp on.
-    expect(filledCard(nights(5), 999, 5)).toBe(false)
+    expect(filledCard(nights(5), 999, 5)).toBeNull()
   })
 
   it('shows each night, linked when it has a page, and the spots left', () => {
@@ -38,6 +40,39 @@ describe('stamp cards', () => {
     expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/events/night-2', '/events/night-3'])
     // The date in Whistler, not in UTC.
     expect(screen.getAllByText('January 18, 2027')).toHaveLength(3)
+  })
+})
+
+describe('what a full card gets', () => {
+  it('reads as the end of a sentence, for any mix of code and door reward', () => {
+    const promo = { percent: 50, tickets: 1 }
+    expect(rewardWords({ promo, reward: null })).toBe('50% off your next ticket')
+    expect(rewardWords({ promo, reward: 'free coat check' })).toBe('50% off your next ticket, and free coat check')
+    expect(rewardWords({ promo: null, reward: 'free coat check' })).toBe('free coat check')
+    expect(rewardWords({ promo: null, reward: null })).toBeNull()
+    expect(promoWords({ percent: 20, tickets: null }, 'their')).toBe('20% off their next order')
+    expect(promoWords({ percent: 20, tickets: 4 })).toBe('20% off up to 4 tickets in your next order')
+  })
+
+  it('shows the code on the card, and says when it has been used', () => {
+    const earned = { code: 'STAMPS-ABC123', promo: { percent: 50, tickets: 1 }, used: false }
+    const { rerender } = render(<StampCard number={1} stamps={nights(5)} size={5} earned={earned} />)
+    expect(screen.getByTestId('stamp-code').textContent).toMatch(/50% off your next ticket.*STAMPS-ABC123.*works once/)
+    rerender(<StampCard number={1} stamps={nights(5)} size={5} earned={{ ...earned, used: true }} />)
+    expect(screen.getByTestId('stamp-code').textContent).toContain('You have used this code.')
+    rerender(<StampCard number={1} stamps={nights(5)} size={5} earned={null} />)
+    expect(screen.queryByTestId('stamp-code')).toBeNull()
+  })
+
+  it('emails the code with how to use it, and escapes the name', () => {
+    const mail = stampCodeEmail({ name: 'Ada <b>', code: 'STAMPS-ABC123', promo: { percent: 50, tickets: 1 }, siteUrl: 'https://x.example', cardUrl: 'https://x.example/stamps/1-a' })
+    expect(mail.subject).toBe('You filled your stamp card: 50% off your next ticket')
+    for (const body of [mail.html, mail.text]) {
+      expect(body).toContain('STAMPS-ABC123')
+      expect(body).toContain('It works once.')
+      expect(body).toContain('https://x.example/stamps/1-a')
+    }
+    expect(mail.html).toContain('Ada &lt;b&gt;')
   })
 })
 

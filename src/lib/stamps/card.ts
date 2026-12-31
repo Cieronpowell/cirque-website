@@ -21,8 +21,8 @@ export function cardsOf<T>(stamps: T[], size: number): T[][] {
   return cards.length ? cards : [[]]
 }
 
-/** Whether this ticket's scan put on the stamp that filled a card. */
+/** The number of the card this ticket's scan filled (1 is their first), or null when it didn't fill one. */
 export function filledCard(stamps: Array<Pick<Stamp, 'ticketId'>>, ticketId: number, size: number) {
   const n = stamps.findIndex((s) => s.ticketId === ticketId) + 1
-  return n > 0 && n % size === 0
+  return n > 0 && n % size === 0 ? n / size : null
 }

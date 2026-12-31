@@ -23,6 +23,18 @@ describe('money', () => {
 })
 
 describe('computeTotals', () => {
+  it('takes a percent off only as many tickets as the code covers, dearest first', () => {
+    const mixed: PriceLine[] = [
+      { tierId: 1, name: 'Early bird', unitPrice: 2000, quantity: 3 },
+      { tierId: 2, name: 'VIP', unitPrice: 5000, quantity: 2 },
+    ]
+    const off = (maxTickets?: number | null) => computeTotals(mixed, { discountType: 'percent', amount: 50, maxTickets }, noFees).discount
+    expect(off(1)).toBe(2500)
+    expect(off(3)).toBe(6000)
+    expect(off(99)).toBe(8000)
+    for (const all of [undefined, null, 0]) expect(off(all)).toBe(8000)
+  })
+
   it('adds up tickets with no fees or codes', () => {
     expect(computeTotals(lines, null, noFees)).toEqual({
       ticketCount: 3,

@@ -838,6 +838,10 @@ export interface PromoCode {
    * How many orders can use it. Blank or 0 = unlimited.
    */
   maxUses?: number | null;
+  /**
+   * How many tickets in an order get the % off, dearest first. Blank or 0 = all of them.
+   */
+  maxTickets?: number | null;
   validFrom?: string | null;
   validUntil?: string | null;
   events?: (number | Event)[] | null;
@@ -1445,6 +1449,7 @@ export interface PromoCodesSelect<T extends boolean = true> {
   discountType?: T;
   amount?: T;
   maxUses?: T;
+  maxTickets?: T;
   validFrom?: T;
   validUntil?: T;
   events?: T;
@@ -2120,7 +2125,7 @@ export interface TicketingSetting {
     text?: string | null;
   };
   /**
-   * Used while the Hand stamps feature is on. Leave the reward empty to not offer one.
+   * Used while the Hand stamps feature is on. A full card can earn a promo code, something at the door, or both.
    */
   stampCard?: {
     /**
@@ -2128,7 +2133,15 @@ export interface TicketingSetting {
      */
     size?: number | null;
     /**
-     * Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.
+     * Each full card gets its own code, which works once. Blank or 0 = no code. Codes already earned keep working.
+     */
+    promoPercent?: number | null;
+    /**
+     * The dearest in the order. Blank or 0 = every ticket in it.
+     */
+    promoTickets?: number | null;
+    /**
+     * Leave empty for nothing. Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.
      */
     reward?: string | null;
   };
@@ -2327,6 +2340,8 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
     | T
     | {
         size?: T;
+        promoPercent?: T;
+        promoTickets?: T;
         reward?: T;
       };
   refundPolicy?: T;
