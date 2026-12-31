@@ -40,6 +40,14 @@ describe('ticketEmail', () => {
     expect(html).not.toContain('Ada <script>')
   })
 
+  it('links to the stamp card only when there is one', () => {
+    expect(ticketEmail(input).html + ticketEmail(input).text).not.toContain('stamp')
+    const stampCardUrl = 'https://cirque.example/stamps/1-abc'
+    const { html, text } = ticketEmail({ ...input, stampCardUrl })
+    expect(html).toContain(`href="${stampCardUrl}"`)
+    expect(text).toContain(`Your stamp card: ${stampCardUrl}`)
+  })
+
   it('offers Apple Wallet for each ticket only when it is set up', () => {
     expect(ticketEmail(input).html).not.toContain('Apple Wallet')
     expect(ticketEmail(input).text).not.toContain('Apple Wallet')

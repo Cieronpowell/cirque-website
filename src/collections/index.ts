@@ -15,12 +15,14 @@ import { Subscribers } from './Subscribers'
 import { TeamMembers } from './TeamMembers'
 import { Users } from './Users'
 import { Venues } from './Venues'
+import { Crews } from './ticketing/Crews'
 import { Guests } from './ticketing/Guests'
 import { LedgerEntries } from './ticketing/LedgerEntries'
 import { Orders } from './ticketing/Orders'
 import { PromoCodes } from './ticketing/PromoCodes'
 import { TicketOffers } from './ticketing/TicketOffers'
 import { TicketTiers } from './ticketing/TicketTiers'
+import { Shots } from './ticketing/Shots'
 import { Tickets } from './ticketing/Tickets'
 import { Waitlist } from './ticketing/Waitlist'
 
@@ -45,6 +47,7 @@ export const collections: CollectionConfig[] = [
   DJs,
   Venues,
   Galleries,
+  Shots,
   TicketTiers,
   PromoCodes,
   Orders,
@@ -53,6 +56,7 @@ export const collections: CollectionConfig[] = [
   Guests,
   Waitlist,
   TicketOffers,
+  Crews,
   LedgerEntries,
   RunSheets,
   MoneyPlans,

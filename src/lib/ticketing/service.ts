@@ -18,8 +18,11 @@ import { applyMerchPayment, applyMerchRefund } from '../merch/service'
 import { clearAlert, raiseAlert } from '../alerts'
 import { ticketEmailKey } from '../alerts/missedEmails'
 import { refundFailedAlert } from '../alerts/refunds'
+import { crewForCheckout } from '../crews/service'
 import { isFeatureOn } from '../featureFlags'
 import { payFirstOwner, takePassedOnTicket } from '../passOn/transfer'
+import { stampCardPath } from '../stamps/service'
+import { calendarLinks } from '../calendar'
 import { placeOf } from '../venues'
 
 export { getTicketingSettings, hashIp }
@@ -144,6 +147,9 @@ export type CheckoutInput = {
   email: unknown
   promoCode?: unknown
   acceptPolicy: boolean
+  /** The crew whose link they came through, and what it should call them. */
+  crewCode?: unknown
+  crewName?: unknown
   /** Buyer's IP address, for the hold limit. */
   ip?: string | null
 }
@@ -274,6 +280,7 @@ export async function startCheckout(deps: TicketingDeps, input: CheckoutInput): 
       acceptedPolicy: true,
       expiresAt,
       ipHash: ipHash ?? undefined,
+      ...(await crewForCheckout(payload, event.id as number, input.crewCode, input.crewName)),
     },
   })
 
@@ -664,6 +671,8 @@ export async function sendTicketsEmail(
     supportEmail: settings.supportEmail,
     gstNumber: settings.gstEnabled ? settings.gstNumber : null,
     appleWallet: Boolean(deps.appleWallet) && (await isFeatureOn(payload, 'appleWallet')),
+    stampCardUrl: (await isFeatureOn(payload, 'handStamps')) ? `${deps.siteUrl}${await stampCardPath(order)}` : null,
+    calendar: (await isFeatureOn(payload, 'addToCalendar')) ? calendarLinks(deps.siteUrl, event) : null,
   })
   try {
     await payload.sendEmail({

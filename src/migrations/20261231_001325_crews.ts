@@ -1,65 +1,25 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
-  await db.run(sql`CREATE TABLE \`waitlist\` (
+  await db.run(sql`CREATE TABLE \`crews\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
-  	\`event_id\` integer NOT NULL,
   	\`name\` text NOT NULL,
-  	\`email\` text NOT NULL,
-  	\`email_key\` text NOT NULL,
-  	\`status\` text DEFAULT 'unconfirmed' NOT NULL,
-  	\`queued_at\` text NOT NULL,
-  	\`token\` text NOT NULL,
+  	\`event_id\` integer NOT NULL,
+  	\`started_by\` text,
+  	\`code\` text NOT NULL,
   	\`updated_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   	\`created_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
   	FOREIGN KEY (\`event_id\`) REFERENCES \`events\`(\`id\`) ON UPDATE no action ON DELETE set null
   );
   `)
-  await db.run(sql`CREATE INDEX \`waitlist_event_idx\` ON \`waitlist\` (\`event_id\`);`)
-  await db.run(sql`CREATE INDEX \`waitlist_email_key_idx\` ON \`waitlist\` (\`email_key\`);`)
-  await db.run(sql`CREATE INDEX \`waitlist_status_idx\` ON \`waitlist\` (\`status\`);`)
-  await db.run(sql`CREATE INDEX \`waitlist_queued_at_idx\` ON \`waitlist\` (\`queued_at\`);`)
-  await db.run(sql`CREATE UNIQUE INDEX \`waitlist_token_idx\` ON \`waitlist\` (\`token\`);`)
-  await db.run(sql`CREATE INDEX \`waitlist_updated_at_idx\` ON \`waitlist\` (\`updated_at\`);`)
-  await db.run(sql`CREATE INDEX \`waitlist_created_at_idx\` ON \`waitlist\` (\`created_at\`);`)
-  await db.run(sql`CREATE TABLE \`ticket_offers\` (
-  	\`id\` integer PRIMARY KEY NOT NULL,
-  	\`event_id\` integer NOT NULL,
-  	\`ticket_id\` integer NOT NULL,
-  	\`seller_order_id\` integer NOT NULL,
-  	\`status\` text DEFAULT 'open' NOT NULL,
-  	\`price\` numeric NOT NULL,
-  	\`payback\` numeric NOT NULL,
-  	\`payback_gst\` numeric DEFAULT 0,
-  	\`payback_status\` text,
-  	\`promised_to_id\` integer,
-  	\`promised_until\` text,
-  	\`buyer_order_id\` integer,
-  	\`sold_at\` text,
-  	\`moved_at\` text,
-  	\`old_code\` text,
-  	\`updated_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
-  	\`created_at\` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
-  	FOREIGN KEY (\`event_id\`) REFERENCES \`events\`(\`id\`) ON UPDATE no action ON DELETE set null,
-  	FOREIGN KEY (\`ticket_id\`) REFERENCES \`tickets\`(\`id\`) ON UPDATE no action ON DELETE set null,
-  	FOREIGN KEY (\`seller_order_id\`) REFERENCES \`orders\`(\`id\`) ON UPDATE no action ON DELETE set null,
-  	FOREIGN KEY (\`promised_to_id\`) REFERENCES \`waitlist\`(\`id\`) ON UPDATE no action ON DELETE set null,
-  	FOREIGN KEY (\`buyer_order_id\`) REFERENCES \`orders\`(\`id\`) ON UPDATE no action ON DELETE set null
-  );
-  `)
-  await db.run(sql`CREATE INDEX \`ticket_offers_event_idx\` ON \`ticket_offers\` (\`event_id\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_ticket_idx\` ON \`ticket_offers\` (\`ticket_id\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_seller_order_idx\` ON \`ticket_offers\` (\`seller_order_id\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_status_idx\` ON \`ticket_offers\` (\`status\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_payback_status_idx\` ON \`ticket_offers\` (\`payback_status\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_promised_to_idx\` ON \`ticket_offers\` (\`promised_to_id\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_promised_until_idx\` ON \`ticket_offers\` (\`promised_until\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_buyer_order_idx\` ON \`ticket_offers\` (\`buyer_order_id\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_old_code_idx\` ON \`ticket_offers\` (\`old_code\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_updated_at_idx\` ON \`ticket_offers\` (\`updated_at\`);`)
-  await db.run(sql`CREATE INDEX \`ticket_offers_created_at_idx\` ON \`ticket_offers\` (\`created_at\`);`)
-  await db.run(sql`ALTER TABLE \`orders\` ADD \`pass_on_offer\` numeric;`)
-  await db.run(sql`CREATE INDEX \`orders_pass_on_offer_idx\` ON \`orders\` (\`pass_on_offer\`);`)
+  await db.run(sql`CREATE INDEX \`crews_event_idx\` ON \`crews\` (\`event_id\`);`)
+  await db.run(sql`CREATE UNIQUE INDEX \`crews_code_idx\` ON \`crews\` (\`code\`);`)
+  await db.run(sql`CREATE INDEX \`crews_updated_at_idx\` ON \`crews\` (\`updated_at\`);`)
+  await db.run(sql`CREATE INDEX \`crews_created_at_idx\` ON \`crews\` (\`created_at\`);`)
+  // "ON DELETE set null" is added by hand: Payload leaves it out, then its dev schema push tries to rebuild the table and fails.
+  await db.run(sql`ALTER TABLE \`orders\` ADD \`crew_id\` integer REFERENCES crews(id) ON DELETE set null;`)
+  await db.run(sql`ALTER TABLE \`orders\` ADD \`crew_name\` text;`)
+  await db.run(sql`CREATE INDEX \`orders_crew_idx\` ON \`orders\` (\`crew_id\`);`)
   // Rebuild the editing-lock table instead of ALTER TABLE ... ADD, so its column order matches what
   // Payload's dev schema push expects (see 20261220_041111_djs). It only holds short-lived locks.
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
@@ -78,8 +38,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	\`tickets_id\` integer,
   	\`merch_orders_id\` integer,
   	\`guests_id\` integer,
-  	\`waitlist_id\` integer,
-  	\`ticket_offers_id\` integer,
+  	\`crews_id\` integer,
   	\`ledger_entries_id\` integer,
   	\`run_sheets_id\` integer,
   	\`money_plans_id\` integer,
@@ -102,8 +61,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	FOREIGN KEY (\`tickets_id\`) REFERENCES \`tickets\`(\`id\`) ON UPDATE no action ON DELETE cascade,
   	FOREIGN KEY (\`merch_orders_id\`) REFERENCES \`merch_orders\`(\`id\`) ON UPDATE no action ON DELETE cascade,
   	FOREIGN KEY (\`guests_id\`) REFERENCES \`guests\`(\`id\`) ON UPDATE no action ON DELETE cascade,
-  	FOREIGN KEY (\`waitlist_id\`) REFERENCES \`waitlist\`(\`id\`) ON UPDATE no action ON DELETE cascade,
-  	FOREIGN KEY (\`ticket_offers_id\`) REFERENCES \`ticket_offers\`(\`id\`) ON UPDATE no action ON DELETE cascade,
+  	FOREIGN KEY (\`crews_id\`) REFERENCES \`crews\`(\`id\`) ON UPDATE no action ON DELETE cascade,
   	FOREIGN KEY (\`ledger_entries_id\`) REFERENCES \`ledger_entries\`(\`id\`) ON UPDATE no action ON DELETE cascade,
   	FOREIGN KEY (\`run_sheets_id\`) REFERENCES \`run_sheets\`(\`id\`) ON UPDATE no action ON DELETE cascade,
   	FOREIGN KEY (\`money_plans_id\`) REFERENCES \`money_plans\`(\`id\`) ON UPDATE no action ON DELETE cascade,
@@ -134,8 +92,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_tickets_id_idx\` ON \`payload_locked_documents_rels\` (\`tickets_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_merch_orders_id_idx\` ON \`payload_locked_documents_rels\` (\`merch_orders_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_guests_id_idx\` ON \`payload_locked_documents_rels\` (\`guests_id\`);`)
-  await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_waitlist_id_idx\` ON \`payload_locked_documents_rels\` (\`waitlist_id\`);`)
-  await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_ticket_offers_id_idx\` ON \`payload_locked_documents_rels\` (\`ticket_offers_id\`);`)
+  await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_crews_id_idx\` ON \`payload_locked_documents_rels\` (\`crews_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_ledger_entries_id_idx\` ON \`payload_locked_documents_rels\` (\`ledger_entries_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_run_sheets_id_idx\` ON \`payload_locked_documents_rels\` (\`run_sheets_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_money_plans_id_idx\` ON \`payload_locked_documents_rels\` (\`money_plans_id\`);`)
@@ -147,11 +104,15 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_contacts_id_idx\` ON \`payload_locked_documents_rels\` (\`contacts_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_subscribers_id_idx\` ON \`payload_locked_documents_rels\` (\`subscribers_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_users_id_idx\` ON \`payload_locked_documents_rels\` (\`users_id\`);`)
-  await db.run(sql`ALTER TABLE \`ticketing_settings\` ADD \`pass_on_card_fee\` text DEFAULT 'owner' NOT NULL;`)
-  await db.run(sql`ALTER TABLE \`ticketing_settings\` ADD \`pass_on_offer_hours\` numeric DEFAULT 12;`)
+  await db.run(sql`ALTER TABLE \`ticketing_settings\` ADD \`crew_reward_size\` numeric DEFAULT 6;`)
+  await db.run(sql`ALTER TABLE \`ticketing_settings\` ADD \`crew_reward_text\` text;`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  // Dropped in place: rebuilding orders, as Payload suggests, would put every ticket's link to its order at risk.
+  await db.run(sql`DROP INDEX \`orders_crew_idx\`;`)
+  await db.run(sql`ALTER TABLE \`orders\` DROP COLUMN \`crew_id\`;`)
+  await db.run(sql`ALTER TABLE \`orders\` DROP COLUMN \`crew_name\`;`)
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
   await db.run(sql`CREATE TABLE \`__new_payload_locked_documents_rels\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
@@ -231,11 +192,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_contacts_id_idx\` ON \`payload_locked_documents_rels\` (\`contacts_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_subscribers_id_idx\` ON \`payload_locked_documents_rels\` (\`subscribers_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_users_id_idx\` ON \`payload_locked_documents_rels\` (\`users_id\`);`)
-  await db.run(sql`DROP INDEX \`orders_pass_on_offer_idx\`;`)
-  await db.run(sql`ALTER TABLE \`orders\` DROP COLUMN \`pass_on_offer\`;`)
-  await db.run(sql`ALTER TABLE \`ticketing_settings\` DROP COLUMN \`pass_on_card_fee\`;`)
-  await db.run(sql`ALTER TABLE \`ticketing_settings\` DROP COLUMN \`pass_on_offer_hours\`;`)
-  // Last: the editing-lock table and orders point at these until they've been changed above.
-  await db.run(sql`DROP TABLE \`ticket_offers\`;`)
-  await db.run(sql`DROP TABLE \`waitlist\`;`)
+  await db.run(sql`ALTER TABLE \`ticketing_settings\` DROP COLUMN \`crew_reward_size\`;`)
+  await db.run(sql`ALTER TABLE \`ticketing_settings\` DROP COLUMN \`crew_reward_text\`;`)
+  await db.run(sql`DROP TABLE \`crews\`;`)
 }

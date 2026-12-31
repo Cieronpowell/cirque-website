@@ -1,3 +1,4 @@
+import { SHOTS_FOLDER } from '../camera/folder'
 import { listAll, type BackupStores } from './stores'
 
 export const PHOTO_PREFIX = 'photos/'
@@ -41,7 +42,8 @@ export async function backUpPhotos({ db, photos, backups }: BackupStores, now = 
   const liveKeys = new Set(live.map((o) => o.key))
   const copiedEtag = new Map(copies.map((o) => [o.key.slice(PHOTO_PREFIX.length), o.customMetadata?.sourceEtag]))
 
-  const toSave = live.filter((o) => copiedEtag.get(o.key) !== o.etag).map((o) => o.key)
+  // Not guest photos: most are never published, and copies are kept for years.
+  const toSave = live.filter((o) => !o.key.startsWith(`${SHOTS_FOLDER}/`) && copiedEtag.get(o.key) !== o.etag).map((o) => o.key)
   const toPutBack = [...expected].filter((key) => !liveKeys.has(key) && copiedEtag.has(key))
   const jobs = [
     ...toPutBack.map((key) => async () => {

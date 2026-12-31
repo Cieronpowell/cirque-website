@@ -23,6 +23,8 @@ vi.mock('@/lib/featureFlags', () => ({ isFeatureOn: async () => false }))
 const passOn = vi.hoisted(() => ({ passOnByTicket: vi.fn(async () => ({})), passedOnTickets: vi.fn(async () => [] as Array<{ payback: number; sent: boolean }>) }))
 vi.mock('@/lib/passOn/waitlist', () => passOn)
 vi.mock('@/lib/passOn/actions', () => ({}))
+vi.mock('@/lib/crews/actions', () => ({ crewAction: vi.fn() }))
+vi.mock('@/lib/crews/service', () => ({ crewOfOrder: vi.fn() }))
 vi.mock('@/lib/ticketing/deps', () => ({ ticketingDeps: () => ({}) }))
 vi.mock('@/lib/ticketing/service', () => ({
   findOrderByToken: async () => saved(),

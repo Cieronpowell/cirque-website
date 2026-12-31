@@ -29,6 +29,21 @@ export const FEATURES = {
     label: 'Guest list',
     description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
   },
+  handStamps: {
+    label: 'Hand stamps',
+    description:
+      'Every night a fan comes to puts an ink stamp on their stamp card. The link to it is in their ticket email. Set what a full card gets under Ticketing settings, and the door page tells staff when someone fills one.',
+  },
+  crews: {
+    label: 'Crews',
+    description:
+      'After buying, a fan can start a crew and send friends a link. Everyone who buys through it joins a human pyramid, one acrobat per ticket. Set a reward for big crews under Ticketing settings.',
+  },
+  nightCamera: {
+    label: 'Night camera',
+    description:
+      'Every ticket comes with a 12-shot disposable camera on the fan’s phone. It works during the event, and the photos develop at noon the next day. Fans get an email when they are ready. You pick which go on the event page, under Guest photos, and the rest are deleted after 30 days.',
+  },
   doorLookup: {
     label: 'Find tickets by name at the door',
     description:
@@ -92,6 +107,15 @@ export const FEATURES = {
     label: 'Tonight page',
     description:
       "On the night, an event's page shows who is on now, who is next, the set times and how to get home, from 3 hours before doors. Set times come from the Run sheet, so switch that on too. Adds Getting home to the menu, and the address /tonight, which opens whichever event is on.",
+  },
+  addToCalendar: {
+    label: 'Add to calendar',
+    description: "Links on an event's page, the tickets page and the ticket email that put the night in a fan's phone calendar.",
+  },
+  dayBeforeEmail: {
+    label: 'Day-before email',
+    description:
+      'At noon the day before an event, emails everyone with a ticket the door time, venue and their tickets again. It is one more email per order, and the free Resend plan stops at 100 emails a day, so check the plan first.',
   },
 } as const satisfies Record<string, { label: string; description: string }>
 

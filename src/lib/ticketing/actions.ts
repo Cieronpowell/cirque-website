@@ -41,6 +41,8 @@ export async function buyTicketsAction(_prev: BuyState, formData: FormData): Pro
       email: formData.get('email'),
       promoCode: formData.get('promoCode'),
       acceptPolicy: formData.get('acceptPolicy') === 'on',
+      crewCode: formData.get('crewCode'),
+      crewName: formData.get('crewName'),
       ip: ip === 'unknown' ? null : ip,
     })
     if (!res.ok) return { status: 'error', message: res.error, field: res.field }

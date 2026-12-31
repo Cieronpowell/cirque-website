@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 import { GROUPS } from '../lib/admin/groups'
 
+import { DEFAULT_CARD_SIZE, MAX_CARD_SIZE, MIN_CARD_SIZE } from '../lib/stamps/card'
 import { adminOnly } from '../lib/ticketing/access'
 
 export const DEFAULT_REFUND_POLICY =
@@ -93,6 +94,56 @@ export const TicketingSettings: GlobalConfig = {
               max: 72,
               defaultValue: 12,
               admin: { width: '50%', step: 1, description: 'Then it goes to the next person. Shorter close to the night.' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'crewReward',
+      type: 'group',
+      label: 'Crew reward',
+      admin: { description: 'Used while the Crews feature is on. Leave the reward empty to not offer one.' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'size', type: 'number', label: 'Tickets needed', min: 2, max: 30, defaultValue: 6, admin: { width: '30%', step: 1 } },
+            {
+              name: 'text',
+              type: 'text',
+              label: 'What the crew gets',
+              maxLength: 80,
+              admin: { width: '70%', description: 'Finishes the sentence "Your crew gets…", e.g. "a free ticket to the next one".' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'stampCard',
+      type: 'group',
+      label: 'Stamp card',
+      admin: { description: 'Used while the Hand stamps feature is on. Leave the reward empty to not offer one.' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'size',
+              type: 'number',
+              label: 'Stamps to fill a card',
+              min: MIN_CARD_SIZE,
+              max: MAX_CARD_SIZE,
+              defaultValue: DEFAULT_CARD_SIZE,
+              admin: { width: '30%', step: 1, description: 'One stamp per night. Changing this re-sorts the stamps people already have.' },
+            },
+            {
+              name: 'reward',
+              type: 'text',
+              label: 'What a full card gets',
+              maxLength: 80,
+              admin: { width: '70%', description: 'Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.' },
             },
           ],
         },

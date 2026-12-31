@@ -71,6 +71,7 @@ export interface Config {
     djs: Dj;
     venues: Venue;
     galleries: Gallery;
+    shots: Shot;
     'ticket-tiers': TicketTier;
     'promo-codes': PromoCode;
     orders: Order;
@@ -79,6 +80,7 @@ export interface Config {
     guests: Guest;
     waitlist: Waitlist;
     'ticket-offers': TicketOffer;
+    crews: Crew;
     'ledger-entries': LedgerEntry;
     'run-sheets': RunSheet;
     'money-plans': MoneyPlan;
@@ -110,6 +112,9 @@ export interface Config {
       contacts: 'contacts';
       events: 'events';
     };
+    crews: {
+      orders: 'orders';
+    };
     'team-members': {
       contacts: 'contacts';
     };
@@ -119,6 +124,7 @@ export interface Config {
     djs: DjsSelect<false> | DjsSelect<true>;
     venues: VenuesSelect<false> | VenuesSelect<true>;
     galleries: GalleriesSelect<false> | GalleriesSelect<true>;
+    shots: ShotsSelect<false> | ShotsSelect<true>;
     'ticket-tiers': TicketTiersSelect<false> | TicketTiersSelect<true>;
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
@@ -127,6 +133,7 @@ export interface Config {
     guests: GuestsSelect<false> | GuestsSelect<true>;
     waitlist: WaitlistSelect<false> | WaitlistSelect<true>;
     'ticket-offers': TicketOffersSelect<false> | TicketOffersSelect<true>;
+    crews: CrewsSelect<false> | CrewsSelect<true>;
     'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
     'run-sheets': RunSheetsSelect<false> | RunSheetsSelect<true>;
     'money-plans': MoneyPlansSelect<false> | MoneyPlansSelect<true>;
@@ -705,35 +712,50 @@ export interface LedgerEntry {
   createdAt: string;
 }
 /**
- * Discount codes fans type at checkout. Leave events and tiers blank to allow every one.
+ * Photos fans took with the night camera. Tick the good ones, press Edit, and set them to On the site: they show on the event’s page once they have developed. The rest are deleted 30 days after that.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "promo-codes".
+ * via the `definition` "shots".
  */
-export interface PromoCode {
+export interface Shot {
   id: number;
-  /**
-   * Letters, numbers, - and _. Not case sensitive.
-   */
+  status: 'new' | 'shared' | 'hidden';
+  event: number | Event;
+  ticket: number | Ticket;
+  developsAt: string;
+  sendKey: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * One row per ticket (and QR code). Use Door scanner to check people in.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tickets".
+ */
+export interface Ticket {
+  id: number;
   code: string;
-  discountType: 'percent' | 'fixed';
+  event: number | Event;
+  tier: number | TicketTier;
+  order: number | Order;
+  holderName?: string | null;
   /**
-   * Percent (e.g. 10) or dollars (e.g. 5)
+   * Set to Void to stop a ticket working at the door.
    */
-  amount: number;
-  /**
-   * How many orders can use it. Blank or 0 = unlimited.
-   */
-  maxUses?: number | null;
-  validFrom?: string | null;
-  validUntil?: string | null;
-  events?: (number | Event)[] | null;
-  tiers?: (number | TicketTier)[] | null;
-  /**
-   * Who it is for, e.g. "DJ guest list"
-   */
-  notes?: string | null;
-  active?: boolean | null;
+  status: 'held' | 'valid' | 'checked-in' | 'void';
+  expiresAt?: string | null;
+  checkedInAt?: string | null;
+  checkedInBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -768,6 +790,8 @@ export interface Order {
   refundedAmount?: number | null;
   promoCode?: (number | null) | PromoCode;
   acceptedPolicy?: boolean | null;
+  crew?: (number | null) | Crew;
+  crewName?: string | null;
   notes?: string | null;
   square?: {
     paymentLinkId?: string | null;
@@ -787,30 +811,62 @@ export interface Order {
   expiresAt?: string | null;
   paidAt?: string | null;
   refundedAt?: string | null;
+  photosEmailAt?: string | null;
   emailSentAt?: string | null;
+  dayBeforeSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * One row per ticket (and QR code). Use Door scanner to check people in.
+ * Discount codes fans type at checkout. Leave events and tiers blank to allow every one.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tickets".
+ * via the `definition` "promo-codes".
  */
-export interface Ticket {
+export interface PromoCode {
   id: number;
-  code: string;
-  event: number | Event;
-  tier: number | TicketTier;
-  order: number | Order;
-  holderName?: string | null;
   /**
-   * Set to Void to stop a ticket working at the door.
+   * Letters, numbers, - and _. Not case sensitive.
    */
-  status: 'held' | 'valid' | 'checked-in' | 'void';
-  expiresAt?: string | null;
-  checkedInAt?: string | null;
-  checkedInBy?: (number | null) | User;
+  code: string;
+  discountType: 'percent' | 'fixed';
+  /**
+   * Percent (e.g. 10) or dollars (e.g. 5)
+   */
+  amount: number;
+  /**
+   * How many orders can use it. Blank or 0 = unlimited.
+   */
+  maxUses?: number | null;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  events?: (number | Event)[] | null;
+  tiers?: (number | TicketTier)[] | null;
+  /**
+   * Who it is for, e.g. "DJ guest list"
+   */
+  notes?: string | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Friends who bought together through one link. Fans start these themselves. You can change a name you don’t like.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crews".
+ */
+export interface Crew {
+  id: number;
+  name: string;
+  event: number | Event;
+  startedBy?: string | null;
+  code: string;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1111,6 +1167,10 @@ export interface PayloadLockedDocument {
         value: number | Gallery;
       } | null)
     | ({
+        relationTo: 'shots';
+        value: number | Shot;
+      } | null)
+    | ({
         relationTo: 'ticket-tiers';
         value: number | TicketTier;
       } | null)
@@ -1141,6 +1201,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ticket-offers';
         value: number | TicketOffer;
+      } | null)
+    | ({
+        relationTo: 'crews';
+        value: number | Crew;
       } | null)
     | ({
         relationTo: 'ledger-entries';
@@ -1334,6 +1398,28 @@ export interface GalleriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shots_select".
+ */
+export interface ShotsSelect<T extends boolean = true> {
+  status?: T;
+  event?: T;
+  ticket?: T;
+  developsAt?: T;
+  sendKey?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ticket-tiers_select".
  */
 export interface TicketTiersSelect<T extends boolean = true> {
@@ -1396,6 +1482,8 @@ export interface OrdersSelect<T extends boolean = true> {
   refundedAmount?: T;
   promoCode?: T;
   acceptedPolicy?: T;
+  crew?: T;
+  crewName?: T;
   notes?: T;
   square?:
     | T
@@ -1419,7 +1507,9 @@ export interface OrdersSelect<T extends boolean = true> {
   expiresAt?: T;
   paidAt?: T;
   refundedAt?: T;
+  photosEmailAt?: T;
   emailSentAt?: T;
+  dayBeforeSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1549,6 +1639,19 @@ export interface TicketOffersSelect<T extends boolean = true> {
   soldAt?: T;
   movedAt?: T;
   oldCode?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crews_select".
+ */
+export interface CrewsSelect<T extends boolean = true> {
+  name?: T;
+  event?: T;
+  startedBy?: T;
+  code?: T;
+  orders?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2007,6 +2110,29 @@ export interface TicketingSetting {
     offerHours?: number | null;
   };
   /**
+   * Used while the Crews feature is on. Leave the reward empty to not offer one.
+   */
+  crewReward?: {
+    size?: number | null;
+    /**
+     * Finishes the sentence "Your crew gets…", e.g. "a free ticket to the next one".
+     */
+    text?: string | null;
+  };
+  /**
+   * Used while the Hand stamps feature is on. Leave the reward empty to not offer one.
+   */
+  stampCard?: {
+    /**
+     * One stamp per night. Changing this re-sorts the stamps people already have.
+     */
+    size?: number | null;
+    /**
+     * Finishes the sentence "Fill the card and you get…", e.g. "free coat check". Door staff see it when someone fills a card.
+     */
+    reward?: string | null;
+  };
+  /**
    * Shown at checkout (fans must tick to accept) and in ticket emails.
    */
   refundPolicy?: string | null;
@@ -2068,6 +2194,9 @@ export interface FeatureFlag {
         | 'shrinkPhotos'
         | 'bulkPhotoUpload'
         | 'guestList'
+        | 'handStamps'
+        | 'crews'
+        | 'nightCamera'
         | 'doorLookup'
         | 'waitlist'
         | 'contacts'
@@ -2081,6 +2210,8 @@ export interface FeatureFlag {
         | 'runSheet'
         | 'moneyForecast'
         | 'tonight'
+        | 'addToCalendar'
+        | 'dayBeforeEmail'
       )[]
     | null;
   updatedAt?: string | null;
@@ -2185,6 +2316,18 @@ export interface TicketingSettingsSelect<T extends boolean = true> {
     | {
         cardFee?: T;
         offerHours?: T;
+      };
+  crewReward?:
+    | T
+    | {
+        size?: T;
+        text?: T;
+      };
+  stampCard?:
+    | T
+    | {
+        size?: T;
+        reward?: T;
       };
   refundPolicy?: T;
   updatedAt?: T;

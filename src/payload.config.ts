@@ -19,6 +19,7 @@ import { LegalPages } from './globals/LegalPages'
 import { SiteSettings } from './globals/SiteSettings'
 import { createCloudflareLogger } from './lib/logger'
 import { TicketingSettings } from './globals/TicketingSettings'
+import { dayBeforeEndpoints } from './lib/ticketing/dayBeforeEndpoint'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
 import { planEndpoints } from './lib/plan/endpoints'
@@ -33,6 +34,8 @@ import { newEventEndpoints } from './lib/admin/createNewEvent'
 import { galleryPhotosEndpoints } from './lib/admin/galleryPhotos'
 import { isFeatureOn } from './lib/featureFlags'
 import { shrinkPhotos } from './lib/images/plugin'
+import { cameraEndpoints } from './lib/camera/endpoint'
+import { SHOTS_FOLDER } from './lib/camera/folder'
 import { testOutbox } from './lib/testOutbox'
 import { standInUrl } from './lib/ticketing/env'
 
@@ -108,7 +111,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, HomepageDesign, GettingHome, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...passOnEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints, ...tonightEndpoints],
+  endpoints: [...ticketingEndpoints, ...dayBeforeEndpoints, ...merchEndpoints, ...passOnEndpoints, ...galleryEndpoints, ...cameraEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints, ...tonightEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
   email: standIn
@@ -142,7 +145,8 @@ export default buildConfig({
     shrinkPhotos({ collection: 'media', images: cloudflare.env.IMAGES, enabled: (req) => isFeatureOn(req.payload, 'shrinkPhotos') }),
     r2Storage({
       bucket: cloudflare.env.R2,
-      collections: { media: true },
+      // Guest photos get their own folder, which the nightly backup leaves out.
+      collections: { media: true, shots: { prefix: SHOTS_FOLDER } },
     }),
   ],
 })

@@ -18,6 +18,9 @@ This page explains what the Cirque Whistler knows about you, why, and what you c
 
 - When you buy tickets: your name, your email address, what you bought and what you paid.
 - When you join a waitlist for a sold-out event: your name and email address. We delete them 30 days after the event.
+- When your ticket is scanned at the door: which event you came to, and when. We use it to make your stamp card, which opens from the link in your ticket email, and to work out rewards for coming often.
+- When you start or join a crew: the crew's name, and the name you choose to show in it. Anyone with the crew's link sees both.
+- When you use the night camera: the photos you take, and which ticket they were taken on. Only our team sees them, and you once they develop, unless we pick one for the site. We delete the others 30 days after they develop.
 - When you buy merch: the same, plus your address if you ask for delivery.
 - When you join the mailing list: your email address, and your name if you give it.
 - When you are on a guest list: your name, how many people you can bring, any note about your entry, and when you arrived.
@@ -30,7 +33,7 @@ We don't collect your card number. You type it into a form run by Square, our pa
 
 ## Why we use it
 
-- To send your tickets or order, let you in at the door, and help if something goes wrong.
+- To send your tickets or order, remind you the day before, let you in at the door, and help if something goes wrong.
 - To offer you a ticket when one comes up, if you joined a waitlist.
 - To send refunds and keep the financial records the law asks for.
 - To email you about events, only if you joined the mailing list. Use the unsubscribe link in our newsletters, or ask us, and we will take you off it.
