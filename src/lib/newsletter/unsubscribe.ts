@@ -2,23 +2,14 @@ import type { Payload } from 'payload'
 
 import type { Subscriber } from '@/payload-types'
 import { createRateLimiter } from '../rateLimit'
+import { readSignedId, sameSignature, signLink } from '../signedLink'
 import { siteUrl } from '../ticketing/env'
 
 /** Whether they're off the list, and how their last press went. */
 export type UnsubscribeState = { off: boolean; changed?: boolean; error?: string }
 
-/**
- * Signs one person's unsubscribe link. It's worked out from PAYLOAD_SECRET rather than stored, so
- * changing that secret breaks the links in emails already sent. The email is part of it because
- * SQLite can give a deleted signup's id to someone new.
- */
-async function sign({ id, email }: Pick<Subscriber, 'id' | 'email'>, secret = process.env.PAYLOAD_SECRET): Promise<string> {
-  if (!secret) throw new Error('PAYLOAD_SECRET is not set')
-  const text = new TextEncoder()
-  const key = await crypto.subtle.importKey('raw', text.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const mac = await crypto.subtle.sign('HMAC', key, text.encode(`cirque-unsubscribe:${id}:${email}`))
-  return Array.from(new Uint8Array(mac).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
-}
+/** The email is part of the signature because SQLite can give a deleted signup's id to someone new. */
+const sign = ({ id, email }: Pick<Subscriber, 'id' | 'email'>) => signLink(`cirque-unsubscribe:${id}:${email}`)
 
 export const unsubscribeToken = async (person: Pick<Subscriber, 'id' | 'email'>) => `${person.id}-${await sign(person)}`
 
@@ -27,20 +18,17 @@ export const unsubscribeUrl = async (person: Pick<Subscriber, 'id' | 'email'>) =
 
 /** The signup an unsubscribe link belongs to, or null for a link that isn't one of ours. */
 export async function findByUnsubscribeToken(payload: Pick<Payload, 'find'>, token: unknown): Promise<Subscriber | null> {
-  const [, id, given] = (typeof token === 'string' && /^(\d{1,15})-([0-9a-f]{32})$/.exec(token)) || []
-  if (!id || !given) return null
+  const link = readSignedId(token)
+  if (!link) return null
   const { docs } = await payload.find({
     collection: 'subscribers',
-    where: { id: { equals: Number(id) } },
+    where: { id: { equals: link.id } },
     limit: 1,
     depth: 0,
     overrideAccess: true,
   })
   if (!docs[0]) return null
-  const expected = await sign(docs[0])
-  let diff = 0
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i)
-  return diff === 0 ? docs[0] : null
+  return sameSignature(await sign(docs[0]), link.signature) ? docs[0] : null
 }
 
 /**

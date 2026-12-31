@@ -17,6 +17,7 @@ This page explains what the Cirque Whistler knows about you, why, and what you c
 ## What we collect
 
 - When you buy tickets: your name, your email address, what you bought and what you paid.
+- When your ticket is scanned at the door: which event you came to, and when. We use it to make your stamp card, which opens from the link in your ticket email, and to work out rewards for coming often.
 - When you start or join a crew: the crew's name, and the name you choose to show in it. Anyone with the crew's link sees both.
 - When you use the night camera: the photos you take, and which ticket they were taken on. Only our team sees them, and you once they develop, unless we pick one for the site. We delete the others 30 days after they develop.
 - When you buy merch: the same, plus your address if you ask for delivery.

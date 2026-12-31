@@ -20,6 +20,7 @@ import { ticketEmailKey } from '../alerts/missedEmails'
 import { refundFailedAlert } from '../alerts/refunds'
 import { crewForCheckout } from '../crews/service'
 import { isFeatureOn } from '../featureFlags'
+import { stampCardPath } from '../stamps/service'
 import { calendarLinks } from '../calendar'
 import { placeOf } from '../venues'
 
@@ -630,6 +631,7 @@ export async function sendTicketsEmail(
     supportEmail: settings.supportEmail,
     gstNumber: settings.gstEnabled ? settings.gstNumber : null,
     appleWallet: Boolean(deps.appleWallet) && (await isFeatureOn(payload, 'appleWallet')),
+    stampCardUrl: (await isFeatureOn(payload, 'handStamps')) ? `${deps.siteUrl}${await stampCardPath(order)}` : null,
     calendar: (await isFeatureOn(payload, 'addToCalendar')) ? calendarLinks(deps.siteUrl, event) : null,
   })
   try {

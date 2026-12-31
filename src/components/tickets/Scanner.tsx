@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { TicketLookup } from './TicketLookup'
 
 /** 'unknown' means the ticket couldn't be checked, which is not the same as a bad ticket. */
-type Result = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string; title?: string; arrived?: number }
+type Result = { result: 'ok' | 'already' | 'invalid' | 'unknown'; message: string; title?: string; arrived?: number; reward?: string }
 type EventOption = { id: string; label: string }
 
 /** Solid, high-contrast colours with a symbol too, so the state reads at a glance in the dark. */
@@ -17,7 +17,7 @@ const STYLES: Record<Result['result'], { box: string; symbol: string; title: str
   unknown: { box: 'bg-white text-black', symbol: '?', title: "Couldn't check" },
 }
 
-/** "Let in" clears itself after this long, so the line keeps moving. Anything else waits for a tap. */
+/** "Let in" clears itself after this long, so the line keeps moving. Anything else, or a reward to hand over, waits for a tap. */
 const NEXT_AFTER_MS = 3000
 /** A ticket still in front of the camera, or gone for less than this, isn't scanned again. */
 const SAME_TICKET_MS = 3000
@@ -113,7 +113,7 @@ export function Scanner({
     if (!result) return
     focusedBefore.current = document.activeElement
     nextButton.current?.focus()
-    if (result.result !== 'ok') return
+    if (result.result !== 'ok' || result.reward) return
     const timer = setTimeout(next, NEXT_AFTER_MS)
     return () => clearTimeout(timer)
   }, [result, next])
@@ -217,6 +217,11 @@ export function Scanner({
               </div>
               <div className="text-4xl font-extrabold">{result.title ?? style.title}</div>
               <div className="text-2xl font-medium">{result.message}</div>
+              {result.reward && (
+                <div data-testid="scan-reward" className="mt-4 rounded-xl bg-white p-5 text-2xl font-bold text-black">
+                  {result.reward}
+                </div>
+              )}
             </div>
             <button ref={nextButton} type="button" className={`${bigButton} bg-black text-white`} onClick={next}>
               {camera === 'on' ? 'Scan next ticket' : 'Next'}

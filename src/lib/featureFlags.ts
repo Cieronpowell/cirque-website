@@ -29,6 +29,11 @@ export const FEATURES = {
     label: 'Guest list',
     description: "Add names to an event's guest list, and let door staff find them and check them in on the door page.",
   },
+  handStamps: {
+    label: 'Hand stamps',
+    description:
+      'Every night a fan comes to puts an ink stamp on their stamp card. The link to it is in their ticket email. Set what a full card gets under Ticketing settings, and the door page tells staff when someone fills one.',
+  },
   crews: {
     label: 'Crews',
     description:

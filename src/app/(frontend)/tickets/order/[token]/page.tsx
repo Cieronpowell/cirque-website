@@ -60,6 +60,7 @@ export default async function OrderPage({ params }: Props) {
     canUseAppleWallet((await headers()).get('user-agent')) &&
     walletFromEnv() !== null &&
     (await isFeatureOn(payload, 'appleWallet'))
+  const stampCard = paid && (await isFeatureOn(payload, 'handStamps'))
   const calendar = paid && event._status === 'published' && !hasEnded(event) && (await isFeatureOn(payload, 'addToCalendar'))
   const showCrew = paid && tickets.length > 0 && !hasEnded(event) && (await isFeatureOn(payload, 'crews'))
   const crew = showCrew ? await crewOfOrder(payload, order) : null
@@ -137,6 +138,12 @@ export default async function OrderPage({ params }: Props) {
                   </li>
                 ))}
               </ol>
+              {stampCard && (
+                <p data-testid="stamp-note" className="border-l-4 border-circus bg-cream p-5 text-stub-ink">
+                  <strong>Come out, get stamped.</strong> Every night you come to puts a stamp on your card. The link to it is in your
+                  ticket email.{settings.stamps.reward && ` Fill all ${settings.stamps.size} spots and you get ${settings.stamps.reward}.`}
+                </p>
+              )}
               {(camera === 'early' || camera === 'developing') && (
                 <p data-testid="camera-note" className="border-l-4 border-circus bg-cream p-5 text-stub-ink">
                   {camera === 'early' ? (
