@@ -28,6 +28,8 @@ have developed. Delete anything that shouldn't exist: that removes the file too.
 - Browsers inside other apps, such as Instagram, may not allow the viewfinder. The button then opens the
   phone's own camera. The site can't stop someone picking an old photo there.
 - Until a photo develops only the team can open it. After that, only its owner can, unless it's on the site.
+- A photo's develop time is set when it's taken. Changing the event's times during or after the night doesn't
+  move photos already taken.
 - Guest photos are left out of the nightly backup, because most are never published.
 
 ## The hourly job
