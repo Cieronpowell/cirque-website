@@ -31,6 +31,17 @@ export const Events: CollectionConfig = {
             path: '/overview',
             tab: { label: 'Overview', href: '/overview', order: 50 },
           },
+          // These two show only while their feature is on: it decides who can read the collection.
+          runSheet: {
+            Component: '/components/admin/RunSheetView#RunSheetView',
+            path: '/run-sheet',
+            tab: { label: 'Run sheet', href: '/run-sheet', order: 60, condition: ({ permissions }) => Boolean(permissions?.collections?.['run-sheets']?.read) },
+          },
+          forecast: {
+            Component: '/components/admin/ForecastView#ForecastView',
+            path: '/forecast',
+            tab: { label: 'Forecast', href: '/forecast', order: 70, condition: ({ permissions }) => Boolean(permissions?.collections?.['money-plans']?.read) },
+          },
         },
       },
     },
@@ -45,6 +56,14 @@ export const Events: CollectionConfig = {
   },
   versions: { drafts: true },
   hooks: {
+    // A run sheet and forecast are nothing without their event, and would stop it being deleted.
+    beforeDelete: [
+      async ({ id, req }) => {
+        for (const collection of ['run-sheets', 'money-plans'] as const) {
+          await req.payload.delete({ collection, where: { event: { equals: id } }, req })
+        }
+      },
+    ],
     // An event gets its gallery once it has ended: here when a past event is published or edited,
     // otherwise from the hourly job (createGalleriesForEndedEvents).
     afterChange: [

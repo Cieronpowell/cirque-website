@@ -33,8 +33,8 @@ Changing the setting doesn't change tickets already put up.
 | Task | Where |
 | --- | --- |
 | See who is waiting | **Tickets & sales → Waitlist**. Entries are deleted 30 days after the night. |
-| See passed-on tickets | **Tickets & sales → Passed-on tickets**. **Money back** says Sent or Failed. |
-| Money back failed | The site tries again every hour. If it keeps failing, refund it in the Square dashboard. |
+| See passed-on tickets | **Tickets & sales → Passed-on tickets**. **Money back** says Sent, Failed, or blank while it's still on its way. |
+| Money didn't go back | If Square can't be reached, the site tries again every hour. If Square says no, it's marked **Failed** and won't be tried again: refund that amount from the payment in the Square dashboard. With [problem alerts](alerts.md) on you get an email either way. |
 | How long people get to buy | **Ticketing settings → Hours to buy an offered ticket**, 12 to start with. It gets shorter close to the night, and nobody new is asked in the last hour. |
 | More tickets become available | Raising a tier's quantity or voiding a ticket puts tickets on normal sale, not on the waitlist. |
 

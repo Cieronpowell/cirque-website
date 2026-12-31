@@ -8,6 +8,8 @@ import { Galleries } from './Galleries'
 import { Media } from './Media'
 import { Merch } from './Merch'
 import { MerchOrders } from './merch/MerchOrders'
+import { MoneyPlans } from './planning/MoneyPlans'
+import { RunSheets } from './planning/RunSheets'
 import { Pages } from './Pages'
 import { Subscribers } from './Subscribers'
 import { TeamMembers } from './TeamMembers'
@@ -52,6 +54,8 @@ export const collections: CollectionConfig[] = [
   Waitlist,
   TicketOffers,
   LedgerEntries,
+  RunSheets,
+  MoneyPlans,
   Pages,
   TeamMembers,
   Merch,

@@ -75,4 +75,5 @@ Hosting and deploys: [docs/deploy.md](docs/deploy.md).
 Ticket sales, door scanning and accounts are described in [docs/ticketing.md](docs/ticketing.md).
 The waitlist and passing tickets on: [docs/waitlist.md](docs/waitlist.md).
 The admin as a phone app: [docs/admin-app.md](docs/admin-app.md).
+Run sheets and money forecasts: [docs/planning.md](docs/planning.md).
 Hearing about problems: [docs/alerts.md](docs/alerts.md) and [docs/uptime.md](docs/uptime.md).
