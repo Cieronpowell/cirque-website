@@ -19,7 +19,8 @@ import * as migration_20261223_003607_problem_alerts from './20261223_003607_pro
 import * as migration_20261223_005146_legal_pages from './20261223_005146_legal_pages';
 import * as migration_20261223_012636_newsletter_unsubscribe from './20261223_012636_newsletter_unsubscribe';
 import * as migration_20261229_050728_homepage_design from './20261229_050728_homepage_design';
-import * as migration_20261230_233441_stamp_card from './20261230_233441_stamp_card';
+import * as migration_20261230_184717_planning from './20261230_184717_planning';
+import * as migration_20261231_000000_stamp_card from './20261231_000000_stamp_card';
 
 export const migrations = [
   {
@@ -128,8 +129,13 @@ export const migrations = [
     name: '20261229_050728_homepage_design',
   },
   {
-    up: migration_20261230_233441_stamp_card.up,
-    down: migration_20261230_233441_stamp_card.down,
-    name: '20261230_233441_stamp_card'
+    up: migration_20261230_184717_planning.up,
+    down: migration_20261230_184717_planning.down,
+    name: '20261230_184717_planning',
+  },
+  {
+    up: migration_20261231_000000_stamp_card.up,
+    down: migration_20261231_000000_stamp_card.down,
+    name: '20261231_000000_stamp_card'
   },
 ];

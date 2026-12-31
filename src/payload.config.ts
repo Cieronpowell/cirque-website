@@ -20,6 +20,7 @@ import { createCloudflareLogger } from './lib/logger'
 import { TicketingSettings } from './globals/TicketingSettings'
 import { ticketingEndpoints } from './lib/ticketing/endpoints'
 import { merchEndpoints } from './lib/merch/endpoints'
+import { planEndpoints } from './lib/plan/endpoints'
 import { galleryEndpoints } from './lib/galleryEndpoints'
 import { newsletterEndpoints } from './lib/newsletter/endpoints'
 import { backupEndpoints } from './lib/backups/endpoint'
@@ -104,7 +105,7 @@ export default buildConfig({
   },
   collections,
   globals: [SiteSettings, HomepageDesign, LegalPages, TicketingSettings, MerchSettings, AlertSettings, FeatureFlags],
-  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints],
+  endpoints: [...ticketingEndpoints, ...merchEndpoints, ...galleryEndpoints, ...backupEndpoints, ...alertEndpoints, ...newEventEndpoints, ...galleryPhotosEndpoints, ...newsletterEndpoints, ...planEndpoints],
   // Ticket emails go through Resend when RESEND_API_KEY is set; otherwise they are logged.
   // The e2e tests collect them instead, to read them.
   email: standIn
