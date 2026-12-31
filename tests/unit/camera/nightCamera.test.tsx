@@ -9,7 +9,7 @@ vi.mock('@/lib/camera/film', () => ({ takeShot }))
 const send = vi.fn()
 const track = { stop: vi.fn(), getCapabilities: () => ({}), applyConstraints: vi.fn() }
 const reply = (body: object, status = 200) => ({ ok: status < 400, status, json: async () => body })
-const props = { sendTo: '/shots', taken: 0, stamp: "18 1 '27", readyWhen: 'Tuesday at noon' }
+const props = { sendTo: '/shots', taken: 0, readyWhen: 'Tuesday at noon' }
 
 function stubCamera(getUserMedia: () => Promise<unknown>) {
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia }, vibrate: vi.fn() }))
@@ -52,6 +52,17 @@ describe('NightCamera', () => {
     expect(screen.queryByRole('img', { name: /photo/i })).toBeNull()
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Got it. No peeking.'))
     expect(send).toHaveBeenCalledWith('/shots', expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ 'content-type': 'image/jpeg' }) }))
+  })
+
+  it('prints the date the photo was taken, not when the page was opened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-07-18T06:50:00Z') })
+    await open()
+    wind()
+    await shoot()
+    vi.setSystemTime(new Date('2027-07-18T07:10:00Z'))
+    wind()
+    await shoot()
+    expect(takeShot.mock.calls.map((c) => c[3])).toEqual(["17 7 '27", "18 7 '27"])
   })
 
   it('winds by dragging, part way at a time', async () => {

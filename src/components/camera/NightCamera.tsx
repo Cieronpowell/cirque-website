@@ -4,15 +4,13 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type Pointe
 
 import { Starburst } from '@/components/Starburst'
 import { takeShot } from '@/lib/camera/film'
-import { SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { dateStamp, SHOTS_PER_ROLL } from '@/lib/camera/rules'
 
 type Props = {
   /** Where photos are sent. */
   sendTo: string
   /** Shots already used, on any phone. */
   taken: number
-  /** The date printed on the photos. */
-  stamp: string
   /** "Tuesday at noon" */
   readyWhen: string
 }
@@ -29,7 +27,7 @@ const buzz = (pattern: number | number[]) => 'vibrate' in navigator && navigator
  * A disposable camera: a small viewfinder, a shutter, and a wheel to wind before every shot. It never
  * shows the photo. Photos are sent in the background and tried again when the signal is bad.
  */
-export function NightCamera({ sendTo, taken, stamp, readyWhen }: Props) {
+export function NightCamera({ sendTo, taken, readyWhen }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const [mode, setMode] = useState<'closed' | 'opening' | 'live' | 'phone'>('closed')
   const [used, setUsed] = useState(taken)
@@ -123,7 +121,7 @@ export function NightCamera({ sendTo, taken, stamp, readyWhen }: Props) {
   }, [waiting.length])
 
   const keep = async (source: CanvasImageSource, width: number, height: number) => {
-    const photo = await takeShot(source, width, height, stamp, crypto.getRandomValues(new Uint32Array(1))[0])
+    const photo = await takeShot(source, width, height, dateStamp(new Date()), crypto.getRandomValues(new Uint32Array(1))[0])
     if (!photo) return setNote("That one didn't come out. Try again.")
     setUsed((n) => n + 1)
     setWound(0)

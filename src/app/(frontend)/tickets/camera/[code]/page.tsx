@@ -4,7 +4,7 @@ import { NightCamera } from '@/components/camera/NightCamera'
 import { Prints } from '@/components/camera/Prints'
 import { PageHero } from '@/components/PageHero'
 import Link from '@/components/SiteLink'
-import { cameraOpens, cameraPhase, dateStamp, deletedAfter, developsAt, KEEP_DAYS, SHOTS_PER_ROLL } from '@/lib/camera/rules'
+import { cameraOpens, cameraPhase, deletedAfter, developsAt, KEEP_DAYS, SHOTS_PER_ROLL } from '@/lib/camera/rules'
 import { countShots, developedShots, findCamera } from '@/lib/camera/service'
 import { getClient } from '@/lib/data'
 import { formatDate, formatEventDateTime, formatWeekday } from '@/lib/format'
@@ -46,7 +46,7 @@ export default async function CameraPage({ params }: Props) {
           {phase === 'open' && (
             <>
               <h1 className="sr-only">Your camera for {event.title}</h1>
-              <NightCamera sendTo={`/tickets/camera/${code}/shots`} taken={taken} stamp={dateStamp(new Date())} readyWhen={readyWhen} />
+              <NightCamera sendTo={`/tickets/camera/${code}/shots`} taken={taken} readyWhen={readyWhen} />
             </>
           )}
           {phase === 'developing' && (
