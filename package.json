@@ -95,6 +95,7 @@
     "overrides": {
       "dompurify": "^3.5.0",
       "happy-dom": "^21.0.4",
+      "miniflare>ws": "^8.23.4",
       "terser": "^5.51.3",
       "@esbuild-kit/core-utils>esbuild": "^0.28.2"
     }
