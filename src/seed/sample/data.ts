@@ -9,6 +9,7 @@
  * check it without a database. `index.ts` writes it to Payload.
  */
 import type { MerchSize } from '../../lib/merch/sizes'
+import { hasEnded } from '../../lib/eventQueries'
 import { slugify } from '../../lib/slugField'
 import { computeTotals } from '../../lib/ticketing/pricing'
 
@@ -457,11 +458,14 @@ export function buildEvents(now: Date, { upcoming = 8 } = {}): SampleEvent[] {
 
 export type SampleGallery = { eventSlug: string; photographer: string; photos: { image: string; caption?: string }[] }
 
-/** Galleries for past events. The newest gets 30 photos so the gallery page shows paging. */
+/**
+ * Galleries for past events, by the site's own rule: an event gets its gallery a few hours after it
+ * ends, not straight away. The newest gets 30 photos so the gallery page shows paging.
+ */
 export function buildGalleries(events: SampleEvent[], now: Date): SampleGallery[] {
   const rnd = random(99)
   const crowd = SAMPLE_IMAGES.filter((i) => /^(crowd|bigtop|dj)-/.test(i.file)).map((i) => i.file)
-  const past = events.filter((e) => e.status === 'published' && new Date(e.endDate) < now).reverse()
+  const past = events.filter((e) => e.status === 'published' && hasEnded(e, now)).reverse()
   // Leave the oldest past event with an empty gallery, as a real one looks before photos go in.
   return past.slice(0, -1).map((e, i) => ({
     eventSlug: e.slug,
