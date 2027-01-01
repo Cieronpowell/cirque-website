@@ -74,7 +74,8 @@ describe('JoinWaitlist', () => {
     render(<JoinWaitlist eventId="4" />)
     fill()
     const done = await screen.findByRole('heading', { name: 'Check your email' })
-    expect(document.activeElement).toBe(done)
+    // Focus moves in an effect, which can run just after the heading appears.
+    await waitFor(() => expect(document.activeElement).toBe(done))
     const sent = actions.joinWaitlistAction.mock.calls[0][1] as FormData
     expect(Object.fromEntries(sent)).toMatchObject({ eventId: '4', name: 'Ada', email: 'ada@example.com' })
   })
