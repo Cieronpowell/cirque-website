@@ -108,6 +108,13 @@ describe('sample data', () => {
     expect(Math.max(...data.galleries.map((g) => g.photos.length))).toBeGreaterThan(24)
   })
 
+  it('waits for the site to count an event as over before giving it a gallery', () => {
+    const nye = data.events.find((e) => e.endDate === '2027-01-01T10:00:00.000Z')!
+    const slugsAt = (iso: string) => buildSampleData(new Date(iso)).galleries.map((g) => g.eventSlug)
+    expect(slugsAt('2027-01-01T10:30:00Z')).not.toContain(nye.slug)
+    expect(slugsAt('2027-01-01T16:01:00Z')).toContain(nye.slug)
+  })
+
   it('sells tickets for some past and some upcoming events, within each tier', () => {
     const ticketed = data.events.filter((e) => e.tiers.length)
     expect(ticketed.filter((e) => new Date(e.date) < now)).toHaveLength(3)
